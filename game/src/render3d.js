@@ -16,11 +16,18 @@ const MOBILE = matchMedia('(pointer: coarse)').matches;
 const DESCE = ('ontouchstart' in window || navigator.maxTouchPoints > 0) ? 16 : 0; // (46 subia demais e cortava o alto da tela)
 const R = TT.R = { ready: false, quality: MOBILE ? 1 : 2, flash: 0 };
 const cv = document.getElementById('c');
+// three.js r187: as versões novas mudaram o jeito de calcular cor e luz. Estas três linhas mantêm o visual que
+// já foi aprovado em todas as fases (cor sem conversão, luzes com a força e o alcance de antes).
+THREE.ColorManagement.enabled = false;
+THREE.ShaderChunk.common = THREE.ShaderChunk.common.replace('return RECIPROCAL_PI * diffuseColor;', 'return diffuseColor;');
+THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(/float getDistanceAttenuation\([^)]*\)\s*\{[\s\S]*?\n\}/,
+  'float getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );\n\treturn 1.0;\n}');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { TT.noWebGL = true; return; }
 const GL2 = renderer.capabilities.isWebGL2;
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // (r187) a saída sem conversão, como antes
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // (r187: o PCFSoft deixou de existir; o PCF novo já é macio)
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020a12);
@@ -36,7 +43,10 @@ const PAL = { far: '#14506a', mid: '#0b3447', near: '#06202d', back: '#04151d', 
   THREE.DefaultLoadingManager.onProgress = (...a) => { ultimo = performance.now(); if (prog) prog(...a); };
   // uma imagem que nunca chega deixava o "Carregando…" na tela para sempre: 10 s sem nenhum arquivo novo, o jogo segue com o que tem
   const vigia = setInterval(() => { if (R.ready) return clearInterval(vigia); if (performance.now() - ultimo > 10000) { clearInterval(vigia); THREE.DefaultLoadingManager.onLoad(); } }, 1000); }
-THREE.DefaultLoadingManager.onLoad = () => { if (R.ready) return; warmUp(); R.ready = true; TT.emit('assetsReady'); }; // (antes disparava várias vezes: a 2ª apertava "Jogar" de novo e cortava a história da fase 2)
+let aquecendo = false;
+THREE.DefaultLoadingManager.onLoad = () => { if (R.ready || aquecendo) return; aquecendo = true;
+  // (r187) os efeitos de luz são preparados em paralelo: a tela de carregamento não congela e a fase não engasga no começo
+  warmUp().catch(() => {}).then(() => { R.ready = true; TT.emit('assetsReady'); }); }; // (antes disparava várias vezes: a 2ª apertava "Jogar" de novo e cortava a história da fase 2)
 const TL = new THREE.TextureLoader();
 const load = p => { const t = TL.load('assets/' + p); t.anisotropy = 4; return t; };
 // as animações de vídeo são folhas enormes (até 4096 px). Juntas passavam de 380 MB na placa de vídeo, e o iPhone começava a
@@ -665,8 +675,10 @@ const FLY = ARR ? 40 : 70, flies = [];
 
 // ---------------- luz e sombra ----------------
 const amb = new THREE.AmbientLight(0x6f9cc0, 0.85); scene.add(amb);
-const sun = new THREE.DirectionalLight(0xa6dcff, 0.6); sun.castShadow = true; // o luar
+const sun = R.sun = new THREE.DirectionalLight(0xa6dcff, 0.6); sun.castShadow = true; // o luar
 sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 1.5;
+// (r187) sombras macias: a borda da sombra se espalha (radius) e a sombra não fica preta chapada (intensity), como luz de lua de verdade
+sun.shadow.radius = 5; sun.shadow.intensity = 0.8;
 Object.assign(sun.shadow.camera, { left: -900, right: 900, top: 620, bottom: -420, near: 100, far: 2200 });
 scene.add(sun); scene.add(sun.target);
 const heroLight = new THREE.PointLight(ARR ? 0xffe6c0 : 0xcff2ff, 0.9, ARR ? 430 : 480, 1.5); scene.add(heroLight); // o Timtim ilumina o chão por onde passa
@@ -854,8 +866,13 @@ const quadScene = new THREE.Scene(), quadCam = new THREE.OrthographicCamera(-1, 
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); quad.frustumCulled = false; quadScene.add(quad);
 let rt, rtA, rtB;
 if (GL2) {
-  rt = new THREE.WebGLRenderTarget(W, H, { depthTexture: new THREE.DepthTexture(W, H) });
-  rtA = new THREE.WebGLRenderTarget(W / 4, H / 4); rtB = new THREE.WebGLRenderTarget(W / 4, H / 4);
+  // (r187) luz em alta faixa: a cena é desenhada em "meia precisão" e o que brilha pode passar do branco. Lanternas, fogueiras e
+  // vaga-lumes ganham um brilho mais rico (a curva da cor final já sabe suavizar esse excesso) e os degradês escuros do céu
+  // perdem as faixas. Se a placa de vídeo não aceitar, fica como antes.
+  const gl = renderer.getContext(), HDR = !!(gl.getExtension('EXT_color_buffer_half_float') || gl.getExtension('EXT_color_buffer_float'));
+  const tp = HDR ? { type: THREE.HalfFloatType } : {}; R.hdr = HDR;
+  rt = new THREE.WebGLRenderTarget(W, H, Object.assign({ depthTexture: new THREE.DepthTexture(W, H) }, tp));
+  rtA = new THREE.WebGLRenderTarget(W / 4, H / 4, tp); rtB = new THREE.WebGLRenderTarget(W / 4, H / 4, tp);
 }
 const brightMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, px: { value: new THREE.Vector2() } }, vertexShader: VERT, depthTest: false, fragmentShader: `
   precision mediump float; uniform sampler2D t; uniform vec2 px; varying vec2 vUv;
@@ -1381,12 +1398,14 @@ function dayLight(cx) {
 }
 // Antes, a primeira vez que cada imagem aparecia na tela ela era enviada à placa de vídeo no meio do jogo,
 // e o primeiro segundo da fase engasgava (quadros de até 0,8 s). Agora isso acontece no carregamento.
-function warmUp() {
-  if (!renderer.initTexture) return;
+async function warmUp() {
   const seen = new Set(), up = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); renderer.initTexture(t); } };
   scene.traverse(o => { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) { up(m.map); if (m.uniforms) for (const k in m.uniforms) up(m.uniforms[k].value); } }); });
   Object.values(TEX).forEach(up); Object.values(ANIM_TEX).forEach(up); // as animações de vídeo também sobem para a placa antes do jogo começar
-  try { renderer.compile(scene, camera); } catch (e) { /* só uma otimização */ }
+  if (GL2) [rt, rtA, rtB].forEach(t => renderer.initRenderTarget(t));
+  // prepara também os efeitos de tela (brilho, desfoque e a cor final), que antes só ficavam prontos no primeiro quadro
+  try { renderer.compile(quadScene, quadCam); [brightMat, blurMat, compMat].forEach(m => { quad.material = m; renderer.compile(quadScene, quadCam); }); } catch (e) { /* só uma otimização */ }
+  return Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 8000))]); // no máximo 8 s esperando
 }
 // projeta um ponto do mundo na tela (0..1), para efeitos de interface como a íris
 R.toScreen = (x, y) => { const v = new THREE.Vector3(x, Y(y), 0).project(camera); return { x: (v.x + 1) / 2, y: (1 - v.y) / 2 }; };
