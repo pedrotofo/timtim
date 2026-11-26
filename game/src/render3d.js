@@ -173,6 +173,9 @@ texCapim.wrapS = THREE.MirroredRepeatWrapping;
 const AR2 = { sebe: 716 / 260, capim: 513 / 120, hera: 426 / 200, folhagem: 593 / 300, banco: 491 / 260 };
 const PLANTS2 = [['samambaia', 302 / 260], ['flores', 328 / 220], ['agapanto', 275 / 300], ['tropical', 337 / 300]].map(([n, ar]) => ({ tex: prop(n), ar }));
 const texFigs = load('bg/figs.png');
+// pontas de barranco pintadas (Flow, 26/11/2026): o fim do chão quebrado, com raízes caindo, para as beiradas dos buracos.
+// u e v = onde fica, dentro da imagem, a quina do barranco (u, da esquerda) e a linha do chão (v, de cima)
+const BARRANCOS = ARR ? [] : [{ n: 'barranco-1a', u: 0.74, v: 0.25 }, { n: 'barranco-1b', u: 0.73, v: 0.226 }].map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
 // a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
 // com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
 const texBeira = texFrente.map(t => { const b = t.clone(); b.needsUpdate = true; b.wrapT = THREE.RepeatWrapping; b.repeat.y = -1; b.offset.y = 1; return b; });
@@ -562,9 +565,20 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       { const cg = new THREE.PlaneGeometry(w + 30, 40).translate(0, -20, 0), cuv = cg.attributes.uv;
         for (let q = 0; q < cuv.count; q++) cuv.setXY(q, cuv.getX(q) * (w + 30) / 190 + x0 * 0.005, 1 - cuv.getY(q)); // de cabeça para baixo: as pontas acesas ficam embaixo
         const cm = new THREE.Mesh(cg, capimMat); cm.position.set(cx, 2, Z_FUNDO + 26); add(cm, -2); }
+      // AS DUAS BEIRADAS (fase 1): um barranco pintado de cada lado, com a quina em cima da beirada do buraco e o corpo
+      // sobre o chão. A peça esfuma para o lado do chão e para baixo, então não deixa emenda.
+      if (BARRANCOS.length) {
+        const BZ = -40, BW = 330; // logo atrás do plano do Timtim: a quina pintada fica na altura dos pés dele e a pedra desce para o vão
+        for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
+          const k = Math.abs(Math.round(lx / 113)) % BARRANCOS.length, b = BARRANCOS[k], ar = 572 / 1024;
+          const g = new THREE.PlaneGeometry(1, 1).translate(0.5 - b.u, b.v - 0.5, 0);   // a quina do barranco vira a origem
+          const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
+          m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx, 4, BZ); }
+      }
       // AS DUAS QUINAS. Uma quina vertical perfeita entrega o recorte. Em cada beirada entra uma planta da própria fase,
       // em silhueta, passando por cima da quina — é o que o resto do cenário já faz com as moitas, e desmancha a linha reta.
       for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
+        if (BARRANCOS.length) continue;
         const k = Math.abs(Math.round(lx / 97)) % beiraPlantas.length, bp = beiraPlantas[k];
         const h = 38 + (k * 23) % 16, m = add(new THREE.Mesh(planeGeo, bp.mat), 8);     // pequena: só encobre a quina
         m.scale.set(h * bp.ar * lado, h, 1); m.position.set(lx - lado * 10, -12, Z_BEIRA - 110);
@@ -646,6 +660,11 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const m = new THREE.Mesh(planeGeo, frenteM[i % 2]), hh = 150 + (i % 3) * 22; m.scale.set(hh * FRENTE_AR[i % 2] * (i % 4 > 1 ? -1 : 1), hh, 1); m.position.set(x, -78 - DESCE, 350 + (i % 2) * 50); add(m, 9); // (desce junto com a câmera do celular: senão aparecia o corte reto de baixo da folhagem)
     if (i % 2) { const t = new THREE.Mesh(planeGeoTop, galhoM); const gh = 250 + (i % 3) * 30; t.scale.set(gh * GALHO_AR * (i % 4 === 1 ? -1 : 1), gh, 1); t.position.set(x + 310, ARR ? 600 : 500, 330); add(t, 9); }
   }
+  // (fase 1) nos dois cantos de baixo de cada buraco entra uma peça da folhagem de primeiro plano: na frente do chão o corte
+  // do bloco ainda aparecia como duas linhas verticais secas; a silhueta escura da frente vira a moldura do barranco
+  if (!ARR) pocos.forEach((q, n) => { for (const [lx, lado] of [[q.x0, -1], [q.x1, 1]]) {
+    const k = (n + (lado > 0 ? 1 : 0)) % 2, hh = 140 + (n * 37) % 30, m = new THREE.Mesh(planeGeo, frenteM[k]);
+    m.scale.set(hh * FRENTE_AR[k] * lado, hh, 1); m.position.set(lx + lado * hh * FRENTE_AR[k] * 0.22, -36 - DESCE, 380); add(m, 9); } });
 })();
 // ---------------- o Arraial (fase 2) ----------------
 // barracas ao fundo, fogueiras com a coluna de ar quente visível, tábuas da quadrilha que dançam e o mastro de São João no fim
