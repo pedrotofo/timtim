@@ -329,7 +329,10 @@
   <div id="msg"><span id="msgTxt">Carregando…</span><img class="loadLogo" src="assets/logo.webp" alt=""></div>
 </div></div>
 
-<script src="vendor/three.min.js"></script>
+<script>/* three.js novo (r187) precisa de WebGL 2. Onde ele não existe (o leitor de artefatos do app do Claude no iPhone, por exemplo), entra o three.js antigo (r149), que roda no WebGL 1. */
+(function () { var ok = false; try { var c = document.createElement("canvas"), g = c.getContext("webgl2"); ok = !!g; var l = g && g.getExtension("WEBGL_lose_context"); if (l) l.loseContext(); } catch (e) {}
+  if (/[?&]three=149/.test(location.search)) ok = false; window.__three = ok ? "r187" : "r149";
+  document.write('<script src="vendor/' + (ok ? "three.min.js" : "three-r149.min.js") + '"><\/script>'); })();</script>
 <script src="src/game.js"></script>
 <script src="src/anim-data.js"></script>
 <script src="src/audio.js"></script>

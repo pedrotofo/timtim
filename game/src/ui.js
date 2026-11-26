@@ -323,5 +323,5 @@ TT.on('win', st => {
       $('msgTxt').textContent = isTouch ? 'Toque para começar' : 'Clique ou aperte uma tecla para começar'; $('msg').classList.add('gate');
       const toque = e => { e.preventDefault(); e.stopPropagation(); removeEventListener('pointerdown', toque, true); removeEventListener('keydown', toque, true); TT.audioInit(); segue(); };
       addEventListener('pointerdown', toque, true); addEventListener('keydown', toque, true); }, 120); }); }
-if (TT.noWebGL) $('msgTxt').textContent = 'Este navegador não conseguiu ligar o modo 3D (WebGL). Tente no Chrome ou Safari atualizados.';
+if (TT.noWebGL) $('msgTxt').textContent = 'Este navegador não conseguiu ligar o modo 3D (WebGL). Tente no Chrome ou Safari atualizados. [' + (window.__three || '?') + ': ' + (TT.noWebGLmsg || '') + ']'; // (o trecho entre colchetes diz o motivo, para consertar)
 })();

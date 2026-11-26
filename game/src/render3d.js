@@ -18,16 +18,17 @@ const R = TT.R = { ready: false, quality: MOBILE ? 1 : 2, flash: 0 };
 const cv = document.getElementById('c');
 // three.js r187: as versões novas mudaram o jeito de calcular cor e luz. Estas três linhas mantêm o visual que
 // já foi aprovado em todas as fases (cor sem conversão, luzes com a força e o alcance de antes).
+const NOVO = +THREE.REVISION >= 155; // falso quando entrou o three.js antigo (aparelho sem WebGL 2): ele já calcula cor e luz do jeito de antes
 THREE.ColorManagement.enabled = false;
-THREE.ShaderChunk.common = THREE.ShaderChunk.common.replace('return RECIPROCAL_PI * diffuseColor;', 'return diffuseColor;');
-THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(/float getDistanceAttenuation\([^)]*\)\s*\{[\s\S]*?\n\}/,
+if (NOVO) THREE.ShaderChunk.common = THREE.ShaderChunk.common.replace('return RECIPROCAL_PI * diffuseColor;', 'return diffuseColor;');
+if (NOVO) THREE.ShaderChunk.lights_pars_begin = THREE.ShaderChunk.lights_pars_begin.replace(/float getDistanceAttenuation\([^)]*\)\s*\{[\s\S]*?\n\}/,
   'float getDistanceAttenuation( const in float lightDistance, const in float cutoffDistance, const in float decayExponent ) {\n\tif ( cutoffDistance > 0.0 && decayExponent > 0.0 ) return pow( saturate( - lightDistance / cutoffDistance + 1.0 ), decayExponent );\n\treturn 1.0;\n}');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: 'high-performance' }); }
-catch (e) { TT.noWebGL = true; return; }
+catch (e) { TT.noWebGL = true; TT.noWebGLmsg = String(e && e.message || e); return; }
 const GL2 = renderer.capabilities.isWebGL2;
 renderer.outputColorSpace = THREE.LinearSRGBColorSpace; // (r187) a saída sem conversão, como antes
-renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; // (r187: o PCFSoft deixou de existir; o PCF novo já é macio)
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = NOVO ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap; // (r187: o PCFSoft deixou de existir; o PCF novo já é macio)
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020a12);
@@ -172,6 +173,9 @@ texCapim.wrapS = THREE.MirroredRepeatWrapping;
 const AR2 = { sebe: 716 / 260, capim: 513 / 120, hera: 426 / 200, folhagem: 593 / 300, banco: 491 / 260 };
 const PLANTS2 = [['samambaia', 302 / 260], ['flores', 328 / 220], ['agapanto', 275 / 300], ['tropical', 337 / 300]].map(([n, ar]) => ({ tex: prop(n), ar }));
 const texFigs = load('bg/figs.png');
+// a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
+// com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
+const texBeira = texFrente.map(t => { const b = t.clone(); b.needsUpdate = true; b.wrapT = THREE.RepeatWrapping; b.repeat.y = -1; b.offset.y = 1; return b; });
 
 // arbustos atrás do caminho, com florzinhas acesas
 const texHedge = canvasTex(1024, 256, (x, w, h) => {
@@ -217,12 +221,47 @@ const texSand = canvasTex(512, 512, (x, w, h) => { // areia do parquinho sob o l
     x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 40 + Math.random() * 70, 8 + Math.random() * 12, 0, 0, 7); x.fill(); }
   speckle(x, w, h, 5000, ['#0f2a36', '#6fb3c4', '#2d5f70'], 1.1);
 }, true);
+// parede de dentro do buraco: camadas de rocha empilhadas, cada uma com um fio de luz na quina de cima e sombra por baixo.
+// É esse par luz/sombra repetido que o olho lê como rocha de verdade; uma textura chapada lê como laje.
+// h = matiz, cores em hsl para a paleta de cada fase.
+function paredePoco(h, sat, baseL, luzL, musgo) {
+  return canvasTex(512, 512, (x, w, hh) => {
+    const r = rng(h * 7 + 3);
+    const g = x.createLinearGradient(0, 0, 0, hh); // a luz vem de cima e morre descendo
+    g.addColorStop(0, `hsl(${h}, ${sat}%, ${baseL + 9}%)`); g.addColorStop(0.5, `hsl(${h}, ${sat}%, ${baseL}%)`); g.addColorStop(1, `hsl(${h - 4}, ${sat - 6}%, ${Math.max(4, baseL - 7)}%)`);
+    x.fillStyle = g; x.fillRect(0, 0, w, hh);
+    // as camadas: cada faixa tem a sua altura e a sua cor, e a divisa entre elas ondula
+    let y = -14;
+    const linha = (yy, amp) => { x.beginPath(); x.moveTo(0, yy); const n = 9;
+      for (let i = 1; i <= n; i++) x.lineTo(i * w / n, yy + Math.sin(i * 1.7 + h) * amp + (r() - 0.5) * amp * 1.6); return x; };
+    while (y < hh + 20) {
+      const alt = 34 + r() * 54, l = baseL + (r() - 0.45) * 7, y0 = y;
+      y += alt;
+      x.save(); linha(y, 5).lineTo(w, hh + 40); x.lineTo(0, hh + 40); x.closePath(); x.clip();
+      x.fillStyle = `hsl(${h + (r() - 0.5) * 7}, ${sat}%, ${Math.max(3, l * (1 - y0 / hh * 0.45))}%)`; x.fillRect(0, y0 - 2, w, alt + 6);
+      x.restore();
+      // a quina de cima pega luz; logo abaixo dela fica a sombra da saliência
+      x.strokeStyle = `hsla(${h + 6}, ${sat + 8}%, ${luzL * (1 - y0 / hh * 0.5)}%, .55)`; x.lineWidth = 2.2; linha(y, 5).stroke();
+      x.strokeStyle = 'rgba(0,0,0,.4)'; x.lineWidth = 6; linha(y + 6, 5).stroke();
+    }
+    // rachaduras
+    x.lineCap = 'round';
+    for (let i = 0; i < 16; i++) { let px = r() * w, py = r() * hh;
+      x.strokeStyle = `rgba(0,0,0,${0.22 + r() * 0.3})`; x.lineWidth = 0.8 + r() * 2.2; x.beginPath(); x.moveTo(px, py);
+      for (let k = 0; k < 5; k++) { px += (r() - 0.5) * 48; py += r() * 30; x.lineTo(px, py); } x.stroke(); }
+    // pedras encravadas: claras em cima, escuras embaixo
+    for (let i = 0; i < 34; i++) { const px = r() * w, py = r() * hh, rr = 4 + r() * 11, k = 1 - py / hh * 0.5;
+      x.fillStyle = `hsl(${h}, ${sat - 8}%, ${Math.max(3, (baseL + 5) * k)}%)`; x.beginPath(); x.ellipse(px, py, rr, rr * (0.55 + r() * 0.3), r() * 3, 0, 7); x.fill();
+      x.fillStyle = `hsla(${h + 8}, ${sat}%, ${luzL * k}%, .5)`; x.beginPath(); x.ellipse(px, py - rr * 0.3, rr * 0.8, rr * 0.22, 0, 0, 7); x.fill();
+      x.fillStyle = 'rgba(0,0,0,.35)'; x.beginPath(); x.ellipse(px, py + rr * 0.42, rr * 0.9, rr * 0.2, 0, 0, 7); x.fill(); }
+    speckle(x, w, hh, 2600, [`hsl(${h},${sat}%,${baseL + 12}%)`, `hsl(${h},${sat}%,${Math.max(3, baseL - 8)}%)`], 1.5, r);
+    if (musgo) for (let i = 0; i < 26; i++) { const px = r() * w, py = r() * hh * 0.75, rr = 5 + r() * 12; // musgo aceso nas quinas de cima
+      const q = x.createRadialGradient(px, py, 0, px, py, rr); q.addColorStop(0, musgo); q.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = q; x.fillRect(px - rr, py - rr, rr * 2, rr * 2); }
+  }, true);
+}
+
 // lateral do chão da fase 1: pedra azul-petróleo escura (a fase 1 é azul, noturna e soturna)
-const texRockBlue = canvasTex(256, 256, (x, w, h) => {
-  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#1b3f4a'); g.addColorStop(1, '#07161d'); x.fillStyle = g; x.fillRect(0, 0, w, h);
-  speckle(x, w, h, 1500, ['#0a1c24', '#3d7482']);
-  x.strokeStyle = 'rgba(2,10,14,.5)'; x.lineWidth = 2; for (let i = 0; i < 9; i++) { let px = Math.random() * w, py = Math.random() * h; x.beginPath(); x.moveTo(px, py); for (let k = 0; k < 4; k++) { px += (Math.random() - 0.5) * 60; py += Math.random() * 40; x.lineTo(px, py); } x.stroke(); }
-}, true);
+const texRockBlue = paredePoco(196, 30, 13, 44, 'rgba(125,255,208,.38)'); // (o claro da versão anterior clareava o chão da fase inteira: estes valores batem com a pedra escura original)
 const texRock = canvasTex(256, 256, (x, w, h) => {
   const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#4a3a2a'); g.addColorStop(0.5, '#2e241a'); g.addColorStop(1, '#16110c'); x.fillStyle = g; x.fillRect(0, 0, w, h);
   speckle(x, w, h, 1500, ['#1a130c', '#6a5640']);
@@ -396,21 +435,7 @@ const vilaMat = new THREE.ShaderMaterial({ uniforms: { a: { value: texVilaT }, b
     + ' w += .5 * vec2(sin(p.y * 5.1 - a * 1.6 + p.x * 2.), cos(p.x * 4.3 + a * 1.3 - p.y * 1.7));'
     + ' u += w * flow * vec2(1., .8); sh = 1. + .045 * sin(p.x * 9. + p.y * 7. - t * 1.1 + w.x * 3.); }'
     + ' vec3 c = mix(texture2D(a, u).rgb, texture2D(b, u).rgb, k) * tint * sh; float l = dot(c, vec3(.3, .59, .11)); c = mix(c, vec3(l), hazeK * .5); gl_FragColor = vec4(mix(c, haze, hazeK), 1.); }' });
-// (2.0) a superfície do fundo dos buracos: névoa, água ou tinta, com redemoinhos lentos e pontos de luz
-const POCO_Y = -84, pocos = []; // bem lá embaixo: é um buraco de verdade, com névoa no fundo (a versão com água rente ao chão pedia o Timtim se afogando: macabro)
-const pocoMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, sw: { value: VG ? 1.6 : 0.7 },
-    ca: { value: new THREE.Color(VG ? 0x0a164a : ARR ? 0x1c0a03 : 0x031c28) }, cb: { value: new THREE.Color(VG ? 0x2a52c0 : ARR ? 0x6a2e0e : 0x0f6e88) }, cc: { value: new THREE.Color(VG ? 0xffdf70 : ARR ? 0xffa850 : 0x86ecff) } },
-  vertexShader: 'varying vec3 wp; void main(){ wp = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.); }',
-  fragmentShader: `precision highp float; uniform float t, sw; uniform vec3 ca, cb, cc; varying vec3 wp;
-    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
-    float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * n(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return v; }
-    void main(){ vec2 p = vec2(wp.x, wp.z * 1.6) * .006;
-      vec2 q = vec2(fbm(p + vec2(t * .05, t * .03)), fbm(p + vec2(5.2 - t * .04, 1.3 + t * .02)));
-      float f = fbm(p + q * (1.4 + sw) + vec2(t * .05, 0.));
-      vec3 col = mix(ca, cb, smoothstep(.3, .85, f) * .7); col = mix(col, cc, smoothstep(.6, 1., f) * .22); // névoa: transições largas e macias, sem brilho de água
-      col *= mix(.5, 1.2, smoothstep(-104., 330., wp.z));                                // mais escuro lá no fundo
-      gl_FragColor = vec4(col, 1.); }` });
+const pocos = []; // onde ficam os buracos (começo e fim de cada vão)
 const sky = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSky, fog: false })), 1); // por último entre os opacos
 sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
 (function buildWorld() {
@@ -487,19 +512,63 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       const tie = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 7, 10), tieM); tie.position.set(lx + (lz > 0 ? 0 : 6), top - 26, lz); add(tie); }
     const brace = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, Math.hypot(w - 32, 70), 8), poleM); brace.rotation.z = Math.atan2(70, w - 32) - Math.PI / 2; brace.position.set(x + w / 2, top - 58, 20); add(brace); // trave em diagonal
   }
-  // (2.0) os buracos deixaram de ser um vão preto: têm parede de pedra no fundo e, lá embaixo, uma névoa clara na cor da fase
-  // (azul na floresta, âmbar no Arraial, azul com dourado no quadro) que se mexe devagar. Continua sendo um buraco, não água.
-  { const sorted = spans.slice().sort((a, b) => a[0] - b[0]), cGlow = VG ? 0x6f8cff : ARR ? 0xff9a48 : 0x58d8f0;
-    const sombraPoco = new THREE.MeshBasicMaterial({ map: canvasTex(8, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(0.45, 'rgba(0,0,0,.74)'); g.addColorStop(1, 'rgba(0,0,0,.96)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), color: ARR && !VG ? 0x1a0a04 : VG ? 0x0a1030 : 0x02101a, transparent: true, depthWrite: false, fog: false });
-    for (let i = 1; i < sorted.length; i++) { const x0 = sorted[i - 1][1], x1 = sorted[i][0], w = x1 - x0; if (w < 20) continue;
-      const top = new THREE.Mesh(planeGeoC, pocoMat); top.rotation.x = -Math.PI / 2; top.scale.set(w + 6, FD, 1); top.position.set(x0 + w / 2, POCO_Y, FZ); add(top);
-      // a parede do fundo é de pedra (ou terra), como as laterais, e escurece para baixo até sumir na névoa
-      const wg = new THREE.PlaneGeometry(w + 6, 124), wuv = wg.attributes.uv; for (let k = 0; k < wuv.count; k++) wuv.setXY(k, wuv.getX(k) * (w + 6) / 180, wuv.getY(k) * 124 / 180);
-      const wall = new THREE.Mesh(wg, side); wall.position.set(x0 + w / 2, -62, -98); add(wall); // (na frente da placa escura antiga, que fica em z = -100)
-      const sh = add(new THREE.Mesh(planeGeoC, sombraPoco), -6); sh.scale.set(w + 6, 124, 1); sh.position.set(x0 + w / 2, -62, -97.5); // a parede escurece para baixo: é isso que dá a fundura
-      const back = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.55)), -5); back.scale.set(w + 40, 170, 1); back.position.set(x0 + w / 2, POCO_Y - 70, -96); pulses.push({ m: back, base: 0.55, ph: x0 * 0.01, slow: true });
-      const rise = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.2)), 7); rise.scale.set(w * 1.2, 150, 1); rise.position.set(x0 + w / 2, POCO_Y - 60, 200); pulses.push({ m: rise, base: 0.2, ph: x0 * 0.013 + 2, slow: true });
-      pocos.push({ x0, x1 }); } }
+  // (2.0) O BURACO. Um vão preto é amador; um plano chapado com degradê também. Um buraco só lê como buraco quando tem
+  // (a) PAREDES LATERAIS: mostram que o chão é maciço e foi cortado fora, e pegam a luz de cima;
+  // (b) CAMADAS EM PROFUNDIDADES DIFERENTES: parede do fundo, raízes no meio e a beirada quebrada na frente do plano do jogo.
+  //     Quando a câmera anda, elas correm em velocidades diferentes — é esse deslocamento que o olho lê como fundura;
+  // (c) a BEIRADA QUEBRADA pendurada, que desmancha a linha reta de cima, e a sombra de contato que ela joga lá dentro.
+  { const sorted = spans.slice().sort((a, b) => a[0] - b[0]);
+    const Z_FUNDO = -99, Z_MEIO = -34, Z_BEIRA = 215, FUNDO_H = 620;    // as três profundidades e a altura da parede do fundo
+    const escuro = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); // a luz de cima morre depressa lá dentro
+      [[0, .02], [.16, .16], [.4, .48], [.7, .8], [1, .94]].forEach(([k, a]) => g.addColorStop(k, 'rgba(0,0,0,' + a + ')')); x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const sombraMat = new THREE.MeshBasicMaterial({ map: escuro, color: VG ? 0x0a1030 : ARR ? 0x1a0a04 : 0x02101a, transparent: true, depthWrite: false, fog: false });
+    const fundoMat = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texRockBlue, color: ARR ? 0xa88060 : 0xa8c0cc, emissive: VG ? 0x140f06 : ARR ? 0x140a03 : 0x12404e });
+    const ladoMat = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texRockBlue, color: ARR ? 0x6e5038 : 0x5c7280, emissive: VG ? 0x0e0a04 : ARR ? 0x0e0702 : 0x081d26 }); // a lateral pega a luz de raspão: um pouco mais apagada
+
+    // a beirada: escura na frente (silhueta contra o fundo) e ainda mais escura no meio do vão, que fica mais longe da luz
+    const beiraMat = texBeira.map(t => new THREE.MeshBasicMaterial({ map: t, color: VG ? 0x6a6050 : ARR ? 0x4a2a1a : 0x2a3a44, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const beiraFundoMat = beiraMat.map(m => { const c = m.clone(); c.color.multiplyScalar(0.5); return c; });
+    for (let i = 1; i < sorted.length; i++) {
+      const x0 = sorted[i - 1][1], x1 = sorted[i][0], w = x1 - x0; if (w < 20) continue;
+      // (a) as duas paredes laterais do corte, da parede do fundo até a frente do chão: elas dão o volume
+      for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
+        const d = FLOOR_Z1 - Z_FUNDO, lg = new THREE.PlaneGeometry(d, FUNDO_H), luv = lg.attributes.uv;
+        for (let k = 0; k < luv.count; k++) luv.setXY(k, luv.getX(k) * d / 200 + 0.37, luv.getY(k) * FUNDO_H / 200);
+        const lm = new THREE.Mesh(lg, ladoMat); lm.rotation.y = Math.PI / 2 * lado; lm.position.set(lx, -FUNDO_H / 2, (Z_FUNDO + FLOOR_Z1) / 2); add(lm, -2);
+        const ls = add(new THREE.Mesh(new THREE.PlaneGeometry(d, FUNDO_H), sombraMat.clone()), -1); ls.material.opacity = 0.38; // a lateral é a mais escura: a luz nem chega nela
+        ls.rotation.y = lm.rotation.y; ls.position.set(lx + lado * 0.6, -FUNDO_H / 2, lm.position.z);
+      }
+      // (b) parede do fundo, pintada; a imagem repete espelhada, então nunca aparece emenda
+      const fw = w + 8, fg = new THREE.PlaneGeometry(fw, FUNDO_H), fuv = fg.attributes.uv;
+      const rep = fw / 200;
+      for (let k = 0; k < fuv.count; k++) fuv.setXY(k, fuv.getX(k) * rep + x0 * 0.0012, fuv.getY(k) * FUNDO_H / 200);
+      const fundo = new THREE.Mesh(fg, fundoMat); fundo.position.set(x0 + w / 2, -FUNDO_H / 2, Z_FUNDO); add(fundo, -3);
+      const fsh = add(new THREE.Mesh(new THREE.PlaneGeometry(fw, FUNDO_H), sombraMat), -3); fsh.position.set(fundo.position.x, fundo.position.y, Z_FUNDO + 0.5);
+      // sombra de contato: a beirada de cima joga uma faixa escura logo abaixo dela, na parede do fundo
+      const ct = add(new THREE.Mesh(planeGeoTop, new THREE.MeshBasicMaterial({ map: escuro, color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false, fog: false })), -2);
+      ct.scale.set(fw, 54, 1); ct.position.set(fundo.position.x, 2, Z_FUNDO + 1);
+      // (c) a beirada rasgada: uma fila no meio do vão (mais escura, mais longe da luz) e outra NA FRENTE do plano do jogo.
+      // É o deslocamento entre essas duas e a parede do fundo, quando a câmera anda, que o olho lê como fundura.
+      { let k = Math.floor(x0 / 137);
+        for (const [z, alt, mats, ordem] of [[Z_MEIO, 0.62, beiraFundoMat, -2], [Z_BEIRA, 1.15, beiraMat, 8]]) {
+          for (let bx = x0 - 46; bx < x1 + 20; k++) { const bw = Math.min(260 + (k * 53) % 90, x1 + 46 - bx); if (bw < 60) break;
+            const m = add(new THREE.Mesh(planeGeoTop, mats[k % mats.length]), ordem);
+            m.scale.set(bw * (k % 2 ? -1 : 1), (46 + (k * 37) % 34) * alt, 1); m.position.set(bx + bw / 2, 3, z + (k % 3) * 6);
+            bx += bw * 0.82; } // as peças se sobrepõem um pouco: a linha de cima fica irregular, sem emenda visível
+        } }
+      // a luz de cima entra pela boca e bate na parede logo abaixo da beirada: sem isso o buraco lê como um retângulo chapado
+      const entra = add(new THREE.Mesh(planeGeoTop, addMat(texMist, VG ? 0xfff0c0 : ARR ? 0xffc890 : 0x9fe6ff, VG ? 0.1 : ARR ? 0.12 : 0.17)), -2);
+      entra.scale.set(w * 1.5 + 120, 120, 1); entra.position.set(x0 + w / 2, 6, Z_FUNDO + 1.5);
+      // musgo e esporos acesos agarrados na parede, como no resto da fase: fazem a pedra aparecer sem clarear o buraco todo
+      { const cor = VG ? 0xffe08a : ARR ? 0xffb060 : PAL.mint, q = Math.max(3, Math.round(w / (ARR ? 110 : 55)));
+        for (let g = 0; g < q; g++) { const gx = x0 + (g + 0.5) * w / q + ((g * 61) % 40) - 20, gy = -22 - ((g * 47) % 46);
+          const ml = add(new THREE.Mesh(planeGeoC, glowMat(cor, ARR || VG ? 0.3 : 0.5)), -2); const sz = (ARR || VG ? 34 : 40) + (g * 29) % 26;
+          ml.scale.set(sz, sz, 1); ml.position.set(gx, gy, Z_FUNDO + 2); pulses.push({ m: ml, base: ARR || VG ? 0.3 : 0.5, ph: gx * 0.021, slow: g % 2 === 0 }); } }
+      // o fundo some numa escuridão com um resto de luz da cor da fase, que respira devagar
+      const brilho = add(new THREE.Mesh(planeGeo, addMat(texMist, VG ? 0x6f8cff : ARR ? 0xff9a48 : 0x58d8f0, 0.13)), -2);
+      brilho.scale.set(w * 0.9, 180, 1); brilho.position.set(x0 + w / 2, -FUNDO_H + 120, Z_FUNDO + 2); pulses.push({ m: brilho, base: 0.13, ph: x0 * 0.01, slow: true });
+      pocos.push({ x0, x1 });
+    } }
   // franja de capim e raízes nas bordas dos buracos
   { const fr = new THREE.MeshLambertMaterial({ map: texFringe, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
     const sorted = spans.slice().sort((a, b) => a[0] - b[0]), edges = [];
@@ -747,14 +816,14 @@ const heroLight = new THREE.PointLight(ARR ? 0xffe6c0 : 0xcff2ff, 0.9, ARR ? 430
 const RIM_COL = new THREE.Color(VG ? 0xfff0c4 : ARR ? 0xffdcae : 0xa8ecff), RIM_DIR = VG ? [0.5, 0.86] : ARR ? [-0.34, 0.94] : [0.42, 0.9], rimSprites = [];
 function rimMat(mat, k = 1) { const u = mat.userData.rim = { dir: { value: new THREE.Vector2() }, col: { value: RIM_COL.clone().multiplyScalar(0.62 * k) } };
   mat.onBeforeCompile = sh => { sh.uniforms.rimDir = u.dir; sh.uniforms.rimCol = u.col;
-    sh.fragmentShader = 'uniform vec2 rimDir; uniform vec3 rimCol;\n' + sh.fragmentShader
+    sh.fragmentShader = 'uniform vec2 rimDir; uniform vec3 rimCol;\n#define RIM_UV ' + (NOVO ? 'vMapUv' : 'vUv') + '\n' + sh.fragmentShader
       .replace('#include <map_fragment>', `#include <map_fragment>
         vec3 rimAdd = vec3(0.);
         #ifdef USE_MAP
-          { float a1 = texture2D(map, vMapUv + rimDir).a, a2 = texture2D(map, vMapUv + rimDir * 2.2).a;
+          { float a1 = texture2D(map, RIM_UV + rimDir).a, a2 = texture2D(map, RIM_UV + rimDir * 2.2).a;
             rimAdd = rimCol * clamp((diffuseColor.a - a1) * 1.5 + (diffuseColor.a - a2) * .55, 0., 1.) * smoothstep(.3, .75, diffuseColor.a); }
         #endif`)
-      .replace('#include <opaque_fragment>', 'outgoingLight += rimAdd;\n#include <opaque_fragment>'); };
+      .replace('#include <opaque_fragment>', 'outgoingLight += rimAdd;\n#include <opaque_fragment>').replace('#include <output_fragment>', 'outgoingLight += rimAdd;\n#include <output_fragment>'); };
   mat.customProgramCacheKey = () => 'rim'; return mat; }
 function sprite(name, order = 5, shadow = true, tint = 0xffffff) {
   const mat = new THREE.MeshBasicMaterial({ map: TEX[name], color: tint, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, fog: false });
@@ -1432,8 +1501,6 @@ R.frame = (rdt) => {
     f.m.position.set(fxS + fxw + Math.sin(time * f.sp + f.ph) * 26, f.y + Math.sin(time * f.sp * 0.7 + f.ph * 2) * 34, f.z);
     const tw = Math.max(0, Math.sin(time * f.sp * 1.6 + f.ph)); f.m.scale.set(f.s * (0.6 + tw), f.s * (0.6 + tw), 1); f.m.material.opacity = 0.15 + tw * 0.75; }
 
-  // (2.0) a névoa do fundo dos buracos se mexe devagar; quem cai some dentro dela, sem esguicho
-  pocoMat.uniforms.t.value = time;
   // (2.0) vento e a passagem do Timtim pela vegetação
   WIND.t.value = time; { const h = WIND.hero.value, f = p.onGround ? Math.min(1, 0.25 + Math.abs(p.vx) / 260) : 0; h.set(tx, ty, h.z + (f - h.z) * Math.min(1, rdt * 7), 0); }
   // (2.0) luz de contorno: a direção da luz vira um deslocamento na imagem de cada personagem (conta o espelhamento e o quadro da animação)
@@ -1504,9 +1571,10 @@ async function warmUp() {
   const seen = new Set(), up = t => { if (t && t.isTexture && !seen.has(t)) { seen.add(t); renderer.initTexture(t); } };
   scene.traverse(o => { (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => { if (m) { up(m.map); if (m.uniforms) for (const k in m.uniforms) up(m.uniforms[k].value); } }); });
   Object.values(TEX).forEach(up); Object.values(ANIM_TEX).forEach(up); // as animações de vídeo também sobem para a placa antes do jogo começar
-  if (GL2) [rt, rtA, rtB].forEach(t => renderer.initRenderTarget(t));
+  if (GL2 && renderer.initRenderTarget) [rt, rtA, rtB].forEach(t => renderer.initRenderTarget(t));
   // prepara também os efeitos de tela (brilho, desfoque e a cor final), que antes só ficavam prontos no primeiro quadro
   try { renderer.compile(quadScene, quadCam); [brightMat, blurMat, compMat].forEach(m => { quad.material = m; renderer.compile(quadScene, quadCam); }); } catch (e) { /* só uma otimização */ }
+  if (!renderer.compileAsync) { renderer.compile(scene, camera); return; } // (three.js antigo)
   return Promise.race([renderer.compileAsync(scene, camera), new Promise(r => setTimeout(r, 8000))]); // no máximo 8 s esperando
 }
 // projeta um ponto do mundo na tela (0..1), para efeitos de interface como a íris
