@@ -58,7 +58,8 @@ const { chromium } = require('playwright');
     check(await pg.evaluate(() => { const m = __tintim.R.dbg.vg(); return m.visible && m.userData.name === 'vangogh-triste'; }), 'fase 3: o Van Gogh continua lá, triste, no começo');
     await pg.close(); }
   { const pg = await abre('#fase1-jogar'); await joga(pg); await ate(pg, () => TT.S.cine && TT.S.cine.type === 'steal', 5000);
-    await pg.waitForTimeout(1000); const t0 = Date.now(); await pg.keyboard.press('Space');
+    await ate(pg, () => TT.S.cine && TT.S.cine.t > 0.75, 8000); // (tempo de JOGO: o pulo só vale depois de 0,6 s de cena; no teste os quadros são lentos)
+    const t0 = Date.now(); await pg.keyboard.press('Space');
     const ok = await ate(pg, () => !TT.S.cine, 1500);
     check(ok, 'fase 1: o pulo encerra a cena do Furtão (' + (ok ? ((Date.now() - t0) / 1000).toFixed(1) + ' s' : 'não encerrou') + ')');
     check(await pg.evaluate(() => TT.S.player.onGround && TT.S.player.vy === 0), 'o pulo que encerrou a cena não faz o Timtim pular sozinho');

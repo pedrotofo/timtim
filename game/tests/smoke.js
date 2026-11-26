@@ -66,15 +66,16 @@ const { chromium } = require('playwright');
   await pg.keyboard.up('ArrowLeft');
   // caminho de cheiro: invisível e sem chão até farejar perto dele; depois leva ao patinho
   check(await ev(() => !__tintim.S.revealed.duck && __tintim.S.items.find(i => i.type === 'toy').trail === 'duck'), 'caminho de cheiro começa escondido');
-  await ev(() => { const p = __tintim.player; p.x = 4100; p.y = 300; p.vx = 0; });
+  await ev(() => { const p = __tintim.player; p.x = TT.C.trails[0].at - 130; p.y = 300; p.vx = 0; }); // (as posições vêm dos dados da fase: o redesenho não quebra o teste)
   await until(() => __tintim.player.onGround && __tintim.player.y > 380);
   await pg.keyboard.down('ArrowDown');
   check(await until(() => __tintim.S.revealed.duck, 3000), 'farejar perto revela o caminho de cheiro');
   await pg.keyboard.up('ArrowDown');
-  await ev(() => { const p = __tintim.player; p.x = 4190; p.y = 0; p.vy = 0; });
+  await ev(() => { const p = __tintim.player; p.x = TT.C.trails[0].at - 40; p.y = 0; p.vy = 0; });
   check(await until(() => __tintim.player.onGround && __tintim.player.y < 62, 3000), 'as lajes de cheiro sustentam o Timtim');
   check(await until(() => __tintim.S.toy, 3000) && await ev(() => JSON.parse(localStorage.getItem('tintim-toys') || '{}').patinho === true), 'pega o patinho e ele fica salvo na estante');
-  const ck = await ev(() => { const p = __tintim.player; p.x = 2010; p.y = 380; return __tintim.S.cookies; });
+  await until(() => __tintim.S.gifts.length === 0, 5000); // (o Elvis fica perto do caminho de cheiro: espera o presente dele chegar antes de contar o da Zara)
+  const ck = await ev(() => { const p = __tintim.player; p.x = TT.C.friends[0].x - 42; p.y = 380; return __tintim.S.cookies; });
   check(await until(() => __tintim.S.friends[0].given) && await until(() => __tintim.S.gifts.length === 0) && await ev(() => __tintim.S.cookies) === ck + 3, 'amigo chihuahua entrega o biscoito');
   await pg.keyboard.press('KeyP');
   check(await until(() => __tintim.state === 'pause', 3000), 'P pausa');
@@ -94,12 +95,12 @@ const { chromium } = require('playwright');
   check(await ev(() => !TT.mapa.isOpen() && __tintim.state === 'pause'), 'fechar o mapa volta para a pausa');
   await pg.waitForTimeout(500); await pg.click('#btnResume');
   check(await until(() => __tintim.state === 'play', 3000), 'Continuar retoma');
-  await ev(() => { const p = __tintim.player; p.x = 4200; p.y = 300; });
+  await ev(() => { const p = __tintim.player; p.x = TT.C.checkpoints[1] + 40; p.y = 300; });
   check(await until(() => __tintim.S.checkpoint === 1, 5000), 'checkpoint ativado'); // (a bandeira 0 agora fica em 2600)
-  await ev(() => { __tintim.player.hp = 1; __tintim.player.x = 4000; __tintim.player.y = 700; });
+  await ev(() => { __tintim.player.hp = 1; __tintim.player.x = TT.C.checkpoints[1] + 150; __tintim.player.y = 700; });
   check(await until(() => __tintim.state === 'lose'), 'cair no buraco sem corações perde');
   await pg.waitForSelector('#lose.on', { timeout: 20000 }); await pg.waitForTimeout(700); await pg.click('#btnRetry');
-  check(await until(() => __tintim.state === 'play' && __tintim.player.x > 4100 && __tintim.player.hp === 3), 'tentar de novo volta ao checkpoint com 3 corações');
+  check(await until(() => __tintim.state === 'play' && __tintim.player.x > TT.C.checkpoints[1] - 80 && __tintim.player.hp === 3), 'tentar de novo volta ao checkpoint com 3 corações');
   await ev(() => { const p = __tintim.player; p.x = 9400; p.y = 300; });
   await pg.keyboard.down('ArrowRight');
   check(await until(() => __tintim.S.cine && __tintim.S.cine.type === 'boss'), 'cena de apresentação do Furtão');

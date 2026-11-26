@@ -6,32 +6,33 @@ const TT = window.TT = window.TT || {};
 const TOQUE = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 const C = TT.C = {
   W: 960, H: 540, GROUND: 452, GRAV: 2300, JUMP_V: -860, RUN: 310, FAST: 440, SLOW: 175,
-  LEVEL_END: 9800, ARENA_X: 8840,
-  grounds: [[0, 1250], [1400, 600], [1400, 1000], [2520, 820], [3480, 1100], [4740, 900], [5830, 760], [6820, 700], [7680, 2120]],
+  LEVEL_END: 10400, ARENA_X: 9440,
+  // FASE 1, O PARQUE — a fase que ensina o jogo. Cada tela (960 px) apresenta UMA coisa nova, primeiro num lugar sem perigo,
+  // e só depois as coisas se misturam; a dificuldade sobe até a tela 9 e a tela 10 é o respiro antes do chefão.
+  //   tela 1 (0–960)       andar e juntar biscoitos; a moita secreta para quem for curioso
+  //   tela 2 (960–1920)    pular: uma plataforma baixa e o primeiro buraco, estreito, com biscoitos desenhando o salto
+  //   tela 3 (1920–2880)   o primeiro pombo, sozinho, em chão plano; biscoitos em cima dele ensinam a pisar
+  //   tela 4 (2880–3840)   a Zara e o presente; a primeira bandeira; plataforma e buraco de novo, para treinar
+  //   tela 5 (3840–4800)   o primeiro chocolate, sozinho, com um arco de biscoitos mostrando o pulo por cima
+  //   tela 6 (4800–5760)   o pulo duplo: uma coluna de biscoitos subindo até o dourado, sem perigo embaixo; depois uma laje que só ele alcança
+  //   tela 7 (5760–6720)   a primeira combinação: bandeira, buraco com plataforma no meio e um pombo do outro lado
+  //   tela 8 (6720–7680)   respiro: o Elvis, e o caminho de cheiro até o brinquedo escondido
+  //   tela 9 (7680–8640)   a subida: dois pombos com um buraco no meio, o buraco mais largo da fase, chocolate no pouso
+  //   tela 10 (8640–9440)  calma antes do chefão: bandeira, biscoitos, e a arena
+  // os buracos crescem: 150, 140, 180, 200, 230
+  grounds: [[0, 1250], [1400, 2300], [3840, 2260], [6280, 1720], [8200, 260], [8690, 1710]],
   plats: [
-    [960, 340, 170], [1700, 330, 180], [1960, 250, 140], // (2.0) no começo só UMA plataforma, baixa; antes eram três logo na primeira tela
-    [2380, 330, 160], [2850, 320, 140], [3100, 240, 160], [3330, 330, 120], [3800, 320, 200],
-    [4150, 250, 160], [4400, 330, 150], [4620, 322, 120], [5150, 320, 180], [5480, 250, 140],
-    [5700, 322, 110], [5950, 320, 170], [6230, 230, 150], [6470, 140, 130], [6660, 322, 110], [6950, 320, 160], [7200, 235, 140],
-    [7420, 150, 130], [7560, 322, 100], [7900, 320, 180], [8200, 250, 140],
+    [960, 340, 170],                                    // tela 2: a única plataforma, baixa
+    [3480, 330, 150],                                   // tela 4: treino
+    [5250, 220, 160], [5520, 320, 140],                 // tela 6: a laje alta (só com o pulo duplo) e a de descer
+    [6130, 320, 120],                                   // tela 7: plataforma no meio do buraco
+    [7880, 320, 120], [8040, 300, 120], [8540, 280, 100], // tela 9: degraus sobre os buracos
+    [9120, 330, 160],                                   // tela 10
   ],
-  // bandeiras: a primeira (2000, que vira 2600) fica logo depois do trecho de aprendizado; antes eram 13 s correndo até a primeira
-  checkpoints: [2000, 3560, 5880, 8660],
-  // amigos chihuahuas que esperam no caminho e entregam biscoito
-  friends: [{ x: 1452, kind: 'chi-pb' }, { x: 4792, kind: 'chi-br' }], GIFT: 3,
+  checkpoints: [3300, 5800, 7720, 9000],
+  // amigos chihuahuas que esperam no caminho e entregam biscoito: a Zara na tela 4, o Elvis no respiro da tela 8
+  friends: [{ x: 3000, kind: 'chi-pb' }, { x: 6850, kind: 'chi-br' }], GIFT: 3,
 };
-// (2.0) A abertura em degraus, uma ideia por tela, como nos jogos de estúdio:
-//   1. chão livre e uma fila de biscoitos (andar e juntar)  2. um arco baixo de biscoitos (pular)  3. uma única plataforma baixa
-//   4. o primeiro buraco, estreito, com biscoitos desenhando o salto  5. o primeiro pombo, sozinho, num chão sem mais nada
-//   6. a Zara e o presente  7. a primeira bandeira  8. o primeiro chocolate, sozinho. Só depois disso as coisas se misturam.
-// A fase ensina uma coisa de cada vez: começo só com biscoitos e plataformas, depois um pombo sozinho,
-// depois um chocolate sozinho, e só então tudo junto. Para caber o trecho de aprendizado (1400–2000),
-// tudo o que ficava de 1400 em diante foi empurrado STRETCH px para a direita — sx() faz essa conta.
-const GAP_AT = 1400, STRETCH = 600, sx = x => x >= GAP_AT ? x + STRETCH : x;
-C.LEVEL_END = sx(C.LEVEL_END); C.ARENA_X = sx(C.ARENA_X);
-C.grounds = C.grounds.map(([x, w], i) => [i === 1 ? x : sx(x), w]);
-C.plats = C.plats.map(([x, y, w]) => [sx(x), y, w]); // (2.0) o trecho do primeiro pombo ficou sem plataformas: só ele e o Timtim
-C.checkpoints = C.checkpoints.map(sx); C.friends.forEach(f => { f.x = sx(f.x); });
 const W0 = C.W;
 // ---- fase 2: o Arraial ----
 // As fases são escolhidas pelo endereço (index.html?fase=2): cada uma carrega só o que é dela, e a fase 1 fica intacta.
@@ -110,8 +111,8 @@ const { W, H, GROUND, GRAV, JUMP_V, RUN, FAST, LEVEL_END, ARENA_X } = C; // (já
 if (FASE === 1) {
   C.START_X = 250;
   C.hedges = [{ x: 0, w: 200 }];
-  C.trails = [{ id: 'duck', at: 4230, plats: [[4170, 312, 110], [4300, 182, 100], [4150, 62, 130]] }];
-  C.TOY = { id: 'patinho', x: 4215, y: 12 }; // o brinquedo perdido do Parque, no alto do caminho de cheiro
+  C.trails = [{ id: 'duck', at: 7230, plats: [[7170, 312, 110], [7300, 182, 100], [7150, 62, 130]] }]; // tela 8, o respiro
+  C.TOY = { id: 'patinho', x: 7215, y: 12 }; // o brinquedo perdido do Parque, no alto do caminho de cheiro
 }
 C.SNIFF = { reveal: 0.35, range: 700 }; // farejando por 0,35 s revela o caminho de cheiro a até 700 px
 
@@ -125,36 +126,37 @@ TT.input = { left: false, right: false, jump: false, jumpPressed: false, sniff: 
 function makeItems() {
   if (FASE === 2) return arraialItems();
   if (FASE === 3) return quadroItems();
-  const it = [];
-  const cookie = (x, y) => it.push({ type: 'cookie', x, y, got: false });
-  [300, 360, 420, 480].forEach(x => cookie(x, GROUND - 40));                       // 1. andar e juntar
-  [[640, 350], [690, 322], [740, 350]].forEach(([x, y]) => cookie(x, y));         // 2. um arco baixo: só pulando se pega
-  [1005, 1045, 1085].forEach(x => cookie(x, 290));                                 // 3. em cima da única plataforma
-  [[1280, 345], [1325, 318], [1370, 345]].forEach(([x, y]) => cookie(x, y));       // 4. o arco do salto sobre o primeiro buraco
-  [1740, 1790, 1840].forEach(x => cookie(x, 290));
-  cookie(2030, 210); cookie(2430, 290);
-  for (let x = 2620; x <= 2820; x += 50) cookie(x, GROUND - 40);
-  [3140, 3190, 3240].forEach(x => cookie(x, 200));
-  [3870, 3920, 3970].forEach(x => cookie(x, 280));
-  cookie(4220, 210); cookie(4680, 260);
-  for (let x = 4850; x <= 5050; x += 50) cookie(x, GROUND - 40);
-  [5520, 5570].forEach(x => cookie(x, 210));
-  cookie(5755, 260); [5990, 6040, 6090].forEach(x => cookie(x, 280)); cookie(6300, 190); cookie(6535, 100); cookie(6715, 260);
-  [6860, 6905].forEach(x => cookie(x, GROUND - 40)); [6995, 7035, 7075].forEach(x => cookie(x, 280)); // em cima da plataforma, não embaixo das raízes
-  cookie(7270, 195); cookie(7485, 110); [7950, 8000, 8050].forEach(x => cookie(x, 280)); cookie(8270, 210);
-  for (let x = 8350; x <= 8550; x += 50) cookie(x, GROUND - 40);
-  // biscoitos dourados: só o pulo duplo alcança
-  [[2030, 150], [3410, 70], [7610, 40]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false })); // (2.0) o primeiro dourado saiu de cima do primeiro buraco: agora vem depois da primeira bandeira
-  // chocolates no chão: cachorro não pode! Dá dor de barriga e ele anda devagar por um tempo. Dá para pular por cima.
-  // O primeiro aparece sozinho, depois do pombo de treino e do primeiro amigo.
-  [2240, 3900, 5370, 6330, 7830].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false }));
-  // sem poderes soltos pela fase: turbo e invencibilidade vêm só dos presentes dos chihuahuas
-  it.forEach(o => { o.x = sx(o.x); });
-  // trecho de aprendizado (já em coordenadas finais): poucos biscoitos e o pombo de treino
-  [1450, 1500, 1550].forEach(x => cookie(x, GROUND - 40)); // (2.0) três biscoitos no chão levam o olhar até o pombo de treino (nada perto da Zara: os biscoitos que ela joga caem ali)
-  // segredos: biscoitos atrás da moita falsa do começo, dois no meio do caminho de cheiro e o brinquedo perdido no topo
-  [45, 95, 145].forEach(x => cookie(x, GROUND - 40));
-  [[4335, 130], [4375, 130]].forEach(([x, y]) => it.push({ type: 'cookie', x, y, got: false, trail: 'duck' }));
+  const it = [], G = GROUND - 40;
+  const cookie = (x, y, trail) => it.push({ type: 'cookie', x, y, got: false, trail });
+  // tela 1: andar e juntar; um arco baixo ensina a pular
+  [300, 360, 420, 480].forEach(x => cookie(x, G)); [[640, 350], [690, 322], [740, 350]].forEach(([x, y]) => cookie(x, y));
+  // tela 2: a plataforma e o arco do primeiro buraco
+  [1005, 1045, 1085].forEach(x => cookie(x, 290)); [[1280, 345], [1325, 318], [1370, 345]].forEach(([x, y]) => cookie(x, y)); [1500, 1560, 1620].forEach(x => cookie(x, G));
+  // tela 3: o pombo sozinho; os biscoitos em cima dele só saem pulando nele
+  [2060, 2110].forEach(x => cookie(x, G)); [[2440, 330], [2490, 300], [2540, 330]].forEach(([x, y]) => cookie(x, y)); [2780, 2830].forEach(x => cookie(x, G));
+  // tela 4: (a Zara joga três) a plataforma de treino e o segundo buraco
+  [3150, 3200].forEach(x => cookie(x, G)); [3515, 3555, 3595].forEach(x => cookie(x, 280)); [[3725, 345], [3770, 318], [3815, 345]].forEach(([x, y]) => cookie(x, y));
+  // tela 5: o arco por cima do primeiro chocolate mostra o pulo
+  [3920, 3970].forEach(x => cookie(x, G)); [[4080, 350], [4150, 316], [4220, 350]].forEach(([x, y]) => cookie(x, y)); [4450, 4500, 4550].forEach(x => cookie(x, G));
+  // tela 6: a coluna do pulo duplo (o pulo simples alcança os dois de baixo; os de cima e o dourado só com o duplo)
+  [4900, 4950].forEach(x => cookie(x, G)); [G, 330, 270, 210].forEach(y => cookie(5050, y));
+  [5290, 5330, 5370].forEach(x => cookie(x, 170)); [5555, 5595].forEach(x => cookie(x, 270)); [5680, 5730].forEach(x => cookie(x, G));
+  // tela 7: a combinação
+  [5880, 5930].forEach(x => cookie(x, G)); [6160, 6210].forEach(x => cookie(x, 270)); [6380, 6430].forEach(x => cookie(x, 330)); [6600, 6650].forEach(x => cookie(x, G));
+  // tela 8: respiro (o Elvis joga três); o caminho de cheiro leva a dois biscoitos e ao brinquedo
+  [6950, 7000].forEach(x => cookie(x, G)); [7450, 7500, 7550].forEach(x => cookie(x, G));
+  [[7335, 130], [7375, 130]].forEach(([x, y]) => cookie(x, y, 'duck'));
+  // tela 9: a subida
+  [7760, 7810].forEach(x => cookie(x, G)); [7915, 7955].forEach(x => cookie(x, 270)); [8075, 8115].forEach(x => cookie(x, 250));
+  [8280, 8330, 8380].forEach(x => cookie(x, 330)); [8590].forEach(x => cookie(x, 230)); [8850, 8900].forEach(x => cookie(x, G));
+  // tela 10: calma
+  for (let x = 9050; x <= 9300; x += 50) cookie(x, G); [9155, 9195, 9235].forEach(x => cookie(x, 280));
+  // segredos: a moita falsa do começo
+  [45, 95, 145].forEach(x => cookie(x, G));
+  // biscoitos dourados: o primeiro ensina o pulo duplo (tela 6); os outros pedem o duplo em cima de buraco (telas 7 e 9)
+  [[5050, 150], [6190, 150], [8100, 90]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false }));
+  // chocolates: o primeiro sozinho (tela 5), depois um no pouso do buraco mais largo (tela 9)
+  [4150, 8760].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false }));
   it.push({ type: 'toy', id: C.TOY.id, x: C.TOY.x, y: C.TOY.y, got: false, trail: 'duck' });
   // nada encosta no tampo de musgo: o que está sobre uma plataforma fica no mínimo 50px acima dela
   // (o tampo é desenhado em perspectiva e o item flutua, então a 40px ele parecia entrar no bloco)
@@ -210,9 +212,9 @@ function makeEnemies() {
   if (FASE === 2) return [[2200, 1900, 2340], // (2.0) a primeira galinha fica mais longe do pouso da aula de planar
      [3720, 3540, 3900], [6460, 6330, 6560], [6790, 6700, 6900]]
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
-  // sem pombo no começo; o primeiro anda sozinho no trecho de aprendizado
-  // (2.0) o pombo de treino anda mais longe do buraco: dá tempo de pousar e olhar para ele
-  return [[1820, 1650, 1960], ...[[1700, 1570, 1980], [2700, 2560, 3300], [3700, 3520, 4500], [4300, 4150, 4300], [5100, 4930, 5600], [6100, 5860, 6560], [7100, 6840, 7500], [8100, 7700, 8700]].map(e => e.map(sx))]
+  // fase 1: o primeiro pombo sozinho (tela 3); depois só onde ele se mistura com o resto (tela 7) e os da subida (tela 9).
+  // [onde começa, limite esquerdo, limite direito] — todos dentro de um chão só, sem chegar na beirada
+  return [[2500, 2280, 2700], [6500, 6330, 6620], [7900, 7760, 7990], [8330, 8210, 8440]]
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
 }
 // ---- Furtão, o chefão (no código ainda "boss"/"brute") ----
