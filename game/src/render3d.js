@@ -512,61 +512,69 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       const tie = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 7, 10), tieM); tie.position.set(lx + (lz > 0 ? 0 : 6), top - 26, lz); add(tie); }
     const brace = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, Math.hypot(w - 32, 70), 8), poleM); brace.rotation.z = Math.atan2(70, w - 32) - Math.PI / 2; brace.position.set(x + w / 2, top - 58, 20); add(brace); // trave em diagonal
   }
-  // (2.0) O BURACO. Um vão preto é amador; um plano chapado com degradê também. Um buraco só lê como buraco quando tem
-  // (a) PAREDES LATERAIS: mostram que o chão é maciço e foi cortado fora, e pegam a luz de cima;
-  // (b) CAMADAS EM PROFUNDIDADES DIFERENTES: parede do fundo, raízes no meio e a beirada quebrada na frente do plano do jogo.
-  //     Quando a câmera anda, elas correm em velocidades diferentes — é esse deslocamento que o olho lê como fundura;
-  // (c) a BEIRADA QUEBRADA pendurada, que desmancha a linha reta de cima, e a sombra de contato que ela joga lá dentro.
+  // O BURACO. A fase é feita de silhuetas escuras com um fio de luz fria na borda, contra um fundo claro.
+  // O buraco segue essa mesma regra: é o ponto MAIS ESCURO da tela (mais escuro que a frente do chão), e a fundura
+  // vem de camadas de silhueta em profundidades diferentes, nunca de clarear a parede.
+  //   fundo: quase preto, escurecendo até o breu em poucos passos (nada de "parede" iluminada)
+  //   lateral: o corte do chão, só um tom acima do fundo, para o vão ter espessura
+  //   raízes: silhuetas penduradas em três profundidades, com o fio de luz da fase na borda de cima
+  //   lá no fundo: dois ou três esporos acesos, pequenos, que dão a escala da queda
   { const sorted = spans.slice().sort((a, b) => a[0] - b[0]);
-    const Z_FUNDO = -99, Z_MEIO = -34, Z_BEIRA = 215, FUNDO_H = 620;    // as três profundidades e a altura da parede do fundo
-    const escuro = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); // a luz de cima morre depressa lá dentro
-      [[0, .02], [.16, .16], [.4, .48], [.7, .8], [1, .94]].forEach(([k, a]) => g.addColorStop(k, 'rgba(0,0,0,' + a + ')')); x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const sombraMat = new THREE.MeshBasicMaterial({ map: escuro, color: VG ? 0x0a1030 : ARR ? 0x1a0a04 : 0x02101a, transparent: true, depthWrite: false, fog: false });
-    const fundoMat = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texRockBlue, color: ARR ? 0xa88060 : 0xa8c0cc, emissive: VG ? 0x140f06 : ARR ? 0x140a03 : 0x12404e });
-    const ladoMat = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texRockBlue, color: ARR ? 0x6e5038 : 0x5c7280, emissive: VG ? 0x0e0a04 : ARR ? 0x0e0702 : 0x081d26 }); // a lateral pega a luz de raspão: um pouco mais apagada
-
-    // a beirada: escura na frente (silhueta contra o fundo) e ainda mais escura no meio do vão, que fica mais longe da luz
-    const beiraMat = texBeira.map(t => new THREE.MeshBasicMaterial({ map: t, color: VG ? 0x6a6050 : ARR ? 0x4a2a1a : 0x2a3a44, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
-    const beiraFundoMat = beiraMat.map(m => { const c = m.clone(); c.color.multiplyScalar(0.5); return c; });
+    const Z_FUNDO = -99, Z_MEIO = -40, Z_BEIRA = 215;
+    const BREU = VG ? 0x0a0a16 : ARR ? 0x0c0603 : 0x02090e;                       // a cor do fundo do buraco
+    const LUZ = VG ? 0xe8d9a8 : ARR ? 0xffb878 : 0x7fd8ec;                        // o fio de luz na borda das raízes
+    // A luz SÓ CAI, nunca sobe: do alto do vão para baixo o brilho diminui sempre. Uma faixa clara no meio da parede
+    // (o que eu tinha antes) lê como uma prateleira iluminada e entrega que é um painel, não um buraco.
+    // Em números: logo abaixo da beirada o vão fica em cerca de 20% do brilho do chão ao lado, e aos 150 px é breu.
+    const queda = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
+      [[0, .42], [.054, .36], [.143, .21], [.268, .1], [.45, .02], [1, 0]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
+      x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const fundoMat = new THREE.MeshBasicMaterial({ map: queda, color: VG ? 0x3a3450 : ARR ? 0x4a2a14 : 0x184254, fog: false });
+    const ladoMat = new THREE.MeshBasicMaterial({ map: queda, color: fundoMat.color.clone().multiplyScalar(0.72), fog: false }); // o corte lateral, de raspão para a luz, fica um tom abaixo do fundo
+    // as raízes: a folhagem pintada da fase virada de cabeça para baixo, achatada em silhueta quase preta
+    const raizMat = texBeira.map(t => new THREE.MeshBasicMaterial({ map: t, color: VG ? 0x241e30 : ARR ? 0x281810 : 0x0e2834, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    const raizFundo = raizMat.map(m => { const c = m.clone(); c.color.multiplyScalar(0.55); return c; });
+    // as plantas que entram nas quinas: a arte da própria fase, escurecida em silhueta
+    const beiraPlantas = (ARR ? PLANTS2.map(q => ({ tex: q.tex, ar: q.ar })) : texSwamp.map(q => ({ tex: q.tex, ar: SWAMP_AR[q.k] })))
+      .map(q => ({ ar: q.ar, mat: new THREE.MeshBasicMaterial({ map: q.tex, color: VG ? 0x2a2434 : ARR ? 0x241410 : 0x0c1e28, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }) }));
+    const capimT = (ARR ? texCapim : texGrass).clone(); capimT.needsUpdate = true; capimT.wrapS = THREE.RepeatWrapping; capimT.wrapT = THREE.ClampToEdgeWrapping;
+    const capimMat = new THREE.MeshBasicMaterial({ map: capimT, color: VG ? 0x8a7a50 : ARR ? 0x6a4520 : 0x3c6a62, transparent: true, alphaTest: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false });
     for (let i = 1; i < sorted.length; i++) {
       const x0 = sorted[i - 1][1], x1 = sorted[i][0], w = x1 - x0; if (w < 20) continue;
-      // (a) as duas paredes laterais do corte, da parede do fundo até a frente do chão: elas dão o volume
+      const cx = x0 + w / 2, ALT = 560;
+      // o corte do chão dos dois lados: dá espessura ao vão sem clarear nada
       for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
-        const d = FLOOR_Z1 - Z_FUNDO, lg = new THREE.PlaneGeometry(d, FUNDO_H), luv = lg.attributes.uv;
-        for (let k = 0; k < luv.count; k++) luv.setXY(k, luv.getX(k) * d / 200 + 0.37, luv.getY(k) * FUNDO_H / 200);
-        const lm = new THREE.Mesh(lg, ladoMat); lm.rotation.y = Math.PI / 2 * lado; lm.position.set(lx, -FUNDO_H / 2, (Z_FUNDO + FLOOR_Z1) / 2); add(lm, -2);
-        const ls = add(new THREE.Mesh(new THREE.PlaneGeometry(d, FUNDO_H), sombraMat.clone()), -1); ls.material.opacity = 0.38; // a lateral é a mais escura: a luz nem chega nela
-        ls.rotation.y = lm.rotation.y; ls.position.set(lx + lado * 0.6, -FUNDO_H / 2, lm.position.z);
+        const d = FLOOR_Z1 - Z_FUNDO, lm = new THREE.Mesh(new THREE.PlaneGeometry(d, ALT), ladoMat);
+        lm.rotation.y = Math.PI / 2 * lado; lm.position.set(lx, -ALT / 2, (Z_FUNDO + FLOOR_Z1) / 2); add(lm, -2);
       }
-      // (b) parede do fundo, pintada; a imagem repete espelhada, então nunca aparece emenda
-      const fw = w + 8, fg = new THREE.PlaneGeometry(fw, FUNDO_H), fuv = fg.attributes.uv;
-      const rep = fw / 200;
-      for (let k = 0; k < fuv.count; k++) fuv.setXY(k, fuv.getX(k) * rep + x0 * 0.0012, fuv.getY(k) * FUNDO_H / 200);
-      const fundo = new THREE.Mesh(fg, fundoMat); fundo.position.set(x0 + w / 2, -FUNDO_H / 2, Z_FUNDO); add(fundo, -3);
-      const fsh = add(new THREE.Mesh(new THREE.PlaneGeometry(fw, FUNDO_H), sombraMat), -3); fsh.position.set(fundo.position.x, fundo.position.y, Z_FUNDO + 0.5);
-      // sombra de contato: a beirada de cima joga uma faixa escura logo abaixo dela, na parede do fundo
-      const ct = add(new THREE.Mesh(planeGeoTop, new THREE.MeshBasicMaterial({ map: escuro, color: 0x000000, transparent: true, opacity: 0.34, depthWrite: false, fog: false })), -2);
-      ct.scale.set(fw, 54, 1); ct.position.set(fundo.position.x, 2, Z_FUNDO + 1);
-      // (c) a beirada rasgada: uma fila no meio do vão (mais escura, mais longe da luz) e outra NA FRENTE do plano do jogo.
-      // É o deslocamento entre essas duas e a parede do fundo, quando a câmera anda, que o olho lê como fundura.
-      { let k = Math.floor(x0 / 137);
-        for (const [z, alt, mats, ordem] of [[Z_MEIO, 0.62, beiraFundoMat, -2], [Z_BEIRA, 1.15, beiraMat, 8]]) {
-          for (let bx = x0 - 46; bx < x1 + 20; k++) { const bw = Math.min(260 + (k * 53) % 90, x1 + 46 - bx); if (bw < 60) break;
-            const m = add(new THREE.Mesh(planeGeoTop, mats[k % mats.length]), ordem);
-            m.scale.set(bw * (k % 2 ? -1 : 1), (46 + (k * 37) % 34) * alt, 1); m.position.set(bx + bw / 2, 3, z + (k % 3) * 6);
-            bx += bw * 0.82; } // as peças se sobrepõem um pouco: a linha de cima fica irregular, sem emenda visível
-        } }
-      // a luz de cima entra pela boca e bate na parede logo abaixo da beirada: sem isso o buraco lê como um retângulo chapado
-      const entra = add(new THREE.Mesh(planeGeoTop, addMat(texMist, VG ? 0xfff0c0 : ARR ? 0xffc890 : 0x9fe6ff, VG ? 0.1 : ARR ? 0.12 : 0.17)), -2);
-      entra.scale.set(w * 1.5 + 120, 120, 1); entra.position.set(x0 + w / 2, 6, Z_FUNDO + 1.5);
-      // musgo e esporos acesos agarrados na parede, como no resto da fase: fazem a pedra aparecer sem clarear o buraco todo
-      { const cor = VG ? 0xffe08a : ARR ? 0xffb060 : PAL.mint, q = Math.max(3, Math.round(w / (ARR ? 110 : 55)));
-        for (let g = 0; g < q; g++) { const gx = x0 + (g + 0.5) * w / q + ((g * 61) % 40) - 20, gy = -22 - ((g * 47) % 46);
-          const ml = add(new THREE.Mesh(planeGeoC, glowMat(cor, ARR || VG ? 0.3 : 0.5)), -2); const sz = (ARR || VG ? 34 : 40) + (g * 29) % 26;
-          ml.scale.set(sz, sz, 1); ml.position.set(gx, gy, Z_FUNDO + 2); pulses.push({ m: ml, base: ARR || VG ? 0.3 : 0.5, ph: gx * 0.021, slow: g % 2 === 0 }); } }
-      // o fundo some numa escuridão com um resto de luz da cor da fase, que respira devagar
-      const brilho = add(new THREE.Mesh(planeGeo, addMat(texMist, VG ? 0x6f8cff : ARR ? 0xff9a48 : 0x58d8f0, 0.13)), -2);
-      brilho.scale.set(w * 0.9, 180, 1); brilho.position.set(x0 + w / 2, -FUNDO_H + 120, Z_FUNDO + 2); pulses.push({ m: brilho, base: 0.13, ph: x0 * 0.01, slow: true });
+      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(w + 8, ALT), fundoMat); fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
+      // raízes penduradas em três profundidades: é o deslocamento entre elas, com a câmera andando, que vira fundura
+      let k = Math.floor(x0 / 131);
+      for (const [z, alt, mats, ordem] of [[Z_FUNDO + 14, 0.55, raizFundo, -2], [Z_MEIO, 0.8, raizFundo, -2], [Z_BEIRA, 1.15, raizMat, 8]]) {
+        for (let bx = x0 - 50; bx < x1 + 24; k++) { const bw = Math.min(230 + (k * 53) % 110, x1 + 50 - bx); if (bw < 56) break;
+          const m = add(new THREE.Mesh(planeGeoTop, mats[k % mats.length]), ordem);
+          m.scale.set(bw * (k % 2 ? -1 : 1), (54 + (k * 37) % 40) * alt, 1); m.position.set(bx + bw / 2, 3, z + (k % 3) * 5);
+          bx += bw * 0.78; }
+      }
+      // O CAPIM DA BORDA DE CIMA. Na perspectiva do jogo, a borda que aparece no alto do vão é a borda LONGE,
+      // e é a linha reta dela que denuncia o recorte. O capim da própria fase continua por cima do vão e cai
+      // para dentro, exatamente como o mato cai na beirada de um barranco de verdade.
+      { const cg = new THREE.PlaneGeometry(w + 30, 40).translate(0, -20, 0), cuv = cg.attributes.uv;
+        for (let q = 0; q < cuv.count; q++) cuv.setXY(q, cuv.getX(q) * (w + 30) / 190 + x0 * 0.005, 1 - cuv.getY(q)); // de cabeça para baixo: as pontas acesas ficam embaixo
+        const cm = new THREE.Mesh(cg, capimMat); cm.position.set(cx, 2, Z_FUNDO + 26); add(cm, -2); }
+      // AS DUAS QUINAS. Uma quina vertical perfeita entrega o recorte. Em cada beirada entra uma planta da própria fase,
+      // em silhueta, passando por cima da quina — é o que o resto do cenário já faz com as moitas, e desmancha a linha reta.
+      for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
+        const k = Math.abs(Math.round(lx / 97)) % beiraPlantas.length, bp = beiraPlantas[k];
+        const h = 38 + (k * 23) % 16, m = add(new THREE.Mesh(planeGeo, bp.mat), 8);     // pequena: só encobre a quina
+        m.scale.set(h * bp.ar * lado, h, 1); m.position.set(lx - lado * 10, -12, Z_BEIRA - 110);
+        const fio = add(new THREE.Mesh(planeGeoC, glowMat(LUZ, 0.22)), 7);                    // o fio de luz da fase na quina
+        fio.scale.set(34, 56, 1); fio.position.set(lx, -16, Z_BEIRA - 70); }
+      // lá no fundo, dois ou três esporos acesos: dão a escala da queda sem iluminar a parede
+      for (let g = 0; g < 3; g++) { const gx = cx + ((g - 1) * w * 0.3) + ((g * 61) % 30) - 15, gy = -96 - ((g * 53) % 70);
+        const ml = add(new THREE.Mesh(planeGeoC, glowMat(VG ? 0xffe08a : ARR ? 0xff9a48 : PAL.cyan, 0.34)), -2);
+        const sz = 22 + (g * 29) % 16; ml.scale.set(sz, sz, 1); ml.position.set(gx, gy, Z_MEIO + 8);
+        pulses.push({ m: ml, base: 0.34, ph: gx * 0.021, slow: g % 2 === 0 }); }
       pocos.push({ x0, x1 });
     } }
   // franja de capim e raízes nas bordas dos buracos
