@@ -9,7 +9,7 @@ const C = TT.C = {
   LEVEL_END: 9800, ARENA_X: 8840,
   grounds: [[0, 1250], [1400, 600], [1400, 1000], [2520, 820], [3480, 1100], [4740, 900], [5830, 760], [6820, 700], [7680, 2120]],
   plats: [
-    [520, 340, 160], [820, 270, 140], [1180, 330, 150], [1700, 330, 180], [1960, 250, 140],
+    [960, 340, 170], [1700, 330, 180], [1960, 250, 140], // (2.0) no começo só UMA plataforma, baixa; antes eram três logo na primeira tela
     [2380, 330, 160], [2850, 320, 140], [3100, 240, 160], [3330, 330, 120], [3800, 320, 200],
     [4150, 250, 160], [4400, 330, 150], [4620, 322, 120], [5150, 320, 180], [5480, 250, 140],
     [5700, 322, 110], [5950, 320, 170], [6230, 230, 150], [6470, 140, 130], [6660, 322, 110], [6950, 320, 160], [7200, 235, 140],
@@ -20,13 +20,17 @@ const C = TT.C = {
   // amigos chihuahuas que esperam no caminho e entregam biscoito
   friends: [{ x: 1452, kind: 'chi-pb' }, { x: 4792, kind: 'chi-br' }], GIFT: 3,
 };
+// (2.0) A abertura em degraus, uma ideia por tela, como nos jogos de estúdio:
+//   1. chão livre e uma fila de biscoitos (andar e juntar)  2. um arco baixo de biscoitos (pular)  3. uma única plataforma baixa
+//   4. o primeiro buraco, estreito, com biscoitos desenhando o salto  5. o primeiro pombo, sozinho, num chão sem mais nada
+//   6. a Zara e o presente  7. a primeira bandeira  8. o primeiro chocolate, sozinho. Só depois disso as coisas se misturam.
 // A fase ensina uma coisa de cada vez: começo só com biscoitos e plataformas, depois um pombo sozinho,
 // depois um chocolate sozinho, e só então tudo junto. Para caber o trecho de aprendizado (1400–2000),
 // tudo o que ficava de 1400 em diante foi empurrado STRETCH px para a direita — sx() faz essa conta.
 const GAP_AT = 1400, STRETCH = 600, sx = x => x >= GAP_AT ? x + STRETCH : x;
 C.LEVEL_END = sx(C.LEVEL_END); C.ARENA_X = sx(C.ARENA_X);
 C.grounds = C.grounds.map(([x, w], i) => [i === 1 ? x : sx(x), w]);
-C.plats = C.plats.map(([x, y, w]) => [sx(x), y, w]).concat([[1560, 330, 140], [1820, 260, 120]]);
+C.plats = C.plats.map(([x, y, w]) => [sx(x), y, w]); // (2.0) o trecho do primeiro pombo ficou sem plataformas: só ele e o Timtim
 C.checkpoints = C.checkpoints.map(sx); C.friends.forEach(f => { f.x = sx(f.x); });
 const W0 = C.W;
 // ---- fase 2: o Arraial ----
@@ -39,7 +43,7 @@ Object.assign(C, { BOSS: true, FOX: false, GLIDE: false, PREFIGHT: false, SWIRLS
 if (FASE === 2) Object.assign(C, {
   BOSS: false, FOX: true, GLIDE: true, PREFIGHT: true, LEVEL_END: 7900, ARENA_X: 7900 - W0, GOAL_X: 7900 - W0 + 120, MASTRO_X: 7580, START_X: 200, BPM: 97.98,
   grounds: [[0, 1150], [1670, 700], [3000, 1500], [5880, 280], [6300, 1600]],
-  plats: [[430, 250, 120], [700, 330, 450], [2150, 322, 200], [3500, 90, 170], [4120, 140, 150]],
+  plats: [[700, 330, 450], [2150, 322, 200], [3500, 90, 170], [4120, 140, 150]], // (2.0) saiu a tábua alta da primeira tela: o começo é só o palco
   // tábuas da quadrilha: x e y da posição de descanso, ax/ay = quanto vão e voltam, per = período (s: 4 tempos da trilha, a 97,98 BPM), ph = fase do passo
   movers: [{ x: 4580, y: 320, w: 150, ax: 100, ay: 0, per: 240 / 97.98, ph: 0 }, { x: 4950, y: 290, w: 140, ax: 0, ay: 70, per: 240 / 97.98, ph: Math.PI },
            { x: 5280, y: 320, w: 150, ax: 110, ay: 0, per: 240 / 97.98, ph: Math.PI / 2 }, { x: 5600, y: 280, w: 140, ax: 0, ay: 80, per: 240 / 97.98, ph: 0 }],
@@ -49,9 +53,9 @@ if (FASE === 2) Object.assign(C, {
   GLIDE_TUT: { edge: 1150, land: 1670 },
   TUB: { x: 2120, w: 96 }, HOOP: { x: 5440, y: 130, r: 44 },
   // galinhas em debandada: quando o Timtim passa de 'at', um bando de n galinhas vem correndo da direita
-  STAMPEDES: [{ at: 1840, n: 3 }, { at: 3120, n: 4 }, { at: 6360, n: 3 }],
+  STAMPEDES: [{ at: 3120, n: 3 }, { at: 6360, n: 4 }], // (2.0) a primeira debandada vinha logo depois da aula de planar, junto com a primeira galinha: agora cada coisa tem a sua vez, e a última é a maior
   // bilhetes da turma: escondidos no arraial, cada um com uma piada canina entre os três amigos (nada de romance: são amigos)
-  NOTES: [{ x: 640, y: 300, text: 'Para o Timtim: dancei quadrilha com o meu próprio rabo e ganhei o concurso. O rabo quer revanche. Ass.: o Elvis.' },
+  NOTES: [{ x: 1900, y: 300, text: 'Para o Timtim: dancei quadrilha com o meu próprio rabo e ganhei o concurso. O rabo quer revanche. Ass.: o Elvis.' },
     { x: 2700, y: 170, text: 'Para o Furtão: devolve os brinquedos ou ninguém dança quadrilha com você. Ass.: a Zara.' },
     { x: 3650, y: 20, text: 'Para a Zara: achei o melhor lugar do arraial pra enterrar osso: atrás da barraca de pamonha. Não conta pro Timtim. Ass.: o Elvis.' },
     { x: 6040, y: 300, text: 'Para o Lobo-guará: galinha não é brinquedo! Vai comer fruta-do-lobo. Ass.: todos os cães da vila.' }],
@@ -123,10 +127,10 @@ function makeItems() {
   if (FASE === 3) return quadroItems();
   const it = [];
   const cookie = (x, y) => it.push({ type: 'cookie', x, y, got: false });
-  [300, 360, 420].forEach(x => cookie(x, GROUND - 40));
-  [560, 600, 640].forEach(x => cookie(x, 300));
-  cookie(890, 230); cookie(1225, 290);
-  cookie(1352, 288); cookie(1388, 300); // arco do salto sobre o buraco, logo depois da plataforma
+  [300, 360, 420, 480].forEach(x => cookie(x, GROUND - 40));                       // 1. andar e juntar
+  [[640, 350], [690, 322], [740, 350]].forEach(([x, y]) => cookie(x, y));         // 2. um arco baixo: só pulando se pega
+  [1005, 1045, 1085].forEach(x => cookie(x, 290));                                 // 3. em cima da única plataforma
+  [[1280, 345], [1325, 318], [1370, 345]].forEach(([x, y]) => cookie(x, y));       // 4. o arco do salto sobre o primeiro buraco
   [1740, 1790, 1840].forEach(x => cookie(x, 290));
   cookie(2030, 210); cookie(2430, 290);
   for (let x = 2620; x <= 2820; x += 50) cookie(x, GROUND - 40);
@@ -140,14 +144,14 @@ function makeItems() {
   cookie(7270, 195); cookie(7485, 110); [7950, 8000, 8050].forEach(x => cookie(x, 280)); cookie(8270, 210);
   for (let x = 8350; x <= 8550; x += 50) cookie(x, GROUND - 40);
   // biscoitos dourados: só o pulo duplo alcança
-  [[1325, 165], [3410, 70], [7610, 40]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false }));
+  [[2030, 150], [3410, 70], [7610, 40]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false })); // (2.0) o primeiro dourado saiu de cima do primeiro buraco: agora vem depois da primeira bandeira
   // chocolates no chão: cachorro não pode! Dá dor de barriga e ele anda devagar por um tempo. Dá para pular por cima.
   // O primeiro aparece sozinho, depois do pombo de treino e do primeiro amigo.
   [2240, 3900, 5370, 6330, 7830].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false }));
   // sem poderes soltos pela fase: turbo e invencibilidade vêm só dos presentes dos chihuahuas
   it.forEach(o => { o.x = sx(o.x); });
   // trecho de aprendizado (já em coordenadas finais): poucos biscoitos e o pombo de treino
-  [1600, 1640, 1680].forEach(x => cookie(x, 290)); cookie(1860, 220);
+  [1450, 1500, 1550].forEach(x => cookie(x, GROUND - 40)); // (2.0) três biscoitos no chão levam o olhar até o pombo de treino (nada perto da Zara: os biscoitos que ela joga caem ali)
   // segredos: biscoitos atrás da moita falsa do começo, dois no meio do caminho de cheiro e o brinquedo perdido no topo
   [45, 95, 145].forEach(x => cookie(x, GROUND - 40));
   [[4335, 130], [4375, 130]].forEach(([x, y]) => it.push({ type: 'cookie', x, y, got: false, trail: 'duck' }));
@@ -182,7 +186,7 @@ function quadroItems() {
 }
 function arraialItems() {
   const it = [], G = GROUND - 40, cookie = (x, y, trail) => it.push({ type: 'cookie', x, y, got: false, trail });
-  [300, 360, 420].forEach(x => cookie(x, G)); cookie(490, 200); [780, 840, 1040, 1100].forEach(x => cookie(x, 280));
+  [300, 360, 420, 480].forEach(x => cookie(x, G)); [780, 840, 1040, 1100].forEach(x => cookie(x, 280));
   [[1230, 290], [1330, 320], [1430, 350], [1530, 380], [1630, 405]].forEach(([x, y]) => cookie(x, y));
   for (let x = 1800; x <= 2100; x += 60) cookie(x, G); [2200, 2290].forEach(x => cookie(x, 272));
   [[2480, 250], [2600, 270], [2720, 290], [2840, 320], [2960, 350]].forEach(([x, y]) => cookie(x, y));
@@ -203,10 +207,12 @@ function arraialItems() {
 function makeEnemies() {
   if (FASE === 3) return [[3100, 3000, 3300], [3800, 3600, 4100], [4400, 4300, 4650], [1750, 1520, 2350]] // (o fim do trajeto + a largura do corvo não passa da beirada)
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
-  if (FASE === 2) return [[2050, 1760, 2340], [3720, 3540, 3900], [6460, 6330, 6560], [6790, 6700, 6900]]
+  if (FASE === 2) return [[2200, 1900, 2340], // (2.0) a primeira galinha fica mais longe do pouso da aula de planar
+     [3720, 3540, 3900], [6460, 6330, 6560], [6790, 6700, 6900]]
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
   // sem pombo no começo; o primeiro anda sozinho no trecho de aprendizado
-  return [[1750, 1480, 1960], ...[[1700, 1570, 1980], [2700, 2560, 3300], [3700, 3520, 4500], [4300, 4150, 4300], [5100, 4930, 5600], [6100, 5860, 6560], [7100, 6840, 7500], [8100, 7700, 8700]].map(e => e.map(sx))]
+  // (2.0) o pombo de treino anda mais longe do buraco: dá tempo de pousar e olhar para ele
+  return [[1820, 1650, 1960], ...[[1700, 1570, 1980], [2700, 2560, 3300], [3700, 3520, 4500], [4300, 4150, 4300], [5100, 4930, 5600], [6100, 5860, 6560], [7100, 6840, 7500], [8100, 7700, 8700]].map(e => e.map(sx))]
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
 }
 // ---- Furtão, o chefão (no código ainda "boss"/"brute") ----

@@ -396,6 +396,22 @@ const vilaMat = new THREE.ShaderMaterial({ uniforms: { a: { value: texVilaT }, b
     + ' w += .5 * vec2(sin(p.y * 5.1 - a * 1.6 + p.x * 2.), cos(p.x * 4.3 + a * 1.3 - p.y * 1.7));'
     + ' u += w * flow * vec2(1., .8); sh = 1. + .045 * sin(p.x * 9. + p.y * 7. - t * 1.1 + w.x * 3.); }'
     + ' vec3 c = mix(texture2D(a, u).rgb, texture2D(b, u).rgb, k) * tint * sh; float l = dot(c, vec3(.3, .59, .11)); c = mix(c, vec3(l), hazeK * .5); gl_FragColor = vec4(mix(c, haze, hazeK), 1.); }' });
+// (2.0) a superfície do fundo dos buracos: névoa, água ou tinta, com redemoinhos lentos e pontos de luz
+const POCO_Y = -15, pocos = []; // quase rente ao chão: lê como água (ou tinta) correndo, não como um vão
+const pocoMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, sw: { value: VG ? 1.6 : 0.7 },
+    ca: { value: new THREE.Color(VG ? 0x0a164a : ARR ? 0x1c0a03 : 0x031c28) }, cb: { value: new THREE.Color(VG ? 0x2a52c0 : ARR ? 0x6a2e0e : 0x0f6e88) }, cc: { value: new THREE.Color(VG ? 0xffdf70 : ARR ? 0xffa850 : 0x86ecff) } },
+  vertexShader: 'varying vec3 wp; void main(){ wp = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.); }',
+  fragmentShader: `precision highp float; uniform float t, sw; uniform vec3 ca, cb, cc; varying vec3 wp;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
+    float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * n(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return v; }
+    void main(){ vec2 p = vec2(wp.x, wp.z * 1.6) * .011;
+      vec2 q = vec2(fbm(p + vec2(t * .05, t * .03)), fbm(p + vec2(5.2 - t * .04, 1.3 + t * .02)));
+      float f = fbm(p + q * (1.4 + sw) + vec2(t * .05, 0.));
+      vec3 col = mix(ca, cb, smoothstep(.28, .7, f)); col = mix(col, cc, pow(smoothstep(.55, .92, f), 2.) * .8);
+      col += cc * pow(n(p * 8. + q * 5. + vec2(t * .25, -t * .1)), 14.) * 2.2;          // pontos de luz que acendem e apagam
+      col *= mix(.5, 1.2, smoothstep(-104., 330., wp.z));                                // mais escuro lá no fundo
+      gl_FragColor = vec4(col, 1.); }` });
 const sky = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSky, fog: false })), 1); // por último entre os opacos
 sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
 (function buildWorld() {
@@ -472,6 +488,15 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       const tie = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 7, 10), tieM); tie.position.set(lx + (lz > 0 ? 0 : 6), top - 26, lz); add(tie); }
     const brace = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, Math.hypot(w - 32, 70), 8), poleM); brace.rotation.z = Math.atan2(70, w - 32) - Math.PI / 2; brace.position.set(x + w / 2, top - 58, 20); add(brace); // trave em diagonal
   }
+  // (2.0) os buracos deixaram de ser um vão preto. Lá embaixo agora tem alguma coisa viva, na cor de cada fase:
+  // um brejo de névoa luminosa na floresta, água escura refletindo as fogueiras no Arraial e um rio de tinta da Noite Estrelada no quadro.
+  // A superfície se mexe o tempo todo (redemoinhos lentos, feitos na placa de vídeo) e a parede do fundo ganha um clarão que sobe dela.
+  { const sorted = spans.slice().sort((a, b) => a[0] - b[0]), cGlow = VG ? 0x6f8cff : ARR ? 0xff9a48 : 0x58d8f0;
+    for (let i = 1; i < sorted.length; i++) { const x0 = sorted[i - 1][1], x1 = sorted[i][0], w = x1 - x0; if (w < 20) continue;
+      const top = new THREE.Mesh(planeGeoC, pocoMat); top.rotation.x = -Math.PI / 2; top.scale.set(w + 6, FD, 1); top.position.set(x0 + w / 2, POCO_Y, FZ); add(top);
+      const back = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.5)), -5); back.scale.set(w + 40, 130, 1); back.position.set(x0 + w / 2, POCO_Y - 50, -101); pulses.push({ m: back, base: 0.5, ph: x0 * 0.01, slow: true });
+      const rise = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.16)), 7); rise.scale.set(w * 1.25, 100, 1); rise.position.set(x0 + w / 2, POCO_Y - 44, 150); pulses.push({ m: rise, base: 0.16, ph: x0 * 0.013 + 2, slow: true });
+      pocos.push({ x0, x1 }); } }
   // franja de capim e raízes nas bordas dos buracos
   { const fr = new THREE.MeshLambertMaterial({ map: texFringe, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
     const sorted = spans.slice().sort((a, b) => a[0] - b[0]), edges = [];
@@ -741,7 +766,7 @@ function setAnim(m, name, h, flip, frame = 0, n = 1) {
   m.scale.set(h * AR[name] * (flip ? -1 : 1), h, 1);
 }
 const NIGHT = 0x9db3da; // criaturas sob o luar; o Timtim e os amigos têm luz própria
-const tintim = sprite('tintim-idle', 6, true, 0xfffaf2); R.tintimMesh = tintim; // (para os testes olharem o desenho)
+const tintim = sprite('tintim-idle', 6, true, 0xfffaf2); R.tintimMesh = tintim; tintim.material.userData.rim.col.value.multiplyScalar(0.55); // (ele já é branco: o filete de luz nele é só um toque) // (para os testes olharem o desenho)
 // a bandana que vira asa-delta na planada: um pano com ondas que correm do nó para a ponta (a ponta solta balança mais)
 let capeK = 0; const cape = TEX['bandana-asa'] ? add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1, 12, 1).translate(-0.5, 0.15, 0),
   new THREE.MeshBasicMaterial({ map: TEX['bandana-asa'], color: 0xfff2e6, transparent: true, alphaTest: 0.2, side: THREE.DoubleSide, fog: false })), 5) : null;
@@ -929,7 +954,7 @@ const blurMat = new THREE.ShaderMaterial({ uniforms: { t: { value: null }, dir: 
     c += (texture2D(t, vUv + dir * 3.231).rgb + texture2D(t, vUv - dir * 3.231).rgb) * .0703; gl_FragColor = vec4(c, 1.); }` });
 const compMat = new THREE.ShaderMaterial({ depthTest: false, vertexShader: VERT,
   uniforms: { tScene: { value: null }, tDepth: { value: null }, tBloom: { value: null }, res: { value: new THREE.Vector2(W, H) },
-    near: { value: camera.near }, far: { value: camera.far }, focus: { value: CAM_D }, dof: { value: 1 }, time: { value: 0 }, flash: { value: 0 }, gray: { value: 0 }, bloomK: { value: ARR ? 0.5 : 0.8 }, heroK: { value: ARR ? 1 : 0.45 }, hero: { value: new THREE.Vector2(0.5, 0.5) }, expo: { value: ARR ? 1.18 : 1.25 }, shade: { value: new THREE.Vector3(.80, 1.02, 1.16) } },
+    near: { value: camera.near }, far: { value: camera.far }, focus: { value: CAM_D }, dof: { value: 1 }, time: { value: 0 }, flash: { value: 0 }, gray: { value: 0 }, bloomK: { value: ARR ? 0.5 : 0.8 }, heroK: { value: ARR ? 0.7 : 0.35 }, hero: { value: new THREE.Vector2(0.5, 0.5) }, expo: { value: ARR ? 1.18 : 1.25 }, shade: { value: new THREE.Vector3(.80, 1.02, 1.16) } },
   fragmentShader: `
   precision highp float;
   uniform sampler2D tScene, tDepth, tBloom; uniform vec2 res; uniform float near, far, focus, dof, time, flash, gray, bloomK, expo, heroK; uniform vec3 shade; uniform vec2 hero;
@@ -985,7 +1010,7 @@ addEventListener('resize', R.resize); R.resize();
 
 // ---------------- quadro a quadro ----------------
 const Y = y => GROUND - y, sdtA = live => Math.min(live, 0.02);
-R.zoom = 1; let fxS = W / 2, fyS = LOOK_Y, time = 0, camSettle = 0, idleT = 0, kick = 0, kickV = 0;
+R.zoom = 1; let fxS = W / 2, fyS = LOOK_Y, time = 0, camSettle = 0, idleT = 0, kick = 0, kickV = 0, caiu = false;
 const ease = t => t * t * (3 - 2 * t);
 R.frame = (rdt) => {
   time += rdt;
@@ -1054,8 +1079,8 @@ R.frame = (rdt) => {
   tintim.material.color.set(p.slow > 0 ? 0xbfe8a0 : 0xfffaf2); if (p.slow > 0) { tintim.scale.y *= 0.93;
     if (Math.random() < live * 9) spawn({ x: tx - p.face * 14, y: p.y + 18, vx: (Math.random() - 0.5) * 30, vy: -50 - Math.random() * 40, g: -30, life: 0.9, r: 2.5 + Math.random() * 2.5, grow: 2, color: 0x9dff4a }); }
   const hs = 150 + Math.sin(time * 2.4) * 10 + (fast ? 30 : 0);
-  halo.position.set(tx, ty + 34, 1); halo.scale.set(hs * (ARR ? 1 : 1.25), hs * (ARR ? 0.9 : 1.15), 1); halo.material.opacity = (S.mode === 'lose' ? 0.12 : ARR ? 0.4 : 0.5) + Math.sin(time * 3.1) * 0.04;
-  heroLight.position.set(tx, ty + 46, 60); heroLight.intensity = S.mode === 'lose' ? 0.3 : 1.15 + Math.sin(time * 3.1) * 0.08;
+  halo.position.set(tx, ty + 34, 1); halo.scale.set(hs * (ARR ? 0.95 : 1.1), hs * (ARR ? 0.85 : 1), 1); halo.material.opacity = (S.mode === 'lose' ? 0.06 : ARR ? 0.15 : 0.2) + Math.sin(time * 3.1) * 0.02; // (2.0) bem mais discreto: com a luz em alta faixa o halo somava com o brilho geral e parecia dois brilhos, um em cima do outro
+  heroLight.position.set(tx, ty + 46, 60); heroLight.intensity = S.mode === 'lose' ? 0.3 : 0.95 + Math.sin(time * 3.1) * 0.06;
   const left = Math.max(p.fast, p.mega); // no último segundo e meio a aura pisca: o poder está acabando
   aura.visible = fast && !(left < 1.5 && Math.floor(time * 8) % 2);
   if (aura.visible) { aura.position.set(tx, ty + 38, 1); const s = 130 + Math.sin(time * 9) * 12; aura.scale.set(s, s, 1);
@@ -1404,6 +1429,9 @@ R.frame = (rdt) => {
     f.m.position.set(fxS + fxw + Math.sin(time * f.sp + f.ph) * 26, f.y + Math.sin(time * f.sp * 0.7 + f.ph * 2) * 34, f.z);
     const tw = Math.max(0, Math.sin(time * f.sp * 1.6 + f.ph)); f.m.scale.set(f.s * (0.6 + tw), f.s * (0.6 + tw), 1); f.m.material.opacity = 0.15 + tw * 0.75; }
 
+  // (2.0) o fundo dos buracos se mexe; quem cai levanta um esguicho da cor da fase
+  pocoMat.uniforms.t.value = time;
+  if (p.y + p.h > GROUND + 22 && !caiu) { caiu = true; burst(tx, GROUND + 14, VG ? [0xffdf70, 0x4f7cff, 0xffffff] : ARR ? [0xffa850, 0xffe0a0, 0x7a3a10] : [0x86ecff, 0xd9fff2, 0xffffff], 26, 330, 800); } else if (p.y + p.h < GROUND + 6) caiu = false;
   // (2.0) vento e a passagem do Timtim pela vegetação
   WIND.t.value = time; { const h = WIND.hero.value, f = p.onGround ? Math.min(1, 0.25 + Math.abs(p.vx) / 260) : 0; h.set(tx, ty, h.z + (f - h.z) * Math.min(1, rdt * 7), 0); }
   // (2.0) luz de contorno: a direção da luz vira um deslocamento na imagem de cada personagem (conta o espelhamento e o quadro da animação)
