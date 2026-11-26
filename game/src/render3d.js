@@ -397,7 +397,7 @@ const vilaMat = new THREE.ShaderMaterial({ uniforms: { a: { value: texVilaT }, b
     + ' u += w * flow * vec2(1., .8); sh = 1. + .045 * sin(p.x * 9. + p.y * 7. - t * 1.1 + w.x * 3.); }'
     + ' vec3 c = mix(texture2D(a, u).rgb, texture2D(b, u).rgb, k) * tint * sh; float l = dot(c, vec3(.3, .59, .11)); c = mix(c, vec3(l), hazeK * .5); gl_FragColor = vec4(mix(c, haze, hazeK), 1.); }' });
 // (2.0) a superfície do fundo dos buracos: névoa, água ou tinta, com redemoinhos lentos e pontos de luz
-const POCO_Y = -15, pocos = []; // quase rente ao chão: lê como água (ou tinta) correndo, não como um vão
+const POCO_Y = -84, pocos = []; // bem lá embaixo: é um buraco de verdade, com névoa no fundo (a versão com água rente ao chão pedia o Timtim se afogando: macabro)
 const pocoMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, sw: { value: VG ? 1.6 : 0.7 },
     ca: { value: new THREE.Color(VG ? 0x0a164a : ARR ? 0x1c0a03 : 0x031c28) }, cb: { value: new THREE.Color(VG ? 0x2a52c0 : ARR ? 0x6a2e0e : 0x0f6e88) }, cc: { value: new THREE.Color(VG ? 0xffdf70 : ARR ? 0xffa850 : 0x86ecff) } },
   vertexShader: 'varying vec3 wp; void main(){ wp = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.); }',
@@ -405,11 +405,10 @@ const pocoMat = new THREE.ShaderMaterial({ uniforms: { t: { value: 0 }, sw: { va
     float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
     float fbm(vec2 p){ float v = 0., a = .5; for (int i = 0; i < 4; i++) { v += a * n(p); p = p * 2.03 + vec2(1.7, 9.2); a *= .5; } return v; }
-    void main(){ vec2 p = vec2(wp.x, wp.z * 1.6) * .011;
+    void main(){ vec2 p = vec2(wp.x, wp.z * 1.6) * .006;
       vec2 q = vec2(fbm(p + vec2(t * .05, t * .03)), fbm(p + vec2(5.2 - t * .04, 1.3 + t * .02)));
       float f = fbm(p + q * (1.4 + sw) + vec2(t * .05, 0.));
-      vec3 col = mix(ca, cb, smoothstep(.28, .7, f)); col = mix(col, cc, pow(smoothstep(.55, .92, f), 2.) * .8);
-      col += cc * pow(n(p * 8. + q * 5. + vec2(t * .25, -t * .1)), 14.) * 2.2;          // pontos de luz que acendem e apagam
+      vec3 col = mix(ca, cb, smoothstep(.3, .85, f) * .7); col = mix(col, cc, smoothstep(.6, 1., f) * .22); // névoa: transições largas e macias, sem brilho de água
       col *= mix(.5, 1.2, smoothstep(-104., 330., wp.z));                                // mais escuro lá no fundo
       gl_FragColor = vec4(col, 1.); }` });
 const sky = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSky, fog: false })), 1); // por último entre os opacos
@@ -488,14 +487,18 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       const tie = new THREE.Mesh(new THREE.CylinderGeometry(8.5, 8.5, 7, 10), tieM); tie.position.set(lx + (lz > 0 ? 0 : 6), top - 26, lz); add(tie); }
     const brace = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, Math.hypot(w - 32, 70), 8), poleM); brace.rotation.z = Math.atan2(70, w - 32) - Math.PI / 2; brace.position.set(x + w / 2, top - 58, 20); add(brace); // trave em diagonal
   }
-  // (2.0) os buracos deixaram de ser um vão preto. Lá embaixo agora tem alguma coisa viva, na cor de cada fase:
-  // um brejo de névoa luminosa na floresta, água escura refletindo as fogueiras no Arraial e um rio de tinta da Noite Estrelada no quadro.
-  // A superfície se mexe o tempo todo (redemoinhos lentos, feitos na placa de vídeo) e a parede do fundo ganha um clarão que sobe dela.
+  // (2.0) os buracos deixaram de ser um vão preto: têm parede de pedra no fundo e, lá embaixo, uma névoa clara na cor da fase
+  // (azul na floresta, âmbar no Arraial, azul com dourado no quadro) que se mexe devagar. Continua sendo um buraco, não água.
   { const sorted = spans.slice().sort((a, b) => a[0] - b[0]), cGlow = VG ? 0x6f8cff : ARR ? 0xff9a48 : 0x58d8f0;
+    const sombraPoco = new THREE.MeshBasicMaterial({ map: canvasTex(8, 128, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(0,0,0,.34)'); g.addColorStop(0.45, 'rgba(0,0,0,.74)'); g.addColorStop(1, 'rgba(0,0,0,.96)'); x.fillStyle = g; x.fillRect(0, 0, w, h); }), color: ARR && !VG ? 0x1a0a04 : VG ? 0x0a1030 : 0x02101a, transparent: true, depthWrite: false, fog: false });
     for (let i = 1; i < sorted.length; i++) { const x0 = sorted[i - 1][1], x1 = sorted[i][0], w = x1 - x0; if (w < 20) continue;
       const top = new THREE.Mesh(planeGeoC, pocoMat); top.rotation.x = -Math.PI / 2; top.scale.set(w + 6, FD, 1); top.position.set(x0 + w / 2, POCO_Y, FZ); add(top);
-      const back = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.5)), -5); back.scale.set(w + 40, 130, 1); back.position.set(x0 + w / 2, POCO_Y - 50, -101); pulses.push({ m: back, base: 0.5, ph: x0 * 0.01, slow: true });
-      const rise = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.16)), 7); rise.scale.set(w * 1.25, 100, 1); rise.position.set(x0 + w / 2, POCO_Y - 44, 150); pulses.push({ m: rise, base: 0.16, ph: x0 * 0.013 + 2, slow: true });
+      // a parede do fundo é de pedra (ou terra), como as laterais, e escurece para baixo até sumir na névoa
+      const wg = new THREE.PlaneGeometry(w + 6, 124), wuv = wg.attributes.uv; for (let k = 0; k < wuv.count; k++) wuv.setXY(k, wuv.getX(k) * (w + 6) / 180, wuv.getY(k) * 124 / 180);
+      const wall = new THREE.Mesh(wg, side); wall.position.set(x0 + w / 2, -62, -98); add(wall); // (na frente da placa escura antiga, que fica em z = -100)
+      const sh = add(new THREE.Mesh(planeGeoC, sombraPoco), -6); sh.scale.set(w + 6, 124, 1); sh.position.set(x0 + w / 2, -62, -97.5); // a parede escurece para baixo: é isso que dá a fundura
+      const back = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.55)), -5); back.scale.set(w + 40, 170, 1); back.position.set(x0 + w / 2, POCO_Y - 70, -96); pulses.push({ m: back, base: 0.55, ph: x0 * 0.01, slow: true });
+      const rise = add(new THREE.Mesh(planeGeo, addMat(texMist, cGlow, 0.2)), 7); rise.scale.set(w * 1.2, 150, 1); rise.position.set(x0 + w / 2, POCO_Y - 60, 200); pulses.push({ m: rise, base: 0.2, ph: x0 * 0.013 + 2, slow: true });
       pocos.push({ x0, x1 }); } }
   // franja de capim e raízes nas bordas dos buracos
   { const fr = new THREE.MeshLambertMaterial({ map: texFringe, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
@@ -1010,7 +1013,7 @@ addEventListener('resize', R.resize); R.resize();
 
 // ---------------- quadro a quadro ----------------
 const Y = y => GROUND - y, sdtA = live => Math.min(live, 0.02);
-R.zoom = 1; let fxS = W / 2, fyS = LOOK_Y, time = 0, camSettle = 0, idleT = 0, kick = 0, kickV = 0, caiu = false;
+R.zoom = 1; let fxS = W / 2, fyS = LOOK_Y, time = 0, camSettle = 0, idleT = 0, kick = 0, kickV = 0;
 const ease = t => t * t * (3 - 2 * t);
 R.frame = (rdt) => {
   time += rdt;
@@ -1429,9 +1432,8 @@ R.frame = (rdt) => {
     f.m.position.set(fxS + fxw + Math.sin(time * f.sp + f.ph) * 26, f.y + Math.sin(time * f.sp * 0.7 + f.ph * 2) * 34, f.z);
     const tw = Math.max(0, Math.sin(time * f.sp * 1.6 + f.ph)); f.m.scale.set(f.s * (0.6 + tw), f.s * (0.6 + tw), 1); f.m.material.opacity = 0.15 + tw * 0.75; }
 
-  // (2.0) o fundo dos buracos se mexe; quem cai levanta um esguicho da cor da fase
+  // (2.0) a névoa do fundo dos buracos se mexe devagar; quem cai some dentro dela, sem esguicho
   pocoMat.uniforms.t.value = time;
-  if (p.y + p.h > GROUND + 22 && !caiu) { caiu = true; burst(tx, GROUND + 14, VG ? [0xffdf70, 0x4f7cff, 0xffffff] : ARR ? [0xffa850, 0xffe0a0, 0x7a3a10] : [0x86ecff, 0xd9fff2, 0xffffff], 26, 330, 800); } else if (p.y + p.h < GROUND + 6) caiu = false;
   // (2.0) vento e a passagem do Timtim pela vegetação
   WIND.t.value = time; { const h = WIND.hero.value, f = p.onGround ? Math.min(1, 0.25 + Math.abs(p.vx) / 260) : 0; h.set(tx, ty, h.z + (f - h.z) * Math.min(1, rdt * 7), 0); }
   // (2.0) luz de contorno: a direção da luz vira um deslocamento na imagem de cada personagem (conta o espelhamento e o quadro da animação)
