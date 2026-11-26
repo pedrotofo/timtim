@@ -615,6 +615,8 @@ TT.update = (rdt) => {
   if (p.onGround && p.y + p.h >= GROUND - 1) p.safeX = p.x;
   S.dustT -= dt;
   if (p.onGround && Math.abs(p.vx) > 160 && S.dustT <= 0) { S.dustT = 0.06; emit('dust', { x: p.x + p.w / 2 - p.face * 14, y: p.y + p.h, dir: -p.face }); }
+  // (2.0) passos: um toque a cada passada (a distância entre dois apoios das patas), com o piso em que ele está
+  if (p.onGround && Math.abs(p.vx) > 40) { S.stepD = (S.stepD || 0) + Math.abs(p.vx) * dt; if (S.stepD > 58) { S.stepD = 0; emit('step', { x: p.x + p.w / 2, wood: C.FASE >= 2 && p.y + p.h < GROUND - 1 }); } } else S.stepD = 40;
 
   if (p.orbit) { const s = C.SWIRLS[p.orbit.i], d = s.d || 1, R = s.r * 0.62; p.orbit.a += d * C.SWIRL.w * dt;
     p.x = s.x + Math.cos(p.orbit.a) * R - p.w / 2; p.y = s.y + Math.sin(p.orbit.a) * R - p.h / 2; p.vx = 0; p.vy = 0; p.onGround = false; p.gliding = false;

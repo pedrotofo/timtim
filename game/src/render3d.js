@@ -365,6 +365,21 @@ function boxUV(w, h, d, tile) { // caixa com UVs proporcionais ao tamanho (textu
 const add = (m, order) => { if (order !== undefined) m.renderOrder = order; scene.add(m); return m; };
 // recortes entram na passada opaca, que é desenhada de frente para trás: o que fica escondido nem chega a ser pintado
 const flatMat = (map, o = {}) => new THREE.MeshBasicMaterial(Object.assign({ map, alphaTest: 0.5, fog: false }, o));
+// (2.0) vento: toda a vegetação balança com a brisa e se dobra para longe do Timtim quando ele passa correndo.
+// O balanço é feito na placa de vídeo (não pesa): cada ponta de folha se desloca conforme a sua altura a partir da raiz.
+const WIND = { t: { value: 0 }, hero: { value: new THREE.Vector4(0, 0, 0, 0) } }; // hero: x, y dos pés, força
+function vivo(m, amp = 1) {
+  m.onBeforeCompile = sh => { sh.uniforms.wT = WIND.t; sh.uniforms.wHero = WIND.hero; sh.uniforms.wAmp = { value: amp };
+    sh.vertexShader = 'uniform float wT, wAmp; uniform vec4 wHero;\n' + sh.vertexShader.replace('#include <project_vertex>', `
+      vec4 mvPosition = modelMatrix * vec4(transformed, 1.0);
+      { float hh = abs(mvPosition.y - modelMatrix[3].y), px = mvPosition.x, pz = mvPosition.z;
+        float sway = sin(wT * 1.25 + px * .011 + pz * .02) * .05 + sin(wT * 2.7 + px * .043 + pz * .07) * .022 + sin(wT * .43 + px * .003) * .035;
+        float d = px - wHero.x;
+        float near = smoothstep(105., 8., abs(d)) * smoothstep(120., 30., abs(wHero.y - modelMatrix[3].y)) * smoothstep(330., 90., abs(pz)) * wHero.z;
+        mvPosition.x += wAmp * (hh * sway + min(hh * .55, 20.) * near * (d >= 0. ? 1. : -1.));
+        mvPosition.y -= wAmp * min(hh * .16, 7.) * near; }
+      mvPosition = viewMatrix * mvPosition; gl_Position = projectionMatrix * mvPosition;`); };
+  m.customProgramCacheKey = () => 'vivo'; return m; }
 const glowMat = (c, op = 1) => new THREE.MeshBasicMaterial({ map: texSoft, color: c, opacity: op, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 const addMat = (map, c, op) => new THREE.MeshBasicMaterial({ map, color: c, opacity: op, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
 
@@ -386,7 +401,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
 (function buildWorld() {
   const r = rng(101);
   // camadas de árvores: a distância real dá o parallax; a cor mais clara ao longe dá a névoa
-  const layer = (tex, z, y0, w, hgt) => { const m = flatMat(tex); dayMats.push(m);
+  const layer = (tex, z, y0, w, hgt) => { const m = vivo(flatMat(tex), 0.3); dayMats.push(m);
     for (let x = -3400; x < 13400; x += w) { const q = new THREE.Mesh(planeGeo, m); q.scale.set(w + 2, hgt, 1); q.position.set(x + w / 2, y0, z); add(q); } };
   // fundo pintado: a floresta distante cobre o céu e se repete espelhada, sem emenda
   { const w = 18000, hgt = 1900;
@@ -404,14 +419,14 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const m = add(new THREE.Mesh(planeGeo, addMat(texMist, c, op)), order); m.scale.set(20000, hgt, 1); m.position.set(5000, y, z); mists.push({ m, op, i, night: new THREE.Color(c) }); });
   for (let i = 0; i < 22; i++) { const near = i % 3 === 0, z = near ? -260 : -1050, k = near ? 1 : 1.9;
     const m = add(new THREE.Mesh(planeGeoTop, addMat(texShaft, i % 4 === 1 ? 0xa9a0ff : 0x8fe6ff, 0.2)), near ? -11 : -19);
-    m.scale.set((150 + r() * 190) * k, 1150 * k, 1); m.position.set(-400 + i * 560 + r() * 300, 760 * (near ? 1 : 1.25), z); m.rotation.z = -0.34 - r() * 0.1; shafts.push({ m, ph: r() * 6, op: (near ? 0.12 : 0.2) * 1.75, night: m.material.color.clone() }); }
+    m.scale.set((150 + r() * 190) * k, 1150 * k, 1); m.position.set(-400 + i * 560 + r() * 300, 760 * (near ? 1 : 1.25), z); m.rotation.z = -0.34 - r() * 0.1; shafts.push({ m, rot: m.rotation.z, ph: r() * 6, op: (near ? 0.12 : 0.2) * 1.75, night: m.material.color.clone() }); }
   // abismo e fundação
   const dark = new THREE.MeshBasicMaterial({ color: ARR ? 0x100503 : 0x010910, fog: false }); // o fundo dos buracos tem a cor da fase (no Arraial, terra escura, não azul)
   const pit = new THREE.Mesh(planeGeoC, dark); pit.scale.set(16000, 700, 1); pit.rotation.x = -Math.PI / 2; pit.position.set(5000, -300, 180); add(pit);
   const found = new THREE.Mesh(planeGeoC, dark); found.scale.set(16000, 300, 1); found.position.set(5000, -150, -100); add(found);
   // chão: cada trecho é um bloco de pedra coberto de grama; os buracos são vãos de verdade
   const side = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texRockBlue });
-  const grassM = flatMat(ARR ? texCapim : texGrass, { alphaTest: ARR ? 0.4 : 0.35, side: THREE.DoubleSide }); if (ARR) dayMats.push(grassM);
+  const grassM = vivo(flatMat(ARR ? texCapim : texGrass, { alphaTest: ARR ? 0.4 : 0.35, side: THREE.DoubleSide }), 1.5); if (ARR) dayMats.push(grassM);
   const grassRow = (x0, x1, y, z, hgt, order) => { const w = x1 - x0, g = new THREE.PlaneGeometry(w, hgt).translate(0, hgt / 2, 0), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / (hgt * (ARR ? AR2.capim : 8)) + z * 0.013);
     const m = new THREE.Mesh(g, grassM); m.position.set(x0 + w / 2, y, z); add(m); };
@@ -438,7 +453,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   // (antes eram lajes de pedra flutuando, sem motivo para estar no ar)
   const plankTop = new THREE.MeshLambertMaterial({ map: texWood, color: 0xcbb8a8, emissive: 0x0e0804 }), plankSide = new THREE.MeshLambertMaterial({ map: texWood, color: 0xb89878, emissive: 0x0e0602 });
   const poleM = new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0xd8c0a8 }), tieM = new THREE.MeshLambertMaterial({ map: texRope, color: 0xc8a070 });
-  const moss = new THREE.MeshLambertMaterial({ map: texMoss, emissive: 0x0d4a40 }), rootM = flatMat(texRoots, { alphaTest: 0.3 });
+  const moss = new THREE.MeshLambertMaterial({ map: texMoss, emissive: 0x0d4a40 }), rootM = vivo(flatMat(texRoots, { alphaTest: 0.3 }), 0.5);
   if (!ARR) for (const [x, y, w] of C.plats) { // fase 1: lajes de pedra com musgo luminoso e raízes penduradas (como antes)
     const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [side, side, moss, side, side, side]);
     m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = m.receiveShadow = true; add(m);
@@ -464,8 +479,8 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     for (const ex of edges) { const g = new THREE.PlaneGeometry(FD, 54).translate(0, -27, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * FD / 220);
       const m = new THREE.Mesh(g, fr); m.rotation.y = Math.PI / 2; m.position.set(ex, 0.5, FZ); add(m); } }
   // flora luminosa atrás e à frente do caminho
-  const plantM = PLANTS2.map(p => flatMat(p.tex, { alphaTest: 0.4, side: THREE.DoubleSide })), plantDark = PLANTS2.map(p => flatMat(p.tex, { alphaTest: 0.4, side: THREE.DoubleSide, color: 0x56646a })); dayMats.push(...plantM);
-  const swampM = texSwamp.map(s => flatMat(s.tex, { alphaTest: 0.35, side: THREE.DoubleSide })), swampDark = texSwamp.map(s => flatMat(s.tex, { alphaTest: 0.35, side: THREE.DoubleSide, color: 0x4a5a70 }));
+  const plantM = PLANTS2.map(p => vivo(flatMat(p.tex, { alphaTest: 0.4, side: THREE.DoubleSide }))), plantDark = PLANTS2.map(p => vivo(flatMat(p.tex, { alphaTest: 0.4, side: THREE.DoubleSide, color: 0x56646a }))); dayMats.push(...plantM);
+  const swampM = texSwamp.map(s => vivo(flatMat(s.tex, { alphaTest: 0.35, side: THREE.DoubleSide }))), swampDark = texSwamp.map(s => vivo(flatMat(s.tex, { alphaTest: 0.35, side: THREE.DoubleSide, color: 0x4a5a70 })));
   if (!ARR) for (const [x0, x1] of spans.concat([[ARENA_X + 20, ARENA_X + 1000]])) for (let x = Math.max(-300, x0 + 50); x < x1 - 50; x += 130 + r() * 170) {
     const k0 = Math.floor(r() * swampM.length), front = x0 < ARENA_X && r() < 0.22, k = front && k0 === 1 ? 0 : k0; // na frente da câmera só plantas baixas: as taboas altas escondiam o Timtim
     const hgt = (front ? 44 : 58) + r() * (front ? 34 : 56) + (k === 1 ? 40 : 0), z = front ? 120 + r() * 120 : -92 + r() * 44;
@@ -519,9 +534,9 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   }
   // primeiro plano: folhagens escuras entre a câmera e o jogo, embaixo e penduradas em cima
   const FRONT = VG ? 0xd8d0e0 : ARR ? 0x4a2a1e : 0xffffff; // no Arraial, o primeiro plano vira silhueta quase preta (o jogo fica entre ela e o fundo claro)
-  const frenteM = texFrente.map(t => new THREE.MeshBasicMaterial({ map: t, color: FRONT, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  const frenteM = texFrente.map(t => vivo(new THREE.MeshBasicMaterial({ map: t, color: FRONT, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 0.42));
   // os galhos pendurados na frente não viram mancha preta no meio da tela: no Arraial ficam num marrom quente e meio transparentes
-  const galhoM = texGalhos && new THREE.MeshBasicMaterial({ map: texGalhos, color: VG ? 0xfff6f0 : ARR ? 0x7a5340 : 0xffffff, opacity: VG ? 0.95 : ARR ? 0.7 : 1, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide });
+  const galhoM = texGalhos && vivo(new THREE.MeshBasicMaterial({ map: texGalhos, color: VG ? 0xfff6f0 : ARR ? 0x7a5340 : 0xffffff, opacity: VG ? 0.95 : ARR ? 0.7 : 1, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }), 0.3);
   for (let i = 0, x = -200; x < END - 300; i++, x += 620 + (i * 397 % 420)) {
     const m = new THREE.Mesh(planeGeo, frenteM[i % 2]), hh = 150 + (i % 3) * 22; m.scale.set(hh * FRENTE_AR[i % 2] * (i % 4 > 1 ? -1 : 1), hh, 1); m.position.set(x, -78 - DESCE, 350 + (i % 2) * 50); add(m, 9); // (desce junto com a câmera do celular: senão aparecia o corte reto de baixo da folhagem)
     if (i % 2) { const t = new THREE.Mesh(planeGeoTop, galhoM); const gh = 250 + (i % 3) * 30; t.scale.set(gh * GALHO_AR * (i % 4 === 1 ? -1 : 1), gh, 1); t.position.set(x + 310, ARR ? 600 : 500, 330); add(t, 9); }
@@ -673,6 +688,20 @@ const FLY = ARR ? 40 : 70, flies = [];
 { const r = rng(55); for (let i = 0; i < FLY; i++) { const m = add(new THREE.Mesh(planeGeoC, glowMat(ARR ? (i % 3 === 0 ? 0xffc070 : 0xffe6a0) : i % 5 === 0 ? 0xfff0a8 : i % 3 === 0 ? PAL.violet : PAL.cyan, 0.8)), 8);
   flies.push({ m, x: r() * 1500, y: 20 + r() * 400, z: -90 + r() * 400, s: 4 + r() * 9, ph: r() * 6.28, sp: 0.4 + r() * 1.2 }); } }
 
+// (2.0) o ar tem coisas: folhas caindo na floresta, brasas subindo no Arraial, pinceladas soltas no quadro.
+// Elas rodopiam com o vento e se espalham quando o Timtim passa por elas.
+const DRIFT = [], BOKEH = [];
+{ const texLeaf = canvasTex(64, 64, x => { const g = x.createLinearGradient(8, 32, 56, 32); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgba(255,255,255,.8)');
+    x.fillStyle = g; x.beginPath(); x.moveTo(6, 32); x.quadraticCurveTo(30, 6, 58, 32); x.quadraticCurveTo(30, 54, 6, 32); x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; x.beginPath(); x.moveTo(8, 32); x.lineTo(56, 32); x.stroke(); });
+  const texDab = canvasTex(64, 32, x => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(4, 8, 56, 16, 8); x.fill(); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(8, 18, 48, 3); });
+  const cols = VG ? [0xffd23f, 0x4f7cff, 0xfff2c0, 0xff9a3a, 0x2f58c8] : ARR ? [0xffb060, 0xffe0a0, 0xff7a30] : [0x2fb8a0, 0x7de8d8, 0x1f7f86, 0xc9a8ff, 0x9dffe6];
+  const r = rng(77), n = MOBILE ? 16 : 28, ember = ARR && !VG;
+  for (let i = 0; i < n; i++) { const mat = ember ? glowMat(cols[i % cols.length], 0.9) : new THREE.MeshBasicMaterial({ map: VG ? texDab : texLeaf, color: cols[i % cols.length], transparent: true, opacity: VG ? 0.8 : 0.88, depthWrite: false, side: THREE.DoubleSide, fog: false });
+    DRIFT.push({ m: add(new THREE.Mesh(planeGeoC, mat), 8), ember, x: r() * 1800, y: r() * 540, z: -70 + r() * 280, s: ember ? 3 + r() * 4 : 7 + r() * 8, ph: r() * 6.28, sp: 0.55 + r() * 0.9, px: 0, py: 0 }); }
+  // bolinhas de luz bem perto da lente: grandes, fracas e lentas, como poeira iluminada fora de foco
+  for (let i = 0; i < (MOBILE ? 6 : 11); i++) BOKEH.push({ m: add(new THREE.Mesh(planeGeoC, glowMat(VG ? 0xfff0b0 : ARR ? 0xffb868 : (i % 3 ? 0x8fe6ff : 0xc0a8ff), 0.06)), 10), x: r() * 900, y: 90 + r() * 330, z: 520 + r() * 260, s: 38 + r() * 70, ph: r() * 6.28, sp: 0.3 + r() * 0.5 }); }
+
 // ---------------- luz e sombra ----------------
 const amb = new THREE.AmbientLight(0x6f9cc0, 0.85); scene.add(amb);
 const sun = R.sun = new THREE.DirectionalLight(0xa6dcff, 0.6); sun.castShadow = true; // o luar
@@ -684,9 +713,24 @@ scene.add(sun); scene.add(sun.target);
 const heroLight = new THREE.PointLight(ARR ? 0xffe6c0 : 0xcff2ff, 0.9, ARR ? 430 : 480, 1.5); scene.add(heroLight); // o Timtim ilumina o chão por onde passa
 
 // ---------------- sprites ----------------
+// (2.0) luz de contorno: a borda do personagem virada para a luz (lua, fogueiras, sol do quadro) ganha um filete claro,
+// pintado DENTRO da silhueta. É o que separa o personagem do fundo num filme. (A tentativa antiga era uma cópia maior
+// atrás do desenho, que parecia uma aura recortada; esta acompanha o pelo, quadro a quadro.)
+const RIM_COL = new THREE.Color(VG ? 0xfff0c4 : ARR ? 0xffdcae : 0xa8ecff), RIM_DIR = VG ? [0.5, 0.86] : ARR ? [-0.34, 0.94] : [0.42, 0.9], rimSprites = [];
+function rimMat(mat, k = 1) { const u = mat.userData.rim = { dir: { value: new THREE.Vector2() }, col: { value: RIM_COL.clone().multiplyScalar(0.62 * k) } };
+  mat.onBeforeCompile = sh => { sh.uniforms.rimDir = u.dir; sh.uniforms.rimCol = u.col;
+    sh.fragmentShader = 'uniform vec2 rimDir; uniform vec3 rimCol;\n' + sh.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        vec3 rimAdd = vec3(0.);
+        #ifdef USE_MAP
+          { float a1 = texture2D(map, vMapUv + rimDir).a, a2 = texture2D(map, vMapUv + rimDir * 2.2).a;
+            rimAdd = rimCol * clamp((diffuseColor.a - a1) * 1.5 + (diffuseColor.a - a2) * .55, 0., 1.) * smoothstep(.3, .75, diffuseColor.a); }
+        #endif`)
+      .replace('#include <opaque_fragment>', 'outgoingLight += rimAdd;\n#include <opaque_fragment>'); };
+  mat.customProgramCacheKey = () => 'rim'; return mat; }
 function sprite(name, order = 5, shadow = true, tint = 0xffffff) {
   const mat = new THREE.MeshBasicMaterial({ map: TEX[name], color: tint, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide, fog: false });
-  const m = new THREE.Mesh(planeGeo, mat);
+  const m = new THREE.Mesh(planeGeo, mat); if (shadow) { rimMat(mat); rimSprites.push(m); }
   if (shadow) { m.castShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: TEX[name], alphaTest: 0.5, side: THREE.DoubleSide }); }
   m.userData.name = name; return add(m, order);
 }
@@ -812,7 +856,7 @@ function burst(x, y, colors, n, spd = 260, g = 500) {
 const MOTE = [0xbff4ff, 0x7fe0ff, 0xd9fff2];
 const dustPuff = (x, y, n, spread) => { for (let i = 0; i < n; i++) spawn({ x, y: y - 2, vx: (Math.random() - 0.5) * spread, vy: -20 - Math.random() * 70, g: -40, life: 0.6, r: 3 + Math.random() * 3, grow: 5, color: MOTE[i % 3] }); };
 TT.on('dust', e => spawn({ x: e.x, y: e.y - 4, vx: e.dir * (20 + Math.random() * 50), vy: -30 - Math.random() * 50, g: -60, life: 0.7, r: 2.5 + Math.random() * 2.5, grow: 3, color: MOTE[Math.floor(Math.random() * 3)] }));
-TT.on('land', e => { dustPuff(e.x, e.y, 10, 260); sqV -= 5; });
+TT.on('land', e => { dustPuff(e.x, e.y, 10, 260); sqV -= 5; if (!TT.calmo) kickV -= 46; });
 TT.on('dig', e => spawn({ x: e.x, y: e.y - 4, vx: (Math.random() - 0.5) * 160, vy: -60 - Math.random() * 120, g: 500, life: 0.5, r: 3 + Math.random() * 3, color: 0xb89a6a }));
 TT.on('bonk', e => { burst(e.x, e.y, [0xfff2c8, 0xffd98a, 0xffffff], 14, 260); dustPuff(e.x, GROUND, 10, 320); });
 TT.on('pound', e => { dustPuff(e.x, e.y, 22, 700); burst(e.x, e.y - 10, [0x8a7a5a, 0xb89a6a, 0x5a4a3a], 18, 360, 900); });
@@ -941,7 +985,7 @@ addEventListener('resize', R.resize); R.resize();
 
 // ---------------- quadro a quadro ----------------
 const Y = y => GROUND - y, sdtA = live => Math.min(live, 0.02);
-R.zoom = 1; let fxS = W / 2, fyS = LOOK_Y, time = 0, camSettle = 0;
+R.zoom = 1; let fxS = W / 2, fyS = LOOK_Y, time = 0, camSettle = 0, idleT = 0, kick = 0, kickV = 0;
 const ease = t => t * t * (3 - 2 * t);
 R.frame = (rdt) => {
   time += rdt;
@@ -1315,7 +1359,7 @@ R.frame = (rdt) => {
     if (R.hoop) { const q = R.hoop, on = !!S.revealed.argola; q.gr.rotation.z = Math.sin(time * 1.1) * 0.06; q.gr.rotation.y = Math.sin(time * 0.7) * 0.25; q.hg.material.opacity = on ? 0.12 : 0.3 + 0.1 * Math.sin(time * 4); }
   }
   for (const q of ropes) q.m.rotation.z = Math.sin(time * 0.9 + q.ph) * 0.004;
-  for (const q of shafts) q.m.material.opacity = q.op * (0.55 + 0.45 * Math.sin(time * 0.35 + q.ph));
+  for (const q of shafts) { q.m.material.opacity = q.op * (0.55 + 0.45 * Math.sin(time * 0.35 + q.ph)); q.m.rotation.z = q.rot + Math.sin(time * 0.21 + q.ph * 1.7) * 0.022; } // (2.0) os fachos de luz oscilam devagar, como luz passando por copas que se mexem
   for (const q of mists) { q.m.material.opacity = q.op * (0.85 + 0.15 * Math.sin(time * 0.25 + q.i * 2)); q.m.position.x = 5000 + Math.sin(time * 0.05 + q.i) * 120; }
 
   updateRims();
@@ -1339,20 +1383,48 @@ R.frame = (rdt) => {
   else if (S.cine && S.cine.type === 'arraial') { const t = S.cine.t, k = ease(Math.min(1, t / 0.6)) * (1 - ease(Math.max(0, Math.min(1, (t - 2.9) / 0.7))));
     zt = 1 + 0.12 * k; fx = cx + (p.x + p.w / 2 + 120 - cx) * k; fy = LOOK_Y - 30 * k; }
   else if (S.mode === 'winning' || S.mode === 'win') { zt = 1.2; fx = cx + (p.x + p.w / 2 - cx) * 0.6; fy = LOOK_Y - 60; }
-  const kk = Math.min(1, rdt * 4);
+  // (2.0) câmera de cinema: parado, ela chega mais perto bem devagar (um momento para olhar a paisagem); planando ou no turbo,
+  // ela abre para mostrar o caminho; e cada pouso dá um pequeno "peso" na imagem.
+  const livre = !S.cine && S.mode === 'play';
+  idleT = livre && p.onGround && !moving ? idleT + rdt : 0;
+  if (livre) zt = 1 + 0.05 * ease(Math.max(0, Math.min(1, (idleT - 2) / 3))) - (S.arena ? 0 : p.gliding ? 0.04 : fast ? 0.03 : 0);
+  kickV += (-kick * 190 - kickV * 15) * Math.min(rdt, 0.03); kick += kickV * Math.min(rdt, 0.03);
+  const kk = Math.min(1, rdt * (livre ? (zt > R.zoom ? 0.9 : 2.2) : 4));
   // depois de uma cena a câmera ainda desliza um instante até o lugar do jogo (antes dava um pulo: o lobo-guará parecia sumir e reaparecer)
   if (S.cine || S.mode !== 'play') camSettle = 0.9; else camSettle = Math.max(0, camSettle - rdt);
   const ks = camSettle > 0 ? Math.min(1, rdt * (4 + (0.9 - camSettle) * 10)) : 1;
   R.zoom += (zt - R.zoom) * kk; fxS += (fx - fxS) * ks; fyS += (fy - fyS) * ks;
   const tr = S.trauma * S.trauma * (TT.calmo ? 0.2 : 1), sx = tr * 16 * Math.sin(time * 71), sy = tr * 11 * Math.sin(time * 93 + 1); // "menos tremor": 20% do tremor
-  camera.position.set(fxS + sx + Math.sin(time * 0.6) * 1.5, CAM_Y + (fyS - LOOK_Y) - DESCE + sy + Math.sin(time * 0.8) * 1.2, CAM_D);
-  camera.lookAt(fxS + sx, fyS - DESCE + sy, 0); camera.rotation.z += tr * 0.025 * Math.sin(time * 57);
+  camera.position.set(fxS + sx + Math.sin(time * 0.6) * 1.5, CAM_Y + (fyS - LOOK_Y) - DESCE + sy + kick + Math.sin(time * 0.8) * 1.2, CAM_D);
+  camera.lookAt(fxS + sx, fyS - DESCE + sy + kick, 0); camera.rotation.z += tr * 0.025 * Math.sin(time * 57);
   camera.zoom = R.zoom; camera.updateProjectionMatrix();
   sun.target.position.set(fxS, 0, 0); sun.position.set(fxS + 250, 820, 380); sun.target.updateMatrixWorld();
   sky.position.set(camera.position.x, camera.position.y + 30, -3000); // o céu está no infinito: acompanha a câmera
   for (const f of flies) { const fxw = ((f.x - fxS * 0.9 + time * 12 * f.sp) % 1500 + 1500) % 1500 - 750;
     f.m.position.set(fxS + fxw + Math.sin(time * f.sp + f.ph) * 26, f.y + Math.sin(time * f.sp * 0.7 + f.ph * 2) * 34, f.z);
     const tw = Math.max(0, Math.sin(time * f.sp * 1.6 + f.ph)); f.m.scale.set(f.s * (0.6 + tw), f.s * (0.6 + tw), 1); f.m.material.opacity = 0.15 + tw * 0.75; }
+
+  // (2.0) vento e a passagem do Timtim pela vegetação
+  WIND.t.value = time; { const h = WIND.hero.value, f = p.onGround ? Math.min(1, 0.25 + Math.abs(p.vx) / 260) : 0; h.set(tx, ty, h.z + (f - h.z) * Math.min(1, rdt * 7), 0); }
+  // (2.0) luz de contorno: a direção da luz vira um deslocamento na imagem de cada personagem (conta o espelhamento e o quadro da animação)
+  for (const m of rimSprites) { if (!m.visible) continue; const mp = m.material.map, u = m.material.userData.rim, sx = m.scale.x, sy = m.scale.y || 1; if (!mp || !sx) continue;
+    u.dir.value.set(RIM_DIR[0] * 2.6 / sx * mp.repeat.x, RIM_DIR[1] * 2.6 / sy * mp.repeat.y); }
+  // (2.0) folhas, brasas e pinceladas: caem (ou sobem), rodopiam, e fogem do Timtim quando ele passa
+  { const rich = R.quality > 0, hy = ty + 36, hv = Math.min(1, Math.abs(p.vx) / 240 + Math.abs(p.vy) / 500);
+    DRIFT.forEach((d, i) => { d.m.visible = rich || i % 2 === 0; if (!d.m.visible) return;
+      d.y += (d.ember ? 34 : -24) * d.sp * live; d.x += (-16 * d.sp + Math.sin(time * 0.7 * d.sp + d.ph) * 22) * live + d.px * live; d.y += d.py * live;
+      d.px *= Math.max(0, 1 - live * 2.2); d.py *= Math.max(0, 1 - live * 2.2);
+      if (d.y < -12) { d.y = 540; d.px = d.py = 0; } else if (d.y > 560) { d.y = d.ember ? 6 : 540; d.px = d.py = 0; }
+      if (d.x < fxS - 900) d.x += 1800; else if (d.x > fxS + 900) d.x -= 1800;
+      const dx = d.x - tx, dy = d.y - hy, dd = Math.hypot(dx, dy);
+      if (dd < 92 && Math.abs(d.z) < 150 && hv > 0.15) { const k = (92 - dd) * 9 * hv * live; d.px += dx / (dd + 1) * k * 9 + p.vx * 0.012 * k; d.py += dy / (dd + 1) * k * 7 + 3 * k; }
+      const fl = Math.sin(time * 2.1 * d.sp + d.ph);
+      d.m.position.set(d.x, d.y, d.z); d.m.rotation.z = d.ph + time * 0.9 * d.sp + fl * 0.6;
+      if (d.ember) { const tw = 0.6 + 0.4 * Math.sin(time * 5 * d.sp + d.ph); d.m.scale.set(d.s * tw, d.s * tw, 1); d.m.material.opacity = 0.35 + 0.55 * tw * Math.max(0, 1 - d.y / 520); }
+      else d.m.scale.set(d.s * 1.5, d.s * (0.25 + 0.75 * Math.abs(fl)), 1); });
+    for (const b of BOKEH) { b.m.visible = rich; if (!rich) continue; const bx = ((b.x - fxS * 0.35 + time * 7 * b.sp) % 900 + 900) % 900 - 450;
+      b.m.position.set(fxS + bx * 0.62, b.y + Math.sin(time * 0.3 * b.sp + b.ph) * 26, b.z); const s = b.s * (0.85 + 0.15 * Math.sin(time * 0.5 + b.ph)); b.m.scale.set(s, s, 1);
+      b.m.material.opacity = 0.035 + 0.035 * (0.5 + 0.5 * Math.sin(time * 0.6 * b.sp + b.ph * 2)); } }
 
   dayLight(fxS);
   R.flash = Math.max(0, R.flash - rdt * 2.2);

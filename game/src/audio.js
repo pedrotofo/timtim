@@ -118,7 +118,7 @@ const sfx = {
 // max = quantos sons da camada tocam juntos (no mundo, o que passar do limite não toca; nas outras, o mais antigo sai em fade).
 // vary = quanto a altura muda a cada vez (repetições não soam iguais); gap = intervalo mínimo entre duas vezes do mesmo som.
 // NIVEL = o volume medido de cada arquivo (scratchpad/medir_sfx.py); ao trocar um arquivo, medir de novo e atualizar aqui.
-const CAMADAS = { heroi: { max: 4 }, golpe: { max: 2 }, mundo: { max: 2 }, ui: { max: 2 } };
+const CAMADAS = { heroi: { max: 4 }, golpe: { max: 2 }, mundo: { max: 2 }, ui: { max: 2 }, passo: { max: 3 } }; // (2.0) passo: as patinhas do Timtim, a camada mais baixa de todas
 const NIVEL = { bigBark: -8.2, boing: -8.5, bonk: -5.7, boss: -15.4, bossWoof: -11.7, checkpoint: -13.3, choco: -12.9, cluck1: -12.1, cluck2: -11.4, cookie: -21.4, crowCaw: -22.2, crowSmall: -8.7, crowWings: -17.0, diveWhistle: -7.8, eggCrack: -22.2, final: -4.1, gift: -10.8, henCoop: -11.6, henFlap: -13.4, henPanic: -11.3, hurt: -13.3, jump: -17.5, jump2: -16.1, land: -26.8, laugh: -14.9, lose: -9.2, pigeon: -19.1, pound: -6.3, power: -10.4, squeak: -14.4, star: -11.2, stomp: -13.3, swirl: -10.7, throwBall: -17.0, thud: -20.1, ui: -17.6, whimper: -11.7, win: -10.6, yapElvis: -12.1, yapZara: -10.4, yelp: -8.2 };
 const SAMPLES = {
   // heroi
@@ -138,10 +138,15 @@ const SAMPLES = {
   crowSmall: { c: 'mundo', db: -28, vary: 0.1, gap: 0.3 }, yapZara: { c: 'mundo', db: -25, vary: 0.04 }, yapElvis: { c: 'mundo', db: -25, vary: 0.04 },
   // ui e jingles
   ui: { c: 'ui', db: -26 }, win: { c: 'ui', db: -18 }, lose: { c: 'ui', db: -18 },
+  // (2.0) passos do Timtim (quatro toques de cada piso, sorteados, para nunca soar repetido) e o farfalhar do mato
+  stepGrama1: { c: 'passo', db: -37, vary: 0.1 }, stepGrama2: { c: 'passo', db: -37, vary: 0.1 }, stepGrama3: { c: 'passo', db: -37, vary: 0.1 }, stepGrama4: { c: 'passo', db: -37, vary: 0.1 },
+  stepMadeira1: { c: 'passo', db: -35, vary: 0.08 }, stepMadeira2: { c: 'passo', db: -35, vary: 0.08 }, stepMadeira3: { c: 'passo', db: -35, vary: 0.08 }, stepMadeira4: { c: 'passo', db: -35, vary: 0.08 },
+  rustle: { c: 'mundo', db: -33, vary: 0.18, gap: 0.7 },
 };
+Object.assign(NIVEL, { stepGrama1: -28.2, stepGrama2: -23.8, stepGrama3: -22.7, stepGrama4: -24.2, stepMadeira1: -28.0, stepMadeira2: -28.5, stepMadeira3: -28.5, stepMadeira4: -29.6, rustle: -22.6 });
 const BUS_DB = 20 * Math.log10(0.8); // o barramento de efeitos (sfxBus = 0,8)
 for (const n in SAMPLES) { const o = SAMPLES[n], lv = NIVEL[n] === undefined ? -12 : NIVEL[n]; o.v = Math.min(1.6, Math.pow(10, (o.db - lv - BUS_DB) / 20)); }
-const sbufs = {}, lastAt = {}, ativos = { heroi: [], golpe: [], mundo: [], ui: [] }, camadaBus = {};
+const sbufs = {}, lastAt = {}, ativos = { heroi: [], golpe: [], mundo: [], ui: [], passo: [] }, camadaBus = {};
 function loadSamples() {
   // as camadas: o "mundo" passa por um filtro que tira um pouco do grave e do agudo (fica atrás, sem brigar com o Timtim e os golpes)
   for (const c in CAMADAS) { const g = ctx.createGain(); camadaBus[c] = g;
@@ -188,6 +193,19 @@ function playVoice(i) {
 }
 TT.voice = i => { if (!init()) return; if (i < 0) { voiceWant = null; return stopVoice(); } voiceWant = { i, at: performance.now() }; if (vbufs[i]) playVoice(i); };
 
+// ---- (2.0) ambiente de cada fase: uma cama de som bem baixa por baixo da música (grilos na floresta, fogueira e noite no Arraial,
+// brisa no trigal do quadro). Laço de 22 s com o fim fundido no começo; fica uns 17 dB abaixo da música e some na pausa e na derrota.
+let ambBuf = null, ambSrc = null, ambGain = null, ambOn = false;
+const AMB_VOL = 0.2;
+function ambPlay() { if (!ambOn || !ambBuf || ambSrc) return;
+  ambGain = ctx.createGain(); ambGain.gain.value = 0; ambGain.connect(master);
+  ambSrc = ctx.createBufferSource(); ambSrc.buffer = ambBuf; ambSrc.loop = true; ambSrc.loopStart = 0.05; ambSrc.loopEnd = ambBuf.duration - 0.08;
+  ambSrc.connect(ambGain); ambSrc.start(ctx.currentTime, 0.05); ambGain.gain.setTargetAtTime(AMB_VOL, ctx.currentTime, 1.2); }
+TT.ambience = (on, k = 1) => { if (!init()) return; ambOn = !!on;
+  if (!on) { if (ambSrc) { const s = ambSrc, g = ambGain; ambSrc = null; g.gain.setTargetAtTime(0, ctx.currentTime, 0.3); setTimeout(() => { try { s.stop(); } catch (_) {} }, 1600); } return; }
+  if (ambSrc) { ambGain.gain.setTargetAtTime(AMB_VOL * k, ctx.currentTime, 0.4); return; }
+  if (ambBuf) return ambPlay();
+  if (ambBuf === null) { ambBuf = false; fetch('assets/sfx/amb' + (TT.FASE || 1) + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => ctx.decodeAudioData(a)).then(b => { ambBuf = b; ambPlay(); }).catch(() => {}); } };
 TT.audioNodes = () => ({ ctx, comp, master }); // para os testes medirem a mixagem
 TT.sfx = name => { if (!init()) return; const t = ctx.currentTime; if (playSample(name, t)) return; if (sfx[name]) sfx[name](t); };
 

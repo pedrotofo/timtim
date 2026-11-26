@@ -12,7 +12,11 @@ sfxOn('foxIntro', 'boss'); sfxOn('foxRoar', 'bigBark'); sfxOn('foxEat', 'squeak'
 sfxOn('crowFly', 'crowWings'); sfxOn('crowDrop', 'throwBall'); sfxOn('tubeSplat', 'choco'); sfxOn('crowPeck', 'thud'); sfxOn('crowRed', 'pound');
 sfxOn('crowCaw', 'crowCaw'); sfxOn('crowDiveWarn', 'diveWhistle'); sfxOn('crowDefeated', 'crowCaw'); sfxOn('swirlIn', 'swirl'); sfxOn('swirlOut', 'swirl'); sfxOn('egg', 'eggCrack');
 TT.on('foxHit', () => TT.sfx(TT.FASE === 3 ? 'crowCaw' : 'yelp')); TT.on('foxDefeated', () => { if (TT.FASE !== 3) TT.sfx('whimper'); }); sfxOn('brushLand', 'land'); sfxOn('vgHappy', 'gift');
-TT.on('start', () => { TT.music(S.arena ? 'boss' : 'level'); TT.audioDuck(false); });
+TT.on('start', () => { TT.music(S.arena ? 'boss' : 'level'); TT.audioDuck(false); TT.ambience(true, S.arena ? 0.5 : 1); });
+// (2.0) passos com o som do piso, um farfalhar de vez em quando no mato, e o ambiente da fase (mais baixo na luta, mudo na pausa e na derrota)
+{ let ult = 0; TT.on('step', e => { let k = 1 + Math.floor(Math.random() * 4); if (k === ult) k = k % 4 + 1; ult = k; TT.sfx((e.wood ? 'stepMadeira' : 'stepGrama') + k); if (!e.wood && Math.random() < 0.12) TT.sfx('rustle'); }); }
+TT.on('cineEnd', e => { if (e.type === 'boss' || e.type === 'fox') TT.ambience(true, 0.5); }); TT.on('lose', () => TT.ambience(false)); TT.on('win', () => TT.ambience(true, 0.6));
+TT.on('pause', () => TT.ambience(true, 0.25)); TT.on('resume', () => TT.ambience(true, S.arena ? 0.5 : 1));
 TT.on('bossIntro', () => TT.music(null)); TT.on('foxIntro', () => TT.music(null));
 TT.on('cineEnd', e => { if (e.type === 'boss' || e.type === 'fox') TT.music('boss'); });
 TT.on('rematch', () => TT.music('boss'));

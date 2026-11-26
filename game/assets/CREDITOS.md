@@ -46,6 +46,7 @@ Legenda da coluna **Confirmar**: ✅ origem clara no histórico · ⚠️ falta 
 | `voice/intro-fase1.mp3` a `intro-fase3.mp3` | Narração dos cards, criada pelo Pedro (25/11/2026); volume igualado | Do Pedro; se foi voz gerada com IA, anotar a ferramenta | ⚠️ confirmar a ferramenta |
 | `music/arraial.mp3`, `music/arraial-boss.mp3`, `music/quadro.mp3`, `music/quadro-boss.mp3` | Trilhas das fases 2 e 3 criadas pelo Pedro (25/11/2026), a partir dos prompts do jogo; volume igualado às da fase 1 | Música gerada com IA; uso comercial depende do plano usado | ⚠️ confirmar a ferramenta e o plano |
 | `music/theme.mp3` ("Forest Treats"), `music/boss.mp3` ("Triumph of the Brave") | Músicas do Pedro feitas no Suno | Música gerada com IA; uso comercial depende do plano do Suno usado na época | ⚠️ confirmar o plano |
+| `sfx/stepGrama1-4.mp3` (Animal Foley, Dog Footsteps Walking on Grass), `sfx/stepMadeira1-4.mp3` (Animal Foley, Dog Footsteps Stepping on Wooden Floor), `sfx/rustle.mp3` (Leaves & Branches, Rummaging Foliage 01), `sfx/amb1.mp3` (Pristine Nature, Cicadas and Crickets Chirp), `sfx/amb2.mp3` (Seeds and Sticks, Night Campsite Ambience), `sfx/amb3.mp3` (High Winds, Wheat Field Ambience) | Artlist (26/11/2026), versão 2.0: passos recortados um a um, ambientes em laço de 22 s; volume pela mixagem em camadas do `audio.js` | Licença da assinatura Artlist | ⚠️ confirmar se o plano cobre jogos |
 | Sons de reserva sintetizados (`src/audio.js`) | Feitos em código | Do projeto | ✅ |
 
 ## Regras para o que entrar daqui em diante
