@@ -174,8 +174,27 @@ const AR2 = { sebe: 716 / 260, capim: 513 / 120, hera: 426 / 200, folhagem: 593 
 const PLANTS2 = [['samambaia', 302 / 260], ['flores', 328 / 220], ['agapanto', 275 / 300], ['tropical', 337 / 300]].map(([n, ar]) => ({ tex: prop(n), ar }));
 const texFigs = load('bg/figs.png');
 // pontas de barranco pintadas (Flow, 26/11/2026): o fim do chão quebrado, com raízes caindo, para as beiradas dos buracos.
-// u e v = onde fica, dentro da imagem, a quina do barranco (u, da esquerda) e a linha do chão (v, de cima)
-const BARRANCOS = ARR ? [] : [{ n: 'barranco-1a', u: 0.74, v: 0.25 }, { n: 'barranco-1b', u: 0.73, v: 0.226 }].map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
+// u = onde termina a massa de pedra e raiz logo abaixo do chão (medido na transparência da imagem); v = a superfície de pisar
+// lajes flutuantes pintadas (Flow, 26/11/2026) para as plataformas da fase 1. v = a superfície de pisar (de cima),
+// uL..uR = o trecho pisável da superfície (medidos na transparência da imagem). A 1a é mais grossa (plataformas curtas), a 1b é mais longa.
+const PLATS = ARR ? [] : [{ n: 'plataforma-1a', w: 1024, h: 430, v: 0.1211, uL: 0.0549, uR: 0.9139 }, { n: 'plataforma-1b', w: 1024, h: 341, v: 0.1139, uL: 0.019, uR: 0.9382 }]
+  .map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') }));
+// A profundidade de campo da tela lê a profundidade gravada em cada pixel. Arte com transparência suave não grava a dela,
+// e aí o efeito acha que ali só tem o fundo e borra a peça. Esta cópia invisível grava só a profundidade do miolo da arte.
+function gravaFundura(m, ordem) { const d = new THREE.Mesh(m.geometry, new THREE.MeshBasicMaterial({ map: m.material.map, alphaTest: 0.6, colorWrite: false, depthWrite: true, depthTest: m.material.depthTest, side: THREE.DoubleSide }));
+  d.position.copy(m.position); d.scale.copy(m.scale); d.renderOrder = ordem; scene.add(d); m.userData.fundura = d; return d; }
+// a laje pintada no lugar de uma plataforma [x, topo, largura]: a superfície pintada fica exatamente no topo da colisão e o trecho
+// pisável da arte cobre a largura da colisão com 8 px de sobra de cada lado (as pontas da arte são arredondadas)
+function platArt(x, top, w, k, tint = 0xffffff) {
+  const q = PLATS[w < 150 ? 0 : 1], uc = (q.uL + q.uR) / 2;
+  const g = new THREE.PlaneGeometry(1, 1).translate(0.5 - uc, q.v - 0.5, 0);           // o meio da superfície de pisar vira a origem
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: q.tex, color: tint, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+  const sw = (w + 16) / (q.uR - q.uL), sh = sw * q.h / q.w;
+  m.scale.set(sw * (k % 2 ? -1 : 1), sh, 1); m.position.set(x + w / 2, top + 1, -4);
+  m.castShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: q.tex, alphaTest: 0.5, side: THREE.DoubleSide });
+  m.userData.base = [m.scale.x, m.scale.y]; add(m, 4); gravaFundura(m, 3); return m;
+}
+const BARRANCOS = ARR ? [] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }].map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
 // a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
 // com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
 const texBeira = texFrente.map(t => { const b = t.clone(); b.needsUpdate = true; b.wrapT = THREE.RepeatWrapping; b.repeat.y = -1; b.offset.y = 1; return b; });
@@ -497,13 +516,11 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const plankTop = new THREE.MeshLambertMaterial({ map: texWood, color: 0xcbb8a8, emissive: 0x0e0804 }), plankSide = new THREE.MeshLambertMaterial({ map: texWood, color: 0xb89878, emissive: 0x0e0602 });
   const poleM = new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0xd8c0a8 }), tieM = new THREE.MeshLambertMaterial({ map: texRope, color: 0xc8a070 });
   const moss = new THREE.MeshLambertMaterial({ map: texMoss, emissive: 0x0d4a40 }), rootM = vivo(flatMat(texRoots, { alphaTest: 0.3 }), 0.5);
-  if (!ARR) for (const [x, y, w] of C.plats) { // fase 1: lajes de pedra com musgo luminoso e raízes penduradas (como antes)
-    const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [side, side, moss, side, side, side]);
-    m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = m.receiveShadow = true; add(m);
-    const rt = add(new THREE.Mesh(planeGeoTop, rootM)); rt.scale.set(w * 0.96, 54 + (x % 40), 1); rt.position.set(x + w / 2, GROUND - y - 16, -30); // as raízes ficam atrás do Timtim (na frente, cobriam ele quando pulava por baixo)
-    const gl = add(new THREE.Mesh(planeGeoC, glowMat(PAL.mint, 0.22)), 3); gl.scale.set(w * 1.5, 46, 1); gl.position.set(x + w / 2, GROUND - y + 2, 34);
-    pulses.push({ m: gl, base: 0.22, ph: x });
-  }
+  // fase 1: lajes flutuantes pintadas (pedra azul, musgo, raízes penduradas). Antes eram caixas com o tampo azul-claro, que liam
+  // como peças de construção e não como parte da floresta. Um brilho de musgo bem fraco por trás dá a sensação de magia.
+  if (!ARR) C.plats.forEach(([x, y, w], k) => { platArt(x, GROUND - y, w, k);
+    const gl = add(new THREE.Mesh(planeGeoC, glowMat(PAL.mint, 0.12)), 3); gl.scale.set(w * 1.3, 44, 1); gl.position.set(x + w / 2, GROUND - y - 12, -8);
+    pulses.push({ m: gl, base: 0.12, ph: x }); });
   if (ARR) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
     const top = GROUND - y;
     const m = new THREE.Mesh(boxUV(w, 16, 64, 128), [plankSide, plankSide, plankTop, plankSide, plankSide, plankSide]);
@@ -573,7 +590,9 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
           const k = Math.abs(Math.round(lx / 113)) % BARRANCOS.length, b = BARRANCOS[k], ar = 572 / 1024;
           const g = new THREE.PlaneGeometry(1, 1).translate(0.5 - b.u, b.v - 0.5, 0);   // a quina do barranco vira a origem
           const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
-          m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx, 4, BZ); }
+          // a caixa do Timtim tem 54 px e ele só cai quando ela passa inteira da quina: o centro dele chega a 25 px além dela.
+          // A ponta pintada fica a 22 px da quina, então ele nunca aparece de pé no ar e o pulo continua exatamente igual.
+          m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx + lado * 22, 3, BZ); gravaFundura(m, 3); }
       }
       // AS DUAS QUINAS. Uma quina vertical perfeita entrega o recorte. Em cada beirada entra uma planta da própria fase,
       // em silhueta, passando por cima da quina — é o que o resto do cenário já faz com as moitas, e desmancha a linha reta.
@@ -801,8 +820,11 @@ const hedgeM = C.hedges.map(hd => { const m = add(new THREE.Mesh(planeGeo, new T
   return m; });
 // caminho de cheiro: lajes que só aparecem depois de farejadas; crescem do nada com uma luz verde
 const scentMoss = new THREE.MeshLambertMaterial({ map: texMoss, emissive: 0x0e4a2a, color: 0x9fdcc0 });
-const trailM = C.trails.map(t => t.plats.map(([x, y, w], k) => { const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [scentMoss, scentMoss, scentMoss, scentMoss, scentMoss, scentMoss]);
-  m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = true; m.visible = false; add(m);
+// (fase 1) o caminho de cheiro usa a mesma laje pintada, tingida de verde: aparece crescendo a partir do ponto de pisar
+const trailM = C.trails.map(t => t.plats.map(([x, y, w], k) => { let m;
+  if (PLATS.length) { m = platArt(x, GROUND - y, w, k + 1, 0xa8ffc8); m.visible = false; m.userData.fundura.visible = false; }
+  else { m = new THREE.Mesh(boxUV(w, 18, 70, 120), [scentMoss, scentMoss, scentMoss, scentMoss, scentMoss, scentMoss]);
+    m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = true; m.visible = false; add(m); m.userData.base = [1, 1]; }
   const gl = add(new THREE.Mesh(planeGeoC, glowMat(0x7dff6a, 0)), 3); gl.scale.set(w * 1.7, 60, 1); gl.position.set(x + w / 2, GROUND - y, 34);
   return { m, gl, x, y, w, k, up: 0 }; }));
 // o rastro de cheiro: uma fita de luzinhas verdes que sai do focinho e serpenteia até o segredo
@@ -1431,7 +1453,7 @@ R.frame = (rdt) => {
       m.userData.glow.material.opacity = lit * (0.35 + 0.15 * Math.sin(time * 6)); });
     C.trails.forEach((t, ti) => trailM[ti].forEach(q => { const on = !!S.revealed[t.id];
       q.up = on ? Math.min(1, q.up + rdt * 2.2 * (q.up > 0 || q.k === 0 || trailM[ti][q.k - 1].up > 0.5 ? 1 : 0)) : 0; // crescem uma depois da outra
-      const e = ease(q.up); q.m.visible = q.up > 0; q.m.scale.set(Math.max(0.01, e), Math.max(0.01, e), 1);
+      const e = Math.max(0.01, ease(q.up)), bs = q.m.userData.base; q.m.visible = q.up > 0; q.m.scale.set(bs[0] * e, bs[1] * e, 1); const fd = q.m.userData.fundura; if (fd) { fd.visible = q.m.visible; fd.scale.copy(q.m.scale); }
       q.gl.material.opacity = on ? 0.18 + 0.5 * (1 - q.up) + 0.06 * Math.sin(time * 3 + q.k) : 0;
       // antes de farejar: de vez em quando um fiapo verde no ar, uma dica de que tem algo ali
       if (!on && Math.random() < live * 0.8 && Math.abs(q.x - tx) < 700) spawn({ x: q.x + Math.random() * q.w, y: q.y - 6, vx: (Math.random() - 0.5) * 20, vy: -20, g: -10, life: 1.2, r: 2, grow: 1, color: 0x7dff6a }); }));
