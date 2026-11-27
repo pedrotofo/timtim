@@ -208,7 +208,8 @@ function platArt(x, top, w, k, tint = 0xffffff, set = PLATS) {
 }
 // (27/11) fases 2 e 3 refeitas no molde da fase 1: barranco escuro, quase da cor do chão, com raízes e só o contorno aceso
 // (os de antes eram claros e saturados e pareciam ilhas de terra coladas em cima do chão)
-const BARRANCOS = (VG ? [{ n: 'barranco-3c', u: 0.72, v: 0.243 }, { n: 'barranco-3d', u: 0.666, v: 0.171 }] : ARR ? [{ n: 'barranco-2c', u: 0.692, v: 0.227 }, { n: 'barranco-2d', u: 0.693, v: 0.201 }] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }]).map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
+// (27/11) no Quadro Encantado voltam as beiradas douradas (3a/3b): como na fase 1, a beirada tem a cor do piso. As escuras (3c/3d) viravam uma mancha preta no chão amarelo
+const BARRANCOS = (VG ? [{ n: 'barranco-3a', u: 0.88, v: 0.145 }, { n: 'barranco-3b', u: 0.86, v: 0.117 }] : ARR ? [{ n: 'barranco-2c', u: 0.692, v: 0.227 }, { n: 'barranco-2d', u: 0.693, v: 0.201 }] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }]).map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
 // Arraial 2.1 (Flow, 26/11/2026): deques de tábua sobre palafitas, a terra batida do caminho, peneira, argola, tanque da pescaria,
 // bandeirinhas, barracas de milho e de quentão, palco da quadrilha, balão do checkpoint, espantalho e a coluna de ar quente.
 // Antes tábuas, peneiras, argola, tanque e bandeirinhas eram desenhados por código e pareciam mesas, discos e baldes.
