@@ -594,7 +594,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const queda = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
       [[0, .42], [.054, .36], [.143, .21], [.268, .1], [.45, .02], [1, 0]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
       x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const fundoMat = new THREE.MeshBasicMaterial({ map: queda, color: VG ? 0x5a6ca0 : ARR ? 0x4a2a14 : 0x184254, fog: false });
+    const fundoMat = new THREE.MeshBasicMaterial({ map: queda, color: VG ? 0x34406a : ARR ? 0x4a2a14 : 0x184254, fog: false });
     // (27/11) fases 2 e 3: o alto do vão começa transparente e escurece em 90 px, então a moita de trás desce para dentro
     // do buraco em vez de terminar numa tampa preta reta na linha do chão
     const sobe = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
