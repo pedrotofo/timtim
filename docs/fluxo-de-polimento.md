@@ -14,7 +14,7 @@ português simples, sem termo técnico.
 - **Skills sempre (27/11/2026):** em todo trabalho no jogo, abrir antes `platformer`, `game-feel`, `level-design`,
   `audio-design`, `create-game-assets` e `design-taste-frontend`, as que couberem na tarefa (lista e uso em `CLAUDE.md`).
 
-- **Entrega só como artefato** (jogo inteiro: https://claude.ai/artifact/28Hmm4cuZkThXb6rWehevK). **Nunca publicar no Cloudflare.**
+- **Entrega só como artefato** (jogo inteiro: https://claude.ai/artifact/28Hmm4cuZkThXb6rWehevK; fase 2 avulsa: https://claude.ai/artifact/K5kvJv3iSKuT3bNqFzJkrN, montada com `game/ferramentas/monta_fase2.py` depois do `monta_pub.py` e publicada em duas partes por ser grande; fase 3 avulsa: https://claude.ai/artifact/U555JE2F7pgNEFFTsjWiou). **Nunca publicar no Cloudflare.**
 - **Créditos:** imagens e vídeos no **Google Flow** estão liberados (Nano Banana 2.1, x2, 0 crédito). Qualquer outro serviço
   que gaste crédito (Artlist geração, Higgsfield, OpenArt) só com o ok do Pedro antes.
 - **Sons:** só do Artlist (nunca Openverse).
