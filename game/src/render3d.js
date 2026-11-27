@@ -516,7 +516,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     if (!ARR || A2 || A3) { const pg = new THREE.PlaneGeometry(w, A2 || A3 ? 200 : 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / (A2 || A3 ? 360 : 300));
     const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: A3 ? A3.caminho : A2 ? A2.terra : P1 ? P1.caminho : texPath, color: A3 ? 0xe8dcc8 : A2 ? 0xd8c0a8 : P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 && !A2 && !A3 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
     grassRow(x0, x1, 0, -86, 30, -7); if (!A2 && !A3) grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6);
-    if (ARR) litEdge(x0 + 40, x1, 0, 118);
+    if (ARR) litEdge(x0 + 70, x1 - 70, 0, 118); // (o fio de luz para antes da beirada: antes atravessava o barranco na altura dos pés)
   };
   // borda acesa: um filete de luz quente na quina de cima do chão e de cada plataforma, como o musgo aceso de Ori
   function litEdge(x0, x1, y, z) { const w = x1 - x0;
@@ -613,7 +613,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
         for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
           const k = Math.abs(Math.round(lx / 113)) % BARRANCOS.length, b = BARRANCOS[k], ar = 572 / 1024;
           const g = new THREE.PlaneGeometry(1, 1).translate(0.5 - b.u, b.v - 0.5, 0);   // a quina do barranco vira a origem
-          const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); if (A2) m.material.color.setRGB(1.25, 1.05, 0.88); // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
+          const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); if (A2) m.material.color.setRGB(1.42, 1.08, 0.8); // (a terra pintada puxava para o roxo das sombras da fase) // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
           // a caixa do Timtim tem 54 px e ele só cai quando ela passa inteira da quina: o centro dele chega a 25 px além dela.
           // A ponta pintada fica a 22 px da quina, então ele nunca aparece de pé no ar e o pulo continua exatamente igual.
           m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx + lado * 22, 3, BZ); gravaFundura(m, 3); }
@@ -713,7 +713,8 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   }
   // (fase 1) nos dois cantos de baixo de cada buraco entra uma peça da folhagem de primeiro plano: na frente do chão o corte
   // do bloco ainda aparecia como duas linhas verticais secas; a silhueta escura da frente vira a moldura do barranco
-  if (!ARR) pocos.forEach((q, n) => { for (const [lx, lado] of [[q.x0, -1], [q.x1, 1]]) {
+  // (2.1/3.1) nas fases 2 e 3 também: sem ela o barranco parecia uma ilha de terra pousada no chão e o corte do chão aparecia como degrau reto
+  pocos.forEach((q, n) => { for (const [lx, lado] of [[q.x0, -1], [q.x1, 1]]) {
     const k = (n + (lado > 0 ? 1 : 0)) % 2, hh = 140 + (n * 37) % 30, m = new THREE.Mesh(planeGeo, frenteM[k]);
     m.scale.set(hh * FRENTE_AR[k] * lado, hh, 1); m.position.set(lx + lado * hh * FRENTE_AR[k] * 0.22, -36 - DESCE, 380); add(m, 9); } });
 })();
