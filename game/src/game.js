@@ -509,7 +509,7 @@ TT.demo = { noHurt: false };
 function friendsWait(homes) { S.friends.forEach((f, i) => { f.x = ARENA_X - 90 - i * 60; f.home = f.x; f.given = true; f.follow = 0; f.vx = 0; }); S.friendsHome = homes; }
 function hurt(fromX) {
   const p = S.player;
-  if (p.inv > 0 || p.mega > 0 || S.mode !== 'play' || TT.demo.noHurt) return;
+  if (p.inv > 0 || p.mega > 0 || (p.safeT || 0) > 0 || S.mode !== 'play' || TT.demo.noHurt) return;
   p.hp--; S.hpLost++; p.inv = 1.6; p.hurtT = 0.5; S.trauma = Math.min(1, S.trauma + 0.6); S.hitstop = 0.08;
   p.vy = -500; p.vx = (fromX != null ? (Math.sign(p.x + p.w / 2 - fromX) || -p.face) : -p.face) * 260;
   emit('hurt', { x: p.x + p.w / 2, y: p.y });
@@ -543,7 +543,7 @@ TT.update = (rdt) => {
 
   const p = S.player, I = TT.input;
   if (MOVERS.length) { moveMovers(TT.beatClock()); if (p.on && p.on.mover && p.onGround) { p.x += p.on.dx; p.y += p.on.dy; } }
-  p.inv = Math.max(0, p.inv - dt); p.fast = Math.max(0, p.fast - dt); p.mega = Math.max(0, p.mega - dt); p.slow = Math.max(0, p.slow - dt);
+  p.inv = Math.max(0, p.inv - dt); p.safeT = Math.max(0, (p.safeT || 0) - dt); p.pushT = Math.max(0, (p.pushT || 0) - dt); p.fast = Math.max(0, p.fast - dt); p.mega = Math.max(0, p.mega - dt); p.slow = Math.max(0, p.slow - dt);
   p.hurtT = Math.max(0, p.hurtT - dt); p.shrugT = Math.max(0, (p.shrugT || 0) - dt); p.egg = Math.max(0, (p.egg || 0) - dt);
 
   const speed = p.fast > 0 || p.mega > 0 ? FAST : p.slow > 0 ? C.SLOW : RUN;
@@ -559,7 +559,7 @@ TT.update = (rdt) => {
   } else if (S.scent) { S.scent.fade -= dt / 1.2; if (S.scent.fade <= 0) S.scent = null; } // o rastro some devagar
   const dir = locked || sniffing ? 0 : (I.right ? 1 : 0) - (I.left ? 1 : 0);
   const target = dir * speed, accel = p.onGround ? 2600 : 1900;
-  if (p.launchT > 0) { /* solto do redemoinho: mantém o impulso um instante */ }
+  if (p.launchT > 0 || p.pushT > 0) { /* solto do redemoinho, ou lançado pelo acerto no chefão: mantém o impulso um instante */ }
   else if (p.vx < target) p.vx = Math.min(target, p.vx + accel * dt);
   else if (p.vx > target) p.vx = Math.max(target, p.vx - accel * dt);
   if (dir) p.face = dir;
@@ -871,6 +871,9 @@ function updateBoss(dt, prevBottom, playing) {
   if (p.vy > 0 && (prevBottom <= b.y + 28 || p.y + p.h < b.y + b.h * 0.6)) {
     if (b.state === 'chew') { // pisão na cabeça enquanto ele está distraído: acerta!
       b.hp--; b.hurt = 0.4; go('hurt'); S.ball = null; p.vy = -760;
+      // o acerto lança o Timtim para LONGE do Furtão e o deixa protegido um instante (sem piscar). Antes ele quicava reto e caía
+      // colado no Furtão, que é largo: assim que ele se levantava, o encostão tirava um coração. O jogo punia o jogador logo depois do acerto.
+      p.vx = (Math.sign(pcx - bx) || -b.dir) * 330; p.safeT = 1.1; p.pushT = 0.35;
       S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
       emit('stomp', { x: bx, y: b.y, boss: true });
       if (b.hp <= 0) {
