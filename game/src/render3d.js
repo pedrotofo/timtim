@@ -87,16 +87,17 @@ const ANIM = TT.ANIM || {}, ANIM_TEX = {};
 // ajustes à mão que o anim-data.js (gerado de novo a cada animação nova) não pode apagar: o macaco do prêmio tem as perninhas
 // soltas, a medição põe o "chão" no lugar errado e ele afundava no chão no fim da fase 1 (aconteceu duas vezes)
 const PE_FIXO = { 'macaco-alegre': 0.012 }; for (const k in PE_FIXO) if (ANIM[k]) ANIM[k].foot = PE_FIXO[k];
-const animWanted = k => VG ? /^(timtim|zara|elvis|corvo)/.test(k) : ARR ? !/^(pombo|furtao|macaco)/.test(k) : !/^(galinha|guara)/.test(k); // no quadro, os bichos são outros: só a turma tem animação de vídeo
+const animWanted = k => VG ? /^(timtim|zara|elvis|corvo)/.test(k) : ARR ? !/^(pombo|furtao|macaco|corvo)/.test(k) : !/^(galinha|guara|corvo)/.test(k); // no quadro, os bichos são outros: só a turma tem animação de vídeo
 for (const k in ANIM) if (animWanted(k)) { const t = ANIM_TEX[k] = loadAnim('anim/' + k + '.webp'); t.repeat.set(1 / ANIM[k].cols, 1 / ANIM[k].rows); }
 // toca a animação `name` no sprite m: o corpo fica com `bodyH` de altura (o mesmo tamanho da arte parada), t em segundos.
 // Cada sprite tem a sua cópia da textura (mesma imagem na placa de vídeo) para poder estar num quadro diferente.
-function playAnim(m, name, bodyH, flip, t, fps = 24) {
+function playAnim(m, name, bodyH, flip, t, fps = 24, rev = false) {
   const a = ANIM[name], base = ANIM_TEX[name]; if (!a || !base || !base.image || !base.image.width) return false;
   const own = m.userData.anims || (m.userData.anims = {}); let tex = own[name];
   if (!tex) { tex = own[name] = base.clone(); tex.needsUpdate = true; }
   let k = Math.max(0, Math.floor(t * fps)), f;
   if (a.mode === 'ciclo') f = k % a.n; else if (a.mode === 'vaivem') { k %= Math.max(1, 2 * a.n - 2); f = k < a.n ? k : 2 * a.n - 2 - k; } else f = Math.min(a.n - 1, k);
+  if (rev) f = a.n - 1 - f; // de trás para a frente (o pouso vira decolagem)
   tex.offset.set((f % a.cols) / a.cols, 1 - (Math.floor(f / a.cols) + 1) / a.rows);
   if (m.material.map !== tex) { m.material.map = tex; if (m.customDepthMaterial) m.customDepthMaterial.map = tex; }
   const h = bodyH / a.body; m.scale.set(h * a.ar * (flip ? -1 : 1), h, 1); m.userData.name = name; m.userData.foot = a.foot * h; return true;
@@ -1471,25 +1472,35 @@ R.frame = (rdt) => {
     const cs = m.userData.cs || (m.userData.cs = { rot: 0, fl: 0, st: '', land: 0, face: g.dir || 1, py: g.y, vy: 0 });
     // (27/11) a velocidade vertical de verdade (subindo, ondulando, mergulhando), para inclinar o bico
     cs.vy += ((live > 0 ? (g.y - cs.py) / live : 0) - cs.vy) * Math.min(1, live * 8); cs.py = g.y;
-    if (cs.st !== st) { if (st === 'peck' || (st === 'perch' && cs.st)) cs.land = 0.24; cs.st = st; }
+    if (cs.st !== st) { if (st === 'peck' || (st === 'perch' && cs.st)) cs.land = 0.24; cs.prev = cs.st; cs.st = st; cs.t0 = time; }
+    const noEstado = time - (cs.t0 || 0);
     cs.land = Math.max(0, cs.land - live);
     const airborne = st === 'rise' || st === 'fly' || st === 'flee' || st === 'aim';
     if (airborne) cs.fl += live * (st === 'rise' || st === 'flee' ? 1.35 : st === 'aim' ? 1.2 : 1); // relógio do bater de asas (mais rápido subindo e fugindo)
-    let n = 'guara-anda', h = 200, y = Y(g.y + g.h) - 4, sy = 1, rot = 0, A = null, at = time;
+    let n = 'guara-anda', h = 200, y = Y(g.y + g.h) - 4, sy = 1, rot = 0, A = null, at = time, fpsA = 24, flipA = null, revA = false;
     const dir = st === 'dive' ? (Math.sign(g.tx - x) || g.dir) : g.dir, lf = dir < 0 ? 1 : -1; // lf: rotação que abaixa a cabeça
     if (st === 'hurt') { A = 'corvo-tonto'; h = 190; }
     else if (st === 'caw' || st === 'diveWind') { A = 'corvo-grasna'; h = 185; if (st === 'diveWind') rot = lf * 0.1 * Math.min(1, g.t / 0.3); }
+    else if (st === 'peck' && noEstado < 0.35 && ANIM['corvo-pousa']) { A = 'corvo-pousa'; h = 178; at = noEstado; fpsA = ANIM['corvo-pousa'].n / 0.35; } // (27/11) o pouso (Flow): garras para a frente e asas abertas freando, antes de bicar
     else if (st === 'peck') { A = 'corvo-bica'; h = 124;
       const k = (time * 24 / ANIM['corvo-bica'].n) % 1; if (k < 0.06 && Math.random() < 0.35) spawn({ x: x - lf * 92, y: GROUND - 6, vx: (Math.random() - 0.5) * 140, vy: -90 - Math.random() * 90, g: 600, life: 0.5, r: 3, color: Math.random() < 0.5 ? 0xffd23f : 0x5a7cff, hard: true }); }
-    else if (st === 'dive') { n = 'guara-corre'; h = 135; rot = lf * 0.45; sy = 1.06; }
+    else if (st === 'dive') { n = 'guara-corre'; h = 135; rot = lf * 0.45; sy = 1.06;
+      // (27/11) o mergulho de verdade (Flow): bate as asas uma vez, recolhe e aponta o bico para baixo, nos 0,5 s da descida
+      if (ANIM['corvo-mergulha']) { A = 'corvo-mergulha'; h = 178; at = noEstado; fpsA = ANIM['corvo-mergulha'].n / 0.5; rot = lf * 0.12; sy = 1; } }
     else if (airborne) { A = 'corvo-voa'; h = 178; at = cs.fl;
+      // (27/11) a virada de verdade (Flow): quando troca de lado no ar, ele gira o corpo passando de frente para a câmera
+      if (cs.lastDir && dir !== cs.lastDir && ANIM['corvo-vira'] && st !== 'rise') cs.vira = { t0: time, para: dir };
+      if (cs.vira && cs.vira.para !== dir) cs.vira = null;
+      if (cs.vira && time - cs.vira.t0 < 0.7) { A = 'corvo-vira'; at = time - cs.vira.t0; fpsA = ANIM['corvo-vira'].n / 0.7; flipA = dir < 0; cs.face = dir; }
+      else cs.vira = null;
+      // (27/11) a decolagem: o pouso de trás para a frente (garras saindo do chão, asas abrindo), nos primeiros 0,45 s da subida
+      if (st === 'rise' && noEstado < 0.45 && ANIM['corvo-pousa'] && cs.prev !== 'fly') { A = 'corvo-pousa'; at = noEstado; fpsA = ANIM['corvo-pousa'].n / 0.45; revA = true; }
       // (27/11) o bico acompanha o voo: sobe subindo, desce descendo; e o corpo inclina para a frente quando acelera
       rot = lf * (Math.min(1, Math.abs(g.vx || 0) / 520) * 0.1 + Math.max(-0.22, Math.min(0.22, cs.vy / 1400))); }
     else sy = 1 + Math.sin(clock * 3) * 0.015;
-    const anim = !!A && playAnim(m, A, h, dir > 0, at);
-    if (anim) y = Y(g.y + g.h) - 4 - m.userData.foot * (airborne ? 0.3 : 1); else setAnim(m, n, h, dir > 0);
-    // (27/11) o corpo sobe a cada batida de asa: no vídeo as asas descem do quadro 0 ao 10 (é o empurrão) e sobem até o 27
-    if (anim && A === 'corvo-voa') { const fq = (at * 24) % ANIM['corvo-voa'].n; y += 8 * Math.cos(2 * Math.PI * (fq - 10) / ANIM['corvo-voa'].n); } // no voo as asas caídas ficam abaixo do corpo: não puxam o corvo para baixo
+    const anim = !!A && playAnim(m, A, h, flipA === null ? dir > 0 : flipA, at, fpsA, revA); cs.lastDir = dir;
+    if (anim) y = Y(g.y + g.h) - 4 - m.userData.foot * (airborne && A !== 'corvo-pousa' ? 0.3 : 1); else setAnim(m, n, h, dir > 0); // (decolando, as garras ainda estão no chão)
+    // (27/11) o sobe-e-desce do corpo a cada batida já vem no vídeo novo do voo (Flow, Veo 3.1 Lite): os quadros não são recentrados
     if (cs.land > 0) sy *= 1 - 0.16 * (cs.land / 0.24); // amassadinho ao pousar
     // a inclinação segue o alvo devagar
     cs.rot += (rot - cs.rot) * Math.min(1, live * 9);
