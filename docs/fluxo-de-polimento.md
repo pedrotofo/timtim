@@ -11,6 +11,9 @@ português simples, sem termo técnico.
 
 ## As regras que não mudam
 
+- **Skills sempre (27/11/2026):** em todo trabalho no jogo, abrir antes `platformer`, `game-feel`, `level-design`,
+  `audio-design`, `create-game-assets` e `design-taste-frontend`, as que couberem na tarefa (lista e uso em `CLAUDE.md`).
+
 - **Entrega só como artefato** (jogo inteiro: https://claude.ai/artifact/28Hmm4cuZkThXb6rWehevK). **Nunca publicar no Cloudflare.**
 - **Créditos:** imagens e vídeos no **Google Flow** estão liberados (Nano Banana 2.1, x2, 0 crédito). Qualquer outro serviço
   que gaste crédito (Artlist geração, Higgsfield, OpenArt) só com o ok do Pedro antes.

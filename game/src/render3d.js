@@ -600,6 +600,9 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       [[0, 0], [.07, .35], [.16, .85], [.3, 1], [1, 1]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
       x.fillStyle = g; x.fillRect(0, 0, w, h); });
     const fundoSuave = new THREE.MeshBasicMaterial({ color: BREU, alphaMap: sobe, transparent: true, depthWrite: false, fog: false });
+    let fundoPalha = null;
+    if (A3) { const t = A3.caminho.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      fundoPalha = new THREE.MeshBasicMaterial({ map: t, color: 0x9a7438, vertexColors: true, fog: false }); } // opaco: atrás do vão não há nada para aparecer
     const ladoMat = new THREE.MeshBasicMaterial({ map: queda, color: fundoMat.color.clone().multiplyScalar(0.72), fog: false }); // o corte lateral, de raspão para a luz, fica um tom abaixo do fundo
     // as raízes: a folhagem pintada da fase virada de cabeça para baixo, achatada em silhueta quase preta
     const raizMat = texBeira.map(t => new THREE.MeshBasicMaterial({ map: t, color: VG ? 0x241e30 : ARR ? 0x281810 : 0x0e2834, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -618,7 +621,15 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
         const ZB = FLOOR_Z1, d = ZB - Z_FUNDO, lm = new THREE.Mesh(new THREE.PlaneGeometry(d, ALT), ladoMat);
         lm.rotation.y = Math.PI / 2 * lado; lm.position.set(lx, -ALT / 2, (Z_FUNDO + ZB) / 2); add(lm, -2);
       }
-      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(w + 8, ALT), LADO_A_LADO ? fundoSuave : fundoMat); fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
+      // (27/11) no Quadro Encantado o chão é amarelo: um vão preto ali não tinha sentido. O buraco é a mesma palha pintada,
+      // descendo e escurecendo para um ocre queimado (nunca preto), como a sombra de um quadro de Van Gogh
+      let fg = new THREE.PlaneGeometry(w + 8, ALT);
+      if (A3) { fg = new THREE.PlaneGeometry(w + 8, ALT, 1, 8); const uv = fg.attributes.uv, pos = fg.attributes.position, cor = [];
+        for (let q = 0; q < uv.count; q++) { uv.setXY(q, (cx + pos.getX(q)) / 520, pos.getY(q) / 520); const t = 0.5 - pos.getY(q) / ALT; // 0 em cima, 1 embaixo
+          const v = Math.max(0.3, 0.95 - t * 1.1); cor.push(v, v * 0.86, v * 0.72); }
+        fg.setAttribute('color', new THREE.Float32BufferAttribute(cor, 3)); }
+      if (A3) grassRow(x0 - 2, x1 + 2, -8, -86, 38, -7); // o capim do fundo segue por trás do vão (sem ele aparecia o pé escuro da moita, uma faixa preta)
+      const fundo = new THREE.Mesh(fg, A3 ? fundoPalha : LADO_A_LADO ? fundoSuave : fundoMat); fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
       // raízes penduradas em três profundidades: é o deslocamento entre elas, com a câmera andando, que vira fundura
       let k = Math.floor(x0 / 131);
       for (const [z, alt, mats, ordem] of LADO_A_LADO ? [] : [[Z_FUNDO + 14, 0.55, raizFundo, -2], [Z_MEIO, 0.8, raizFundo, -2], [Z_BEIRA, 1.15, raizMat, 8]]) {
