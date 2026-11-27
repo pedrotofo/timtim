@@ -173,6 +173,12 @@ texCapim.wrapS = THREE.MirroredRepeatWrapping;
 const AR2 = { sebe: 716 / 260, capim: 513 / 120, hera: 426 / 200, folhagem: 593 / 300, banco: 491 / 260 };
 const PLANTS2 = [['samambaia', 302 / 260], ['flores', 328 / 220], ['agapanto', 275 / 300], ['tropical', 337 / 300]].map(([n, ar]) => ({ tex: prop(n), ar }));
 const texFigs = load('bg/figs.png');
+// fase 1, a viagem (Flow, 26/11/2026): o caminho passa por três trechos de floresta. Até a Zara, as figueiras com varais de lanternas;
+// depois, o bosque antigo (figueiras-de-raiz com cortinas de raízes aéreas, sem lanterna nenhuma: o trecho mais fundo e escuro);
+// e, chegando no fim, a borda do parque: árvores mais finas, a grade de ferro e o portão aceso. É o jeito de o jogador sentir que andou.
+const ZONAS = ARR ? null : [{ ate: 3600, tex: texFigs, ar: 2.1053 }, { ate: 7000, tex: load('bg/figs-raizes.png'), ar: 1.8849 },
+  { ate: 1e9, tex: load('bg/figs-parque.png'), ar: 2.3422, frente: true }]; // (a borda do parque só no plano da frente: atrás continuam as figueiras)
+const texParq = ARR ? null : load('props/parquinho-1.png'), texPlaca = ARR ? null : load('props/placa-parquinho.png');
 // fase 1, peças pintadas no Flow (26/11/2026) no lugar do que era desenho de código: o caminho de pedra, a faixa de moitas,
 // o poste de luz, o banco e a bandeira (um poste torto com lanterna). Medidas: ar = largura/altura; luz = onde fica a lanterna (u, v de cima)
 const P1 = ARR ? null : { caminho: load('tex/caminho-1.png'), moitas: load('props/moitas-1.png'), moitasAR: 2.893,
@@ -243,7 +249,8 @@ const texPath = canvasTex(512, 256, (x, w, h) => { // caminho de pedra do parque
   x.fillStyle = g; x.fillRect(0, 0, w, h); // as bordas se dissolvem no gramado
 });
 texPath.wrapS = THREE.RepeatWrapping;
-const texSand = canvasTex(512, 512, (x, w, h) => { // areia do parquinho sob o luar
+const texSand = ARR ? null : load('tex/areia-1.jpg'); if (texSand) texSand.wrapS = texSand.wrapT = THREE.MirroredRepeatWrapping; // areia do parquinho sob o luar (Flow, 26/11/2026)
+const texSandVelha = ARR ? null : null && canvasTex(512, 512, (x, w, h) => { // (a areia antiga, desenhada por código)
   x.fillStyle = '#1d4050'; x.fillRect(0, 0, w, h);
   for (let i = 0; i < 26; i++) { x.fillStyle = i % 2 ? 'rgba(150,225,245,.08)' : 'rgba(2,14,22,.16)';
     x.beginPath(); x.ellipse(Math.random() * w, Math.random() * h, 40 + Math.random() * 70, 8 + Math.random() * 12, 0, 0, 7); x.fill(); }
@@ -383,24 +390,6 @@ const texBench = canvasTex(256, 128, (x, w, h) => { // banco de praça em silhue
   [[34, 36, 9, 92], [213, 36, 9, 92], [22, 90, 9, 38], [225, 90, 9, 38]].forEach(([a, b, c, d]) => x.fillRect(a, b, c, d));
   x.fillStyle = 'rgba(130,225,245,.4)'; [[22, 40, 212, 2], [14, 78, 228, 2]].forEach(([a, b, c, d]) => x.fillRect(a, b, c, d));
 });
-const texPlay = canvasTex(2048, 1024, (x, w, h) => { // parquinho: balanço, escorregador, trepa-trepa e gangorra em silhueta com contraluz
-  const ink = '#041722', rim = 'rgba(120,230,250,.55)'; x.lineCap = x.lineJoin = 'round';
-  const line = (pts, lw) => { [[ink, lw, 0], [rim, Math.max(2, lw * 0.22), -lw * 0.3]].forEach(([c, l, o]) => { x.strokeStyle = c; x.lineWidth = l; x.beginPath(); pts.forEach(([a, b], i) => i ? x.lineTo(a + o, b + o) : x.moveTo(a + o, b + o)); x.stroke(); }); };
-  const B = h - 40;
-  // balanço
-  line([[150, B], [250, 330], [350, B]], 22); line([[690, B], [790, 330], [890, B]], 22); line([[230, 335], [810, 335]], 24);
-  [[400, 14], [620, -10]].forEach(([sx, sw]) => { line([[sx, 340], [sx + sw, 760]], 6); line([[sx + 110, 340], [sx + 110 + sw, 760]], 6); line([[sx + sw - 8, 764], [sx + 118 + sw, 764]], 16); });
-  // escorregador
-  line([[1010, B], [1010, 430]], 20); line([[1130, B], [1130, 430]], 20); for (let y = 500; y < B; y += 70) line([[1010, y], [1130, y]], 10);
-  line([[990, 440], [1150, 440]], 22); line([[1010, 430], [1010, 350], [1130, 350], [1130, 430]], 12);
-  x.strokeStyle = ink; x.lineWidth = 46; x.beginPath(); x.moveTo(1140, 455); x.bezierCurveTo(1270, 470, 1330, 800, 1500, B - 26); x.stroke();
-  x.strokeStyle = rim; x.lineWidth = 5; x.beginPath(); x.moveTo(1140, 432); x.bezierCurveTo(1280, 446, 1340, 780, 1500, B - 50); x.stroke();
-  // trepa-trepa em cúpula
-  for (let k = 0; k < 4; k++) { const rr = 250 - k * 0; x.strokeStyle = ink; x.lineWidth = 13; x.beginPath(); x.ellipse(1770, B, rr * (1 - k * 0.27), 300, 0, Math.PI, 0); x.stroke(); }
-  [0.34, 0.68].forEach(t => { x.strokeStyle = ink; x.lineWidth = 11; x.beginPath(); x.ellipse(1770, B - 300 * t, 250 * Math.sqrt(1 - t * t), 26, 0, 0, 7); x.stroke(); });
-  x.strokeStyle = rim; x.lineWidth = 3; x.beginPath(); x.ellipse(1770, B, 256, 306, 0, Math.PI * 1.08, Math.PI * 1.6); x.stroke();
-  x.fillStyle = ink; x.fillRect(0, B - 6, w, 60);
-});
 
 // ---------------- geometria ----------------
 const planeGeo = new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0);           // âncora na base (pés)
@@ -478,7 +467,15 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     else { texFar.repeat.set(w / (hgt * 1376 / 768), 1);
       const q = new THREE.Mesh(planeGeo, new THREE.MeshBasicMaterial({ map: texFar, fog: false })); q.scale.set(w, hgt, 1); q.position.set(5000, -620, -2200); add(q); } }
   // figueiras pintadas com varais de lanternas, em dois planos: o de trás menor e azulado pela distância
-  const figs = (z, y0, hgt, tint, x0) => { const m = flatMat(ARR ? texTroncos : texFigs, { color: tint, alphaTest: 0.4, side: THREE.DoubleSide }), w = hgt * (ARR ? 556 / 900 : 2.1053); figMats.push(m);
+  const figs = (z, y0, hgt, tint, x0) => { const frente = z > -800;
+    if (ZONAS) { // fase 1: cada trecho tem a sua arte; na troca de trecho as copas se sobrepõem um pouco, para não aparecer o corte
+      const mats = new Map(); const mat = t => { if (!mats.has(t)) { const m = flatMat(t, { color: tint, alphaTest: 0.4, side: THREE.DoubleSide }); m.userData.plano = frente ? 1 : 0; figMats.push(m); mats.set(t, m); } return mats.get(t); };
+      let zAnt = null;
+      for (let x = -3400 + x0, i = 0; x < 13400; i++) { const zn = ZONAS.find(q => x + 300 < q.ate && (frente || !q.frente)) || ZONAS[0], w = hgt * zn.ar;
+        if (zAnt && zAnt !== zn) x -= w * 0.12; zAnt = zn;
+        const q = new THREE.Mesh(planeGeo, mat(zn.tex)); q.scale.set((i % 2 ? -1 : 1) * w, hgt * (zn.frente ? 0.8 : 1), 1); q.position.set(x + w / 2, y0, z - (i % 2) * 2); add(q); x += w; }
+      return; }
+    const m = flatMat(ARR ? texTroncos : texFigs, { color: tint, alphaTest: 0.4, side: THREE.DoubleSide }), w = hgt * (ARR ? 556 / 900 : 2.1053); m.userData.plano = figMats.length; figMats.push(m);
     for (let x = -3400 + x0, i = 0; x < 13400; x += w * (ARR ? 1.9 + (i % 3) * 0.35 : 1), i++) { const q = new THREE.Mesh(planeGeo, m); q.scale.set((i % 2 ? -1 : 1) * w, hgt, 1); q.position.set(x + w / 2, y0, z); add(q); } }; // no Arraial os troncos ficam espaçados: a clareira aparece entre eles
   if (VG) { /* o quadro do fundo já tem os ciprestes */ } else if (ARR) { figs(-1250, -420, 1700, 0x4c7896, 0); figs(-560, -230, 1150, 0xa9c4d6, 330); } else { figs(-1250, -330, 1450, 0x4c7896, 0); figs(-520, -150, 1020, 0xa9c4d6, 900); }
   // fase 1: a sebe pintada (Flow), uma peça sim, outra espelhada. Baixa e escurecida: ela fica atrás do jogo, e as plataformas e os
@@ -501,7 +498,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / (hgt * (ARR ? AR2.capim : 8)) + z * 0.013);
     const m = new THREE.Mesh(g, grassM); m.position.set(x0 + w / 2, y, z); add(m); };
   const mk = (x0, x1, top, arena) => {
-    const w = x1 - x0, g = boxUV(w, 300, FD, 180), topM = new THREE.MeshLambertMaterial({ map: top });
+    const w = x1 - x0, g = boxUV(w, 300, FD, arena ? 420 : 180), topM = new THREE.MeshLambertMaterial({ map: top, color: arena ? 0x8c9cab : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
     const m = new THREE.Mesh(g, [side, side, topM, side, side, side]); m.position.set(x0 + w / 2, -150, FZ); m.receiveShadow = true; add(m);
     if (arena) return;
     if (!ARR) { const pg = new THREE.PlaneGeometry(w, 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / 300);
@@ -632,7 +629,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const hgt = (front ? 44 : 58) + r() * (front ? 34 : 56) + (k === 1 ? 40 : 0), z = front ? 120 + r() * 120 : -92 + r() * 44;
     const ar = SWAMP_AR[texSwamp[k].k], m = add(new THREE.Mesh(planeGeo, (front ? swampDark : swampM)[k]), front ? 8 : -6); m.scale.set(hgt * ar * (r() < 0.5 ? -1 : 1), hgt, 1); m.position.set(x, -3, z);
     // brilho de pântano: fraco nas samambaias e taboas, mais forte embaixo dos cogumelos
-    const g = add(new THREE.Mesh(planeGeoC, glowMat(k === 3 ? 0xff5ad8 : k === 2 ? PAL.cyan : 0x5fd8c0, k >= 2 ? 0.34 : 0.14)), front ? 8 : -6); g.scale.set(hgt * 2.1, hgt * 1.6, 1); g.position.set(x, hgt * 0.4, z - 1); pulses.push({ m: g, base: k >= 2 ? 0.34 : 0.14, ph: x * 0.37 });
+    const g = add(new THREE.Mesh(planeGeoC, glowMat(k === 3 ? 0x5ad8ff : k === 2 ? PAL.cyan : 0x5fd8c0, k >= 2 ? 0.34 : 0.14)), front ? 8 : -6); g.scale.set(hgt * 2.1, hgt * 1.6, 1); g.position.set(x, hgt * 0.4, z - 1); pulses.push({ m: g, base: k >= 2 ? 0.34 : 0.14, ph: x * 0.37 });
   }
   if (ARR && !VG) for (const [x0, x1] of spans) for (let x = Math.max(-300, x0 + 50); x < x1 - 50; x += 170 + r() * 220) {
     const k = Math.floor(r() * PLANTS2.length), front = x0 < ARENA_X && r() < 0.22, hgt = (front ? 70 : 62) + r() * 46, z = front ? 140 + r() * 110 : -92 + r() * 40;
@@ -667,15 +664,22 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x06202b, fog: false })), -4);
   if (C.BOSS) { // placa e parquinho só existem na fase do chefão
   // placa do parquinho, com letras acesas
+  // (Flow, 26/11/2026) poste de madeira com a tábua em flecha escrita PARQUINHO e uma lanterna; o pombo do rasante fica pousado na tábua
+  { const PH = 188, PW = PH * 0.7976, px = ARENA_X - 60, pm = flatMat(texPlaca, { alphaTest: 0.4 }); dayMats.push(pm);
+    const pl = add(new THREE.Mesh(planeGeo, pm)); pl.scale.set(PW, PH, 1); pl.position.set(px, -4, -41); gravaFundura(pl, 0);
+    const lg = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.55)), 3); lg.scale.set(120, 120, 1); lg.position.set(px + (0.625 - 0.5) * PW, -4 + PH * (1 - 0.207), -39); pulses.push({ m: lg, base: 0.55, ph: 2, slow: true }); }
+  if (false) { // (a placa antiga, de código)
   const poleM = new THREE.MeshLambertMaterial({ color: 0x0c2c38 });
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 120, 8), poleM); pole.position.set(ARENA_X - 150, 60, -45); pole.castShadow = true; add(pole);
   const signT = canvasTex(512, 192, x => { x.fillStyle = '#062230'; x.fillRect(0, 0, 512, 192); x.strokeStyle = '#7fe9ff'; x.lineWidth = 6; x.strokeRect(10, 10, 492, 172);
     x.shadowColor = '#7fe9ff'; x.shadowBlur = 18; x.fillStyle = '#eaffff'; x.font = '600 70px Georgia, serif'; x.textAlign = 'center'; x.fillText('PARQUINHO', 256, 102); x.font = 'bold 46px system-ui'; x.fillStyle = '#ffd98a'; x.shadowColor = '#ffb866'; x.fillText('➜', 256, 160); });
-  const sign = new THREE.Mesh(new THREE.BoxGeometry(150, 56, 6), new THREE.MeshBasicMaterial({ map: signT, fog: false })); sign.position.set(ARENA_X - 150, 128, -41); add(sign);
+  const sign = new THREE.Mesh(new THREE.BoxGeometry(150, 56, 6), new THREE.MeshBasicMaterial({ map: signT, fog: false })); sign.position.set(ARENA_X - 150, 128, -41); add(sign); }
   // parquinho: silhuetas contra um clarão de lua
   const moon = add(new THREE.Mesh(planeGeoC, glowMat(0x8fe8ff, 0.5)), -15); moon.scale.set(1500, 1300, 1); moon.position.set(ARENA_X + 500, 300, -500); pulses.push({ m: moon, base: 0.5, ph: 1, slow: true });
   // parquinho de verdade (balanço, escorregador, trepa-trepa e gangorra), no lugar das silhuetas desenhadas por código
-  const play = add(new THREE.Mesh(planeGeo, flatMat(texPlay, { alphaTest: 0.3 }))); play.scale.set(1180, 590, 1); play.position.set(ARENA_X + 480, -22, -90);
+  const playM = flatMat(texParq, { alphaTest: 0.3 }); dayMats.push(playM); // (Flow, 26/11/2026) balanço com lanternas, escorregador e gangorra
+  const play = add(new THREE.Mesh(planeGeo, playM)); play.scale.set(1060, 1060 / 2.7805, 1); play.position.set(ARENA_X + 500, -10, -150);
+  { const lp = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.32)), -4); lp.scale.set(520, 260, 1); lp.position.set(ARENA_X + 500 + (0.2 - 0.5) * 1060, -10 + 381 * 0.82, -148); pulses.push({ m: lp, base: 0.32, ph: 3, slow: true }); } // as lanternas do balanço
   const apool = add(new THREE.Mesh(planeGeoC, glowMat(0x7fe0ff, 0.16)), 0); apool.rotation.x = -Math.PI / 2; apool.scale.set(1100, 420, 1); apool.position.set(ARENA_X + 480, 1.2, 40);
   }
   // primeiro plano: folhagens escuras entre a câmera e o jogo, embaixo e penduradas em cima
@@ -986,6 +990,7 @@ const itemM = S.items.map(it => { const m = sprite(it.type === 'gold' ? GOLD : i
 const friendM = S.friends.map(f => { const m = sprite(f.kind, 5, true, 0xfff6ec); m.geometry = legGeo();
   m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(0xffd9a0, 0.3)), 4); return m; });
 R.dbg = { brute: () => bruteM, friends: () => friendM, fox: () => foxM, vg: () => vgM, crowRed: () => crowRedM }; // (para os testes inspecionarem o desenho)
+const lootM = Array.from({ length: 9 }, () => { const m = sprite('cookie', 7, false, 0xfff4e0); m.geometry = planeGeoC; m.visible = false; return m; }); // os biscoitos que saltam do pombo pisado
 const giftM = [0, 1].map(() => { const m = sprite(C.GIFT_ITEM, 7, false); m.geometry = planeGeoC; m.visible = false;
   m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(0xffd27a, 0.8)), 6); m.userData.glow.visible = false; return m; });
 // no Arraial, galinhas, lobo-guará, Zara, Elvis e o ovo ganham o contorno de luz fria
@@ -1242,6 +1247,7 @@ R.frame = (rdt) => {
       headX: run ? 0.01 : Math.sin(f.t * 1.1 + i * 2) * 0.014, headY: run ? -Math.cos(gal + 0.6) * 0.025 : Math.sin(f.t * 2.2 + i) * 0.012, breathe: run ? 0 : Math.sin(f.t * 3 + i) * 0.02, shear: 0 });
     const g = m.userData.glow; g.position.set(f.x, 30 + hop, -38); const s = 120 + Math.sin(f.t * 2.2) * 8; g.scale.set(s, s, 1); g.material.opacity = f.given ? 0.2 : 0.34;
   });
+  lootM.forEach((m, i) => { const c = S.loot && S.loot[i]; m.visible = !!c && c.t >= 0; if (!m.visible) return; m.scale.set(27 * AR.cookie, 27, 1); m.position.set(c.x, Y(c.y), 6); m.rotation.z = c.t * 14; });
   giftM.forEach((m, i) => { const g = S.gifts[i], gl = m.userData.glow; m.visible = gl.visible = !!g; if (!g) return;
     const gs = C.GIFT_ITEM === 'ovo' ? 44 : C.GIFT_ITEM === 'tubo' ? 46 : 30; m.scale.set(gs * AR[C.GIFT_ITEM], gs, 1); m.position.set(g.x, Y(g.y), 5); m.rotation.z = g.t * (C.GIFT_ITEM === 'ovo' ? 5 : 9); gl.position.set(g.x, Y(g.y), 4); gl.scale.set(ARR ? 92 : 86, ARR ? 92 : 86, 1); if (ARR) gl.material.color.set(0xffe2a0); // o ovo: maior e com um brilho claro, para não sumir no laranja
     if (Math.random() < 0.6) spawn({ x: g.x, y: g.y, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40, g: 60, life: 0.45, r: 3, color: 0xffd98a }); });
@@ -1431,7 +1437,7 @@ R.frame = (rdt) => {
   // pombos
   S.enemies.forEach((e, i) => {
     const m = pigeonM[i], fr = ARR && e.alive && e.scared;
-    const eAnim = e.alive && playAnim(m, ARR ? (fr ? 'galinha-foge' : 'galinha-anda') : 'pombo-anda', ARR ? 72 : 64, e.dir > 0, e.t * (fr ? 1.3 : 1) + i * 0.41);
+    const eAnim = e.alive && !e.swoop && playAnim(m, ARR ? (fr ? 'galinha-foge' : 'galinha-anda') : 'pombo-anda', ARR ? 72 : 64, e.dir > 0, e.t * (fr ? 1.3 : 1) + i * 0.41);
     if (!eAnim) { if (VG) setAnim(m, e.alive ? 'galinha' : 'corvo-voa', e.alive ? 64 : 76, e.dir > 0); else if (ARR) setAnim(m, 'galinha', 72, e.dir > 0); else setAnim(m, 'pigeon', 64, e.dir > 0, e.alive ? Math.floor(e.t * 7) : 1, 4); }
     if (fr) { const f = Math.sin(e.t * 30); m.scale.y *= 1 + f * 0.06; m.scale.x *= 1 - f * 0.04; // bate as asas, arrepiada
       if (Math.random() < live * 9) spawn({ x: e.x + e.w / 2 + (Math.random() - 0.5) * 40, y: e.y + 10 + Math.random() * 20, vx: (Math.random() - 0.5) * 120, vy: -60 - Math.random() * 80, g: 120, life: 0.9, r: 2.5 + Math.random() * 2, color: Math.random() < 0.6 ? 0xfff2dc : 0xc8864a, hard: true }); }
@@ -1440,6 +1446,12 @@ R.frame = (rdt) => {
     // perigo à vista: um halo rosado que pulsa atrás de cada pombo, mais forte quando o Timtim chega perto
     { const w = m.userData.warn, near = Math.max(0, 1 - Math.abs(tx - m.position.x) / 420), s = 120 + Math.sin(time * 6 + i) * 14 + near * 30;
       w.visible = e.alive && m.visible; w.position.set(m.position.x, m.position.y + 30, 2); w.scale.set(s * 1.25, s, 1); w.material.opacity = ARR ? 0.18 + near * 0.3 + Math.sin(time * 6 + i) * 0.06 : 0.75 + near * 0.25 + Math.sin(time * 6 + i) * 0.15; }
+    if (e.swoop && e.alive) { // o rasante: arrepiado no aviso, inclinado de bico para baixo na descida, asas batendo
+      const st = e.st, w = m.userData.warn; legs(m, 0, 0); m.position.y = Y(e.y + e.h);
+      if (st === 'aviso') { const f = Math.sin(time * 40); m.scale.x *= 1.12 + f * 0.05; m.scale.y *= 1.12 - f * 0.05; m.rotation.z = Math.sin(time * 26) * 0.08; w.material.opacity = 1.6; w.scale.multiplyScalar(1.35); }
+      else if (st === 'rasante' || st === 'foi') { const k = Math.min(1, (e.x0 - e.x) / 220); m.rotation.z = st === 'foi' ? -0.5 : 0.45 * (1 - k); m.scale.y *= 1 + Math.sin(time * 34) * 0.12;
+        if (Math.random() < live * 40) spawn({ x: e.x + e.w, y: e.y + 12 + Math.random() * 10, vx: 80, vy: -20 + Math.random() * 40, g: 0, life: 0.35, r: 2.5, color: 0xffc8f0 }); } // rastro de vento
+      return; }
     // pombo anda como pombo: a cabeça vai e volta a cada passo
     if (eAnim) legs(m, 0, 0); else legs(m, e.t * (ARR ? (fr ? 22 : 9) : 12), ARR && e.alive ? (fr ? 0.12 : 0.06) : 0, { f: -1, tailX: ARR && e.alive ? Math.sin(e.t * 9) * 0.03 : 0, tailY: e.alive ? Math.sin(e.t * 12) * 0.02 : 0,
       headX: ARR && e.alive ? Math.max(0, Math.sin(e.t * 9)) * 0.05 : 0, headY: ARR && e.alive ? -Math.max(0, Math.sin(e.t * 9)) * 0.02 : 0, breathe: 0, shear: 0 }); // a galinha bica o chão a cada passo
@@ -1613,8 +1625,7 @@ function dayLight(cx) {
   vilaMat.uniforms.k.value = VG ? ease(Math.max(0, Math.min(1, (cx - 4300) / 1300))) : 0; // no quadro: o dia dos girassóis vira noite estrelada no terraço do café (uma passagem curta, sem as duas pinturas misturadas por muito tempo)
   if (VG) { vilaMat.uniforms.tint.value.setRGB(0.7, 0.68, 0.73); vilaMat.uniforms.hazeK.value = 0.16; vilaMat.uniforms.flow.value = 0.006; vilaMat.uniforms.t.value = time; } // mais apagado, para o que está na frente se destacar else if (ARR) { vilaMat.uniforms.tint.value.setRGB(0.74, 0.6, 0.52); vilaMat.uniforms.hazeK.value = 0.32; } else vilaMat.uniforms.tint.value.setScalar(0.9); // o fundo do Arraial recua: mais escuro, para o que se mexe aparecer
   scene.background.copy(DUSK.bg).lerp(NIGHT_.bg, k);
-  if (figMats[0]) figMats[0].color.copy(DUSK.figB).lerp(NIGHT_.figB, k);
-  if (figMats[1]) figMats[1].color.copy(DUSK.figF).lerp(NIGHT_.figF, k);
+  for (const m of figMats) m.color.copy(m.userData.plano ? DUSK.figF : DUSK.figB).lerp(m.userData.plano ? NIGHT_.figF : NIGHT_.figB, k);
   for (const q of mists) q.m.material.color.copy(DUSK.mist).lerp(q.night, k);
   for (const q of shafts) q.m.material.color.copy(DUSK.shaft).lerp(q.night, k);
   amb.color.copy(DUSK.amb).lerp(NIGHT_.amb, k); amb.intensity = 0.95 - 0.1 * k;

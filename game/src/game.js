@@ -18,7 +18,9 @@ const C = TT.C = {
   //   tela 7 (5760–6720)   a primeira combinação: bandeira, buraco com plataforma no meio e um pombo do outro lado
   //   tela 8 (6720–7680)   respiro: o Elvis, e o caminho de cheiro até o brinquedo escondido
   //   tela 9 (7680–8640)   a subida: dois pombos com um buraco no meio, o buraco mais largo da fase, chocolate no pouso
-  //   tela 10 (8640–9440)  calma antes do chefão: bandeira, biscoitos, e a arena
+  //   tela 10 (8640–9440)  o ensaio: um pombo pousado na placa do parquinho dá um rasante rente ao chão (é a investida do Furtão
+//                        em pequeno: aviso, depois vem rápido; pula-se por cima ou pisa-se nele); bandeira, e a arena
+  // pisar num pombo vale a pena: saltam 3 biscoitos dele (ensina a pisada que derrota o chefão)
   // os buracos crescem: 150, 140, 180, 200, 230
   grounds: [[0, 1250], [1400, 2300], [3840, 2260], [6280, 1720], [8200, 260], [8690, 1710]],
   plats: [
@@ -215,8 +217,12 @@ function makeEnemies() {
   // fase 1: o primeiro pombo sozinho (tela 3); depois só onde ele se mistura com o resto (tela 7) e os da subida (tela 9).
   // [onde começa, limite esquerdo, limite direito] — todos dentro de um chão só, sem chegar na beirada
   return [[2500, 2280, 2700], [6500, 6330, 6620], [7900, 7760, 7990], [8330, 8210, 8440]]
-    .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
+    .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }))
+    .concat([Object.assign({ swoop: true, w: 38, h: 30, a: 0, b: 0, alive: true, t: 0, dy: 0 }, swoopStart())]);
 }
+// o pombo do rasante fica pousado em cima da placa do parquinho, olhando o Timtim chegar
+function swoopStart() { return { x: C.ARENA_X - 60 - 45 - 19, y: GROUND - 145 - 28, dir: -1, st: 'pousado', stT: 0 }; }
+const LOOT = 3; // biscoitos que saltam de um pombo pisado
 // ---- Furtão, o chefão (no código ainda "boss"/"brute") ----
 // Três corações = três fases, e cada fase traz um ataque novo: investida, latidão (onda no chão) e pisão do terremoto.
 // O ponto fraco é a bolinha: de tempos em tempos a Zara ou o Elvis jogam uma, o Brutão não resiste, vai buscar e fica
@@ -463,10 +469,10 @@ function reset() {
     cam: { x: 0, y: 0, look: 0 }, time: 0, clock: 0, cookies: 0, arena: false, trauma: 0, hitstop: 0,
     gold: 0, timeScale: 1, slowT: 0, cine: null, checkpoint: -1, bossSeen: false, hpLost: 0, winT: 0, dustT: 0,
     thief: null, prize: null, revealed: {}, toy: false, scent: null, fox: makeFox(), fruit: null, fireOff: 0, notes: 0, runners: [], runDone: {}, warn: null, chaseOn: false, warnedOnce: false, roarSeen: false, fruitSeen: false,
-    friends: C.friends.map(f => ({ x: f.x, home: f.x, vx: 0, follow: 0, kind: f.kind, power: f.power, given: false, hop: 0, face: -1, t: 0 })), gifts: [], tut: {},
+    friends: C.friends.map(f => ({ x: f.x, home: f.x, vx: 0, follow: 0, kind: f.kind, power: f.power, given: false, hop: 0, face: -1, t: 0 })), gifts: [], loot: [], tut: {},
     tubes: [], splats: [], brush: null, peckSeen: false, vg: FASE === 3 ? { x: C.START_X - 85, mood: 'sad', t: 0, face: 1 } : null,
   });
-  S.totalCookies = S.items.filter(i => i.type === 'cookie').length + C.friends.length * C.GIFT;
+  S.totalCookies = S.items.filter(i => i.type === 'cookie').length + C.friends.length * C.GIFT + (FASE === 1 ? S.enemies.length * LOOT : 0);
 }
 // para onde o faro aponta: o segredo ainda não achado mais perto (biscoito dourado, moita falsa, caminho de cheiro);
 // se não houver nenhum por perto, o rastro segue o cheiro do Macaco Fedido, para a direita.
@@ -491,7 +497,8 @@ TT.start = () => { reset(); S.mode = 'play';
 TT.retry = () => {
   if (S.checkpoint < 0) return TT.start();
   const x = C.checkpoints[S.checkpoint];
-  S.player = makePlayer(x); S.player.inv = 1.6; S.scent = null; S.boss = makeBoss(); S.fox = makeFox(); S.tubes = []; S.splats = []; S.brush = null; S.fruit = null; S.fireOff = 0; S.runners = []; S.runDone = {}; S.warn = null; S.chaseOn = false; S.ball = null; S.thief = null; S.prize = null; S.waves = []; S.arena = false; S.cine = null; S.timeScale = 1; S.slowT = 0; S.hitstop = 0; S.gifts = [];
+  S.player = makePlayer(x); S.player.inv = 1.6; S.scent = null; S.boss = makeBoss(); S.fox = makeFox(); S.tubes = []; S.splats = []; S.brush = null; S.fruit = null; S.fireOff = 0; S.runners = []; S.runDone = {}; S.warn = null; S.chaseOn = false; S.ball = null; S.thief = null; S.prize = null; S.waves = []; S.arena = false; S.cine = null; S.timeScale = 1; S.slowT = 0; S.hitstop = 0; S.gifts = []; S.loot = [];
+  for (const e of S.enemies) if (e.swoop && e.alive) Object.assign(e, swoopStart()); // o rasante volta a ficar pousado para tentar de novo
   S.cam.x = Math.max(0, x - W * 0.4); S.cam.look = 0; S.mode = 'play';
   emit('start', { retry: true });
 };
@@ -697,6 +704,10 @@ TT.update = (rdt) => {
       emit('friend', { x: f.x, y: GROUND - 70, kind: f.kind });
     }
   }
+  for (let i = S.loot.length - 1; i >= 0; i--) { const c = S.loot[i]; c.t += dt; if (c.t < 0) continue; // os biscoitos do prêmio saltam do pombo e voam até o Timtim
+    if (c.t < 0.42) { c.vy += GRAV * 0.55 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.hx = c.x; c.hy = c.y; }
+    else { const k = Math.min(1, (c.t - 0.42) / 0.28), q = k * k; c.x = c.hx + (pcx - c.hx) * q; c.y = c.hy + (p.y + p.h / 2 - c.hy) * q;
+      if (k >= 1) { S.loot.splice(i, 1); S.cookies++; emit('cookie', { x: c.x, y: c.y }); } } }
   for (let i = S.gifts.length - 1; i >= 0; i--) {
     const g = S.gifts[i]; g.t += dt / 0.8; const k = Math.min(1, g.t), e = k * k * (3 - 2 * k);
     g.x = g.sx + (pcx - g.sx) * e; g.y = g.sy + (p.y + p.h / 2 - g.sy) * e - Math.sin(k * Math.PI) * 110;
@@ -720,6 +731,14 @@ TT.update = (rdt) => {
       e.scared = near || e.bolt > 0; const sp = e.bolt > 0 ? 250 : near ? 185 : 70; e.x += e.dir * sp * dt;
       const hop = e.scared ? Math.abs(Math.sin(e.t * (e.bolt > 0 ? 13 : 10))) * (e.bolt > 0 ? 40 : 22) : 0; e.y = GROUND - 30 - hop; // pulinhos de susto
       if (e.x < e.a || e.x > e.b) { e.x = Math.max(e.a, Math.min(e.b, e.x)); if (near && !e.bolt) { e.bolt = 0.6; e.dir = d > 0 ? 1 : -1; emit('cluck', { x: e.x + e.w / 2, y: e.y }); } else if (!e.bolt) e.dir = e.x <= e.a ? 1 : -1; } // encurralada: dispara passando por ele
+    } else if (e.swoop) { // o rasante: pousado → aviso (0,7 s, ele se arrepia e arrulha) → desce em curva e passa rente ao chão a 520 px/s
+      e.stT += dt; const ex = e.x + e.w / 2, d = ex - (p.x + p.w / 2);
+      if (e.st === 'pousado') { if (playing && !S.cine && d > 120 && d < 470) { e.st = 'aviso'; e.stT = 0; emit('swoopWarn', { x: ex, y: e.y }); } }
+      else if (e.st === 'aviso') { if (e.stT > 0.7) { e.st = 'rasante'; e.stT = 0; e.x0 = e.x; e.y0 = e.y; emit('swoop', { x: ex, y: e.y }); } }
+      else if (e.st === 'rasante') { e.x -= 520 * dt; const k = Math.min(1, (e.x0 - e.x) / 220); e.y = e.y0 + (GROUND - 34 - e.y0) * (1 - (1 - k) * (1 - k));
+        if (e.x0 - e.x > 1000 || e.x < S.cam.x - 120) { e.st = 'foi'; e.stT = 0; } }
+      else { e.x -= 420 * dt; e.y -= 360 * dt; continue; } // foi embora voando
+      if (e.st !== 'rasante') continue; // pousado no alto, não encosta em ninguém
     } else { e.x += e.dir * 70 * dt; if (e.x < e.a) { e.x = e.a; e.dir = 1; } if (e.x > e.b) { e.x = e.b; e.dir = -1; } }
     if (!playing || !overlap(p, e)) continue;
     // caindo por cima (mesmo com ela dando pulinhos de susto): quica e ela foge
@@ -730,6 +749,7 @@ TT.update = (rdt) => {
       e.alive = false; e.dy = -400; S.hitstop = 0.05; S.trauma = Math.min(1, S.trauma + 0.25);
       if (p.mega <= 0) p.vy = -560;
       emit('stomp', { x: e.x + e.w / 2, y: e.y, boss: false });
+      if (FASE === 1) for (let k = 0; k < LOOT; k++) S.loot.push({ x: e.x + e.w / 2, y: e.y, vx: (k - 1) * 150, vy: -520 - (k % 2) * 90, t: -k * 0.05 }); // o prêmio
     } else hurt(e.x + e.w / 2);
   }
 
