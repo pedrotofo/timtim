@@ -167,7 +167,7 @@ TT.on('start', () => { tipT.forEach(clearTimeout); tipT.length = 0; }); TT.on('l
 TT.on('foxRoar', e => { if (e.first) TT.emit('banner', { text: FASE === 3 ? 'O grasnado desliga os redemoinhos!' : 'O latido apaga o ar quente!' }); });
 TT.on('fruitLand', e => { if (e.first) TT.emit('banner', { text: 'Fruta-do-lobo!' }); });
 TT.on('henRevenge', () => setTimeout(() => TT.emit('banner', { text: 'As galinhas expulsaram o lobo-guará!' }), 500));
-let dodgeTip = false; TT.on('foxDodge', () => { if (dodgeTip) return; dodgeTip = true; TT.emit('banner', { text: 'Pulo comum não basta: plane!', important: true }); });
+let dodgeTip = false; TT.on('foxDodge', () => { if (dodgeTip) return; dodgeTip = true; TT.emit('banner', { text: FASE === 3 ? 'Espere ele bicar o chão e pule nas costas dele!' : 'Espere ele fuçar o chão, comer ou ficar tonto, e pule nele!', /* (27/11) a regra do chefão voltou a ser a de antes: o planar não é obrigatório */ important: true }); });
 // (2.1) ensaio do chefão: a choca (o bote em pequeno) e o espantalho (a descida planando na crina)
 TT.on('chocaWarn', e => { if (e.first) TT.emit('banner', { text: 'Galinha choca! Saia da marca', important: true }); });
 TT.on('chocaGiveUp', () => TT.emit('banner', { text: 'Cansada, ela desiste!' }));
