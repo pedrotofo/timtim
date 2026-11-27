@@ -33,7 +33,7 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = NOVO ? THREE.PCFSha
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x020a12);
 const FOV = 28, CAM_D = (H / 2) / Math.tan(FOV * Math.PI / 360), CAM_Y = 272, LOOK_Y = 176;
-const camera = new THREE.PerspectiveCamera(FOV, W / H, 60, 12000); R.camera = camera; // (para os testes acharem o Timtim na tela)
+const camera = new THREE.PerspectiveCamera(FOV, W / H, 60, 12000); R.camera = camera; R.scene = scene; R.THREE = THREE; // (para os testes acharem o Timtim na tela)
 
 // paleta: do mais distante (claro, enevoado) ao mais próximo (quase preto)
 const PAL = { far: '#14506a', mid: '#0b3447', near: '#06202d', back: '#04151d', front: '#010a0f',
@@ -594,13 +594,17 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const queda = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
       [[0, .42], [.054, .36], [.143, .21], [.268, .1], [.45, .02], [1, 0]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
       x.fillStyle = g; x.fillRect(0, 0, w, h); });
-    const fundoMat = new THREE.MeshBasicMaterial({ map: queda, color: VG ? 0x3a3450 : ARR ? 0x4a2a14 : 0x184254, fog: false });
+    const fundoMat = new THREE.MeshBasicMaterial({ map: queda, color: VG ? 0x5a6ca0 : ARR ? 0x4a2a14 : 0x184254, fog: false });
     // (27/11) fases 2 e 3: o alto do vão começa transparente e escurece em 90 px, então a moita de trás desce para dentro
     // do buraco em vez de terminar numa tampa preta reta na linha do chão
     const sobe = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
       [[0, 0], [.07, .35], [.16, .85], [.3, 1], [1, 1]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
       x.fillStyle = g; x.fillRect(0, 0, w, h); });
     const fundoSuave = new THREE.MeshBasicMaterial({ color: BREU, alphaMap: sobe, transparent: true, depthWrite: false, fog: false });
+    // (27/11) no Quadro Encantado a luz cai mais devagar: o vão começa no azul da noite estrelada e só escurece lá embaixo
+    if (A3) fundoMat.map = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
+      [[0, .12], [.035, .5], [.08, .72], [.2, .45], [.38, .2], [.6, .07], [1, .03]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
+      x.fillStyle = g; x.fillRect(0, 0, w, h); });
     const ladoMat = new THREE.MeshBasicMaterial({ map: queda, color: fundoMat.color.clone().multiplyScalar(0.72), fog: false }); // o corte lateral, de raspão para a luz, fica um tom abaixo do fundo
     // as raízes: a folhagem pintada da fase virada de cabeça para baixo, achatada em silhueta quase preta
     const raizMat = texBeira.map(t => new THREE.MeshBasicMaterial({ map: t, color: VG ? 0x241e30 : ARR ? 0x281810 : 0x0e2834, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -621,7 +625,8 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       }
       const fg = new THREE.PlaneGeometry(w + 8, ALT);
       if (A3) grassRow(x0 - 2, x1 + 2, -8, -86, 38, -7); // o capim do fundo segue por trás do vão (sem ele aparecia o pé escuro da moita, uma faixa preta)
-      const fundo = new THREE.Mesh(fg, LADO_A_LADO ? fundoSuave : fundoMat); // (27/11) escuro como na fase 1: a beirada tem a cor do piso e o vão é breu (o fundo de palha avermelhada ficou esquisito) fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
+      // (27/11) no Quadro Encantado, como na fase 1: a luz cai aos poucos dentro do vão, em azul da noite estrelada, até o escuro (nem palha avermelhada, nem preto chapado com linha dura)
+      const fundo = new THREE.Mesh(fg, A3 ? fundoMat : LADO_A_LADO ? fundoSuave : fundoMat); fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
       // raízes penduradas em três profundidades: é o deslocamento entre elas, com a câmera andando, que vira fundura
       let k = Math.floor(x0 / 131);
       for (const [z, alt, mats, ordem] of LADO_A_LADO ? [] : [[Z_FUNDO + 14, 0.55, raizFundo, -2], [Z_MEIO, 0.8, raizFundo, -2], [Z_BEIRA, 1.15, raizMat, 8]]) {
