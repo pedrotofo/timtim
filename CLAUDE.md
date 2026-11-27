@@ -17,3 +17,9 @@ de desenho de fase e traduza a parte de código para o jeito do projeto (`game/s
 ## Como trabalhar
 Leia antes `docs/fluxo-de-polimento.md`: o fluxo aprovado (jogar com o jogador automático, analisar com fotos, propor em
 pontos numerados, fazer, testar, publicar como artefato) e as regras de créditos, sons, cor por fase e publicação.
+
+## Fases novas (4 e 5)
+Antes de criar qualquer fase nova, leia `docs/guia-novas-fases.md`: as regras que o Pedro já decidiu, o que ele reprovou
+(animação de papel, coisas flutuando, improviso de código no lugar de arte, desfoque para esconder arte cortada, buraco com
+preto chapado), as receitas que deram certo e as armadilhas do código (`ARR` vale para as fases 2 e 3).
+

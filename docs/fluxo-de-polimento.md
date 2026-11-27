@@ -154,3 +154,19 @@ O Pedro aprovou as fases 2 e 3 e pediu o mapa e a tela inicial juntos. Escolheu 
   dentro e uma plaquinha embaixo; tocar num nicho mostra o que tem ou como conseguir.
 - Teste novo `mapa-capa.js`. No teste, passar antes pela tela "aperte para começar": ela fica com o primeiro toque (libera o som).
 
+## Ajustes finais das fases 2 e 3 (27/11/2026, aprovados)
+
+- **Buracos refeitos** no molde da fase 1: chão visto de lado (passarela + parede de terra pintada), beirada da cor do piso,
+  capim do fundo contínuo, vão escurecendo aos poucos (Van Gogh: azul-noite). O Pedro aprovou as fases 2 e 3.
+- **Arraial:** tina da pescaria atrás do Timtim; biscoitos em arco por cima do último chocolate; fitas da argola com ponta;
+  falas do chefão sem mandar planar.
+- **Van Gogh:** girassóis nítidos (`gravaFundura`), sem as manchas de tinta preta, plataformas trocadas por mesa, cômoda e
+  guarda-roupa pintados no Flow, de pé no chão.
+- **Corvo-Borrão:** voo, virada, mergulho e pouso em vídeos do Flow (a decolagem é o pouso de trás para a frente), e nenhum
+  efeito de papel (teste `corvo-sem-papel.js`).
+
+## Situação em 27/11/2026
+
+Aprovados: fase 1, fase 2, fase 3, mapa e capa. **Próxima etapa: os cards de introdução.** Depois: fases 4 e 5, seguindo
+`docs/guia-novas-fases.md`.
+

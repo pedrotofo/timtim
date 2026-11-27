@@ -1,6 +1,9 @@
 # Prompt para as próximas etapas do polimento
 
-Ordem: **fase 2 (Arraial) → fase 3 (Quadro do Van Gogh) → mapa-múndi → cards de introdução.** Uma de cada vez.
+Ordem: fase 2 (Arraial) → fase 3 (Quadro do Van Gogh) → mapa-múndi → **cards de introdução** → fases 4 e 5. Uma de cada vez.
+
+**Situação em 27/11/2026:** fases 1, 2 e 3, mapa e capa aprovados. Próximo: cards de introdução. Para criar as fases 4 e 5,
+ler também `docs/guia-novas-fases.md` (tudo o que o Pedro aprovou e reprovou até aqui).
 Depois de cada aprovação do Pedro, trocar a etapa no prompt abaixo e começar uma sessão nova (ou dar /clear).
 
 Copie e cole o bloco abaixo, trocando `[ETAPA]` pela etapa da vez.
