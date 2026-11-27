@@ -564,7 +564,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     if (top > 220) for (const lx of [x + w * 0.2, x + w * 0.8]) { const H2 = top - 120; const pole = new THREE.Mesh(new THREE.CylinderGeometry(7, 8.5, H2, 10), new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0x6a4a3a }));
       pole.position.set(lx, H2 / 2, -10); add(pole); } });
   if (A3) C.plats.forEach(([x, y, w], k) => { if (VG_PLAT[x]) return; const top = GROUND - y; platArt(x, top, w, k, 0xffffff, A3.tabuas); litEdge(x, x + w, top, 33);
-    if (top > 170) for (const lx of [x + w * 0.15, x + w * 0.85]) { const H2 = top - 30; /* (27/11) os pés sobem até dentro da tábua: com top - 90 paravam antes dela e a mesa parecia voar */ const pole = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, H2, 10), new THREE.MeshLambertMaterial({ map: texWood, color: 0xb08a50 }));
+    if (top > 75) for (const lx of [x + w * 0.15, x + w * 0.85]) { const H2 = top - 30; /* (27/11) também nas tábuas baixas (top 130): os pés pintados acabavam no ar */ /* (27/11) os pés sobem até dentro da tábua: com top - 90 paravam antes dela e a mesa parecia voar */ const pole = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, H2, 10), new THREE.MeshLambertMaterial({ map: texWood, color: 0xb08a50 }));
       pole.position.set(lx, H2 / 2, -10); add(pole); } });
   if (ARR && !A2 && !A3) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
     const top = GROUND - y;
@@ -884,7 +884,7 @@ if (VG) {
     // cobriam), no lugar do recorte esfumado que parecia desfocado
     const headM = base.clone(); headM.map = prop('vg-girassol-cabeca-2'); headM.alphaTest = 0.3; headM.transparent = true; headM.depthWrite = false; const stemM = part(0, 0.53);
     for (const s of TT.MOVERS) { const h = 300, w = h * VG_AR['vg-girassol'];
-      const head = add(new THREE.Mesh(planeGeoC, headM)); head.scale.set(w * 1.05, w * 1.05 * 273 / 249, 1); head.rotation.x = -1.05; landmarks.push(head);
+      const head = add(new THREE.Mesh(planeGeoC, headM)); head.scale.set(w * 1.05, w * 1.05 * 273 / 249, 1); head.rotation.x = -1.05; landmarks.push(head); gravaFundura(head, 0); // (27/11) grava a distância dela: sem isso a tela achava que ali era o fundo pintado e desfocava a flor
       const stem = add(new THREE.Mesh(planeGeoTop, stemM)); stem.scale.set(w, h * 0.53, 1); landmarks.push(stem);
       VGR.movers.push({ s, head, stem, h }); } }
   // a moldura dourada no lugar da argola: atravessar revela um tubo de tinta dourado
@@ -1639,7 +1639,7 @@ R.frame = (rdt) => {
     for (const q of VGR.movers) { const s = q.s, cx = s.x + s.w / 2, sw = Math.sin(time * 1.3 + s.x) * 0.02;
       // o caule vai sempre da cabeça até dentro do chão: quando a flor sobe e desce, é o caule que estica e encolhe
       // (antes ele tinha tamanho fixo e, com a flor no alto, ficava solto no ar: parecia flutuar)
-      q.head.position.set(cx, Y(s.y) - 6, -2); q.head.rotation.z = sw; q.stem.position.set(cx, Y(s.y) - 14, -6); q.stem.rotation.z = sw * 0.3;
+      q.head.position.set(cx, Y(s.y) - 6, -2); q.head.rotation.z = sw; { const d = q.head.userData.fundura; if (d) { d.position.copy(q.head.position); d.rotation.copy(q.head.rotation); } } q.stem.position.set(cx, Y(s.y) - 14, -6); q.stem.rotation.z = sw * 0.3;
       q.stem.scale.y = Math.max(40, Y(s.y) - 14 - Y(GROUND) + 10); }
     for (const q of VGR.toldos) { q.bt = Math.max(0, q.bt - live); const k = Math.sin(q.bt / 0.35 * Math.PI) * 0.18; q.m.scale.y = q.hgt * (1 - k); q.m.position.y = q.base + q.hgt * k; }
     if (R.hoop) { const q = R.hoop, on = !!S.revealed.argola; q.gr.rotation.z = Math.sin(time * 1.1) * 0.06; q.gr.rotation.y = Math.sin(time * 0.7) * 0.25; q.hg.material.opacity = on ? 0.12 : 0.3 + 0.1 * Math.sin(time * 4); }
