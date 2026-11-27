@@ -64,6 +64,7 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 | `servidor.js` | servidor local na porta 8765 (deixar rodando em segundo plano) |
 | `joga_fase1.js <pasta>` | jogador automático da fase 1, do começo ao chefão; grava `partida.json` e fotos |
 | `joga_fase2.js <pasta> [checkpoint] [x0,x1]` | jogador automático do Arraial: pula beiradas segurando o pulo para planar, faz a pirueta quando não alcança, pula galinhas, debandada, espantalho e chocolate; na arena foge do bote, pula a corrida e ataca planando do ar quente. `LIMITE=60` limita o tempo; o 3º argumento grava o rastro do Timtim entre dois x |
+| `joga_fase3.js <pasta>` | jogador automático do Quadro Encantado: além do que o do Arraial faz, solta do redemoinho quando o giro aponta para a frente; na arena sai de baixo das marcas, pula nas costas do corvo bicando e, do 2º coração em diante, sobe pelo redemoinho do canto e cai nas costas dele voando |
 | `sonda_chefao.js` | começa no último checkpoint com o chefão quase derrotado |
 | `telas.js <pasta>` | foto de cada uma das 10 telas da fase 1 em 1280×720 (demora ~7 min sem placa de vídeo) |
 | `fotos_x.js <pasta> 8650,9950` | fotos com o Timtim em pontos exatos (`FASE=2` ou `FASE=3` para as outras fases) |
@@ -122,3 +123,18 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 - **Cores:** o bilhete (prêmio) brilhava no mesmo rosa do chocolate (perigo); agora brilha creme. A madeira escura pintada
   puxava para o roxo: recebe um toque de luz quente.
 - Teste novo: `tests/ensaio-arraial.js`.
+
+## O que foi feito na fase 3, o Quadro Encantado (27/11/2026)
+
+- **O redemoinho, a ação da fase, não era necessário:** o jogador automático venceu entrando num só, por acaso. Agora o grande vão do
+  trigal (2400 a 3400) só se atravessa saindo do redemoinho para a frente (pirueta + planar alcançam ~920 px), com aula: cair ali antes
+  de aprender volta para a beirada sem perder coração, com dica. A tinta amarela (planar turbinado) veio para depois do vão.
+- **O Corvo-Borrão cobra o redemoinho:** bicando, o pulo nas costas vale só no 1º coração; depois, só o Timtim lançado de um dos
+  redemoinhos dos cantos da arena caindo nas costas dele voando. Acertado no ar, ele cai até o chão.
+- **Ensaio na tela 8:** o corvo do girassol gigante joga tubos de tinta com marca vermelha (os do chefão em pequeno) e só cai com o golpe
+  do redemoinho.
+- **Arte pintada no Flow** no lugar do código: tábuas, barrancos, caminho do trigal, cavalete do checkpoint (antes o mesmo lampião dos
+  enfeites), montes de feno na arena (antes vazia) e o girassol gigante. Os redemoinhos de jogo ficaram dourados, com anel aceso.
+- Teste novo: `tests/ensaio-quadro.js`. Lição do Flow pelo Chrome: o campo do pedido nem sempre limpa; pedidos seguidos podem se
+  juntar num só. Mandar um por vez e conferir o campo vazio (ou recarregar a página) antes do próximo. Sem a janela visível, as fotos
+  da aba falham: achar os botões pelo `find` e baixar as imagens pelo endereço delas.

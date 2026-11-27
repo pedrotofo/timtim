@@ -80,26 +80,34 @@ if (FASE === 2) Object.assign(C, {
 // → a Noite Estrelada (estrelas que piscam, o cipreste) → o morro do Corvo-Borrão (o mesmo motor da luta do lobo-guará).
 if (FASE === 3) Object.assign(C, {
   BOSS: false, FOX: true, GLIDE: true, LEVEL_END: 7900, ARENA_X: 7900 - W0, GOAL_X: 7900 - W0 + 120, MASTRO_X: 7900 - W0 + 300, START_X: 200, BPM: 84,
-  grounds: [[0, 1300], [1500, 900], [2650, 700], [3550, 1150], [4900, 900], [6050, 350], [6600, 1300]],
+  // (3.1) o grande vão do trigal (2400 a 3400) só se atravessa pelo redemoinho: antes todos os vãos se passavam planando e o
+  // jogador automático venceu a fase entrando num redemoinho uma vez só, por acaso. Enquanto aprende, cair ali não custa coração.
+  grounds: [[0, 1300], [1500, 900], [3400, 1300], [4900, 900], [6050, 350], [6600, 1300]], // (pirueta e planar alcançam ~920 px: o vão tem 1000)
   // [x, y, largura, quica]: a cama, a cadeira e a estante do quarto; tábuas pintadas; os toldos do café quicam; as mesas
   // (a cama e a cadeira pisam na altura do cobertor e do assento desenhados; as mesas, no tampo)
-  plats: [[380, 372, 230], [718, 312, 84], [1000, 150, 160], [2250, 322, 140], [2750, 330, 150], [3000, 320, 160], [3250, 250, 150],
+  plats: [[380, 372, 230], [718, 312, 84], [1000, 150, 160], [2250, 322, 140],
           [3750, 320, 170], [4000, 240, 150], [4300, 320, 160], [5000, 340, 200, 1], [5280, 378, 80], [5500, 340, 200, 1], [5730, 378, 80], [6150, 322, 120]],
   // cabeças de girassol que sobem e descem devagar
   movers: [{ x: 1650, y: 330, w: 120, ax: 0, ay: 50, per: 2.6, ph: 0 }, { x: 1900, y: 270, w: 120, ax: 0, ay: 60, per: 2.6, ph: 2 }, { x: 2150, y: 320, w: 120, ax: 0, ay: 50, per: 2.6, ph: 4 }],
   // redemoinhos: pegam o Timtim no ar e giram com ele; apertar o pulo solta na direção em que ele está indo (d = sentido do giro)
-  SWIRLS: [{ x: 880, y: 230, r: 70, d: 1 }, { x: 2520, y: 250, r: 70, d: 1 }, { x: 3450, y: 230, r: 70, d: 1 }, { x: 4800, y: 240, r: 70, d: 1 },
-           { x: 5930, y: 230, r: 70, d: 1 }, { x: 6230, y: 100, r: 64, d: -1 }],
+  // (3.1) o primeiro, no quarto, é o de treino (sem perigo embaixo); dois no grande vão; um baixo antes da arena para o ensaio do
+  // corvo do girassol; e dois na arena, nos cantos, para alcançar o Corvo-Borrão voando
+  SWIRLS: [{ x: 880, y: 230, r: 70, d: 1 }, { x: 2600, y: 300, r: 70, d: 1 }, { x: 3020, y: 235, r: 70, d: 1 }, { x: 4800, y: 240, r: 70, d: 1 },
+           { x: 5930, y: 230, r: 70, d: 1 }, { x: 6230, y: 100, r: 64, d: -1 }, { x: 6690, y: 300, r: 70, d: 1 },
+           { x: 7900 - W0 + 150, y: 255, r: 70, d: 1 }, { x: 7900 - W0 + 810, y: 255, r: 70, d: -1 }],
+  // ensaio do chefão: um corvo pousado no alto de um girassol gigante joga tubos de tinta (marca vermelha no chão) e só cai com o
+  // Timtim lançado do redemoinho caindo nas costas dele, como o Corvo-Borrão do 2º coração em diante
+  PERCH: { x: 6840, y: 200, w: 56, h: 44, every: 2.4, loot: 5 },
   // estrelas que piscam: só seguram enquanto estão acesas
   blinks: [{ x: 6420, y: 260, w: 100, per: 2.4, ph: 0 }, { x: 6520, y: 180, w: 100, per: 2.4, ph: 1.2 }],
-  fires: [], GLIDE_TUT: null, TUB: null, HOOP: { x: 4150, y: 120, r: 46 },
+  fires: [], GLIDE_TUT: { edge: 2400, land: 3400, kind: 'swirl' }, TUB: null, HOOP: { x: 4150, y: 120, r: 46 },
   STAMPEDES: [{ at: 3600, n: 3 }, { at: 4320, n: 4 }], // revoadas de corvos rasantes
   NOTES: [{ x: 1060, y: 100, text: 'Para o Theo, o gato do museu: entramos no quadro! Se o Furtão perguntar, a gente não está aqui. Ass.: a Zara.' },
     { x: 2210, y: 240, text: 'Theo, este trigo faz cócegas na barriga. Já mordi três girassóis achando que eram biscoito. Ass.: o Elvis.' },
     { x: 4060, y: 180, text: 'Theo, o céu daqui gira mais que o Timtim correndo atrás do rabo. Ass.: a Zara (tonta).' },
     { x: 5560, y: 150, text: 'Para o Corvo-Borrão: devolve o pincel do Van Gogh! Sem ele não sai nem um girassol. Ass.: a Zara e o Elvis.' }],
   checkpoints: [1560, 3600, 4950, 6080],
-  friends: [{ x: 2800, kind: 'chi-pb', power: 'egg' }, { x: 5150, kind: 'chi-br', power: 'mega' }], GIFT_ITEM: 'tubo',
+  friends: [{ x: 3500, kind: 'chi-pb', power: 'egg' }, { x: 5150, kind: 'chi-br', power: 'mega' }], GIFT_ITEM: 'tubo', // (3.1) a tinta amarela vem depois do grande vão (com ela dava para atravessar só planando)
   hedges: [],
   trails: [{ id: 'girassol', at: 6200, plats: [[6260, 20, 110], [6120, -80, 110]] }],
   TOY: { id: 'girassol', x: 6175, y: -130 }, // o escondido da fase (o presente do Van Gogh, a bolinha mordedora, vem no fim)
@@ -175,8 +183,8 @@ function quadroItems() {
   [300, 360].forEach(x => cookie(x, G)); [430, 490, 550].forEach(x => cookie(x, 300)); cookie(740, 280); [1030, 1090].forEach(x => cookie(x, 100));
   [[780, 200], [880, 140], [980, 200]].forEach(([x, y]) => cookie(x, y)); // em volta do primeiro redemoinho
   [1600, 1660].forEach(x => cookie(x, G)); [1710, 1960, 2210].forEach(x => cookie(x, 180)); [2300, 2350].forEach(x => cookie(x, 272));
-  [[2460, 180], [2520, 160], [2580, 180]].forEach(([x, y]) => cookie(x, y)); [2700, 2760].forEach(x => cookie(x, G)); [2800, 2860].forEach(x => cookie(x, 280));
-  [3050, 3110].forEach(x => cookie(x, 270)); [3300, 3360].forEach(x => cookie(x, 200)); [[3400, 160], [3450, 140], [3500, 160]].forEach(([x, y]) => cookie(x, y));
+  [[2520, 300], [2560, 255], [2640, 255]].forEach(([x, y]) => cookie(x, y)); [[2780, 230], [2860, 210], [2940, 215]].forEach(([x, y]) => cookie(x, y)); // o arco da saída do redemoinho
+  [[3110, 230], [3180, 250]].forEach(([x, y]) => cookie(x, y)); [3440, 3500, 3560].forEach(x => cookie(x, G));
   for (let x = 3600; x <= 3720; x += 60) cookie(x, G); [3800, 3860, 4050, 4110, 4350, 4410].forEach((x, i) => cookie(x, i < 2 ? 270 : i < 4 ? 190 : 270));
   [4550, 4610].forEach(x => cookie(x, G)); [[4750, 170], [4800, 150], [4850, 170]].forEach(([x, y]) => cookie(x, y));
   [5060, 5120].forEach(x => cookie(x, 170)); [5560, 5620].forEach(x => cookie(x, 170)); [5300, 5750].forEach(x => cookie(x, 320));
@@ -212,7 +220,7 @@ function arraialItems() {
   return it;
 }
 function makeEnemies() {
-  if (FASE === 3) return [[3100, 3000, 3300], [3800, 3600, 4100], [4400, 4300, 4650], [1750, 1520, 2350]] // (o fim do trajeto + a largura do corvo não passa da beirada)
+  if (FASE === 3) return [[3580, 3450, 3700], [3850, 3720, 4100], [4400, 4300, 4650], [1750, 1520, 2350]] // (o fim do trajeto + a largura do corvo não passa da beirada)
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
   if (FASE === 2) return [[2200, 1900, 2340], // (2.0) a primeira galinha fica mais longe do pouso da aula de planar
      [3720, 3540, 3900]]
@@ -259,16 +267,31 @@ function makeFox() { return { x: ARENA_X + 640, y: GROUND - 110, w: 120, h: 110,
 // Cada golpe deixa a rodada seguinte mais difícil (mais tubos, mais rápido, bicando menos tempo). No último coração
 // ele fica vermelho de raiva. Derrotado, solta o pincel; o Van Gogh aparece feliz e comemora com a turma.
 const CROW = { fly: [170, 215, 280], drops: [3, 4, 6], gap: [1.0, 0.78, 0.52], warn: [0.62, 0.5, 0.38], peck: [3.0, 2.5, 2.1], dive: [0.6, 0.5, 0.4], flyY: GROUND - 345, tubeG: GRAV * 0.6 };
-function updateCrow(dt, prevBottom, playing) {
-  const p = S.player, f = S.fox, ph = Math.max(0, Math.min(2, 3 - f.hp)), cine = S.cine && S.cine.type === 'fox';
-  f.t += dt; f.hurt = Math.max(0, f.hurt - dt);
-  const fx = f.x + f.w / 2, pcx = p.x + p.w / 2, go = st => { f.state = st; f.t = 0; };
-  const clampX = x => Math.max(ARENA_X + 90, Math.min(ARENA_X + W - 90, x));
-  // tubos de tinta caindo: no chão viram uma mancha que some
+// tubos de tinta caindo (do Corvo-Borrão e do corvo do girassol): no chão viram uma mancha que some
+function updateTubes(dt, playing) { const p = S.player, cine = !!S.cine;
   for (let i = S.tubes.length - 1; i >= 0; i--) { const t = S.tubes[i]; t.vy += CROW.tubeG * dt; t.x += t.vx * dt; t.y += t.vy * dt; t.rot += t.spin * dt;
     if (t.y >= GROUND - 14) { S.tubes.splice(i, 1); S.splats.push({ x: t.x, t: 0, c: t.c }); emit('tubeSplat', { x: t.x, y: GROUND, c: t.c }); continue; }
     if (playing && !cine && overlap(p, { x: t.x - 13, y: t.y - 24, w: 26, h: 48 })) hurt(t.x); }
-  for (let i = S.splats.length - 1; i >= 0; i--) if ((S.splats[i].t += dt) > 1.4) S.splats.splice(i, 1);
+  for (let i = S.splats.length - 1; i >= 0; i--) if ((S.splats[i].t += dt) > 1.4) S.splats.splice(i, 1); }
+// o corvo do girassol (fase 3, antes da arena): pousado no alto, joga um tubo de tinta onde o Timtim está (a marca vermelha avisa);
+// pulo comum não chega nele; o Timtim lançado do redemoinho é um projétil: acertou, ele cai e solta biscoitos
+function updatePerch(dt, prevBottom, playing) { const q = S.perch, K = C.PERCH, p = S.player; if (!q) return; q.t += dt;
+  if (q.st === 'caiu') { q.y += 520 * dt; q.x += 160 * dt; return; }
+  const pcx = p.x + p.w / 2, near = playing && !S.cine && pcx > K.x - 620 && pcx < K.x + 120;
+  if (q.st === 'pousado' && near && (q.cd -= dt) <= 0) { q.st = 'mira'; q.t = 0; q.tx = Math.max(K.x - 420, Math.min(K.x + 80, pcx)); emit('crowAim', { x: q.tx, y: GROUND }); }
+  else if (q.st === 'mira' && q.t > 0.6) { const y0 = K.y, T = Math.sqrt(2 * (GROUND - 14 - y0) / CROW.tubeG);
+    S.tubes.push({ x: K.x, y: y0, vx: (q.tx - K.x) / T, vy: 0, rot: 0, spin: 7, c: q.n++ % 3, tx: q.tx }); q.st = 'pousado'; q.cd = K.every; emit('crowDrop', { x: K.x, y: y0 }); }
+  if (!playing || S.cine) return;
+  const box = { x: K.x - K.w / 2, y: K.y - K.h, w: K.w, h: K.h }; if (!overlap(p, box)) return;
+  if (p.swirlT > 0) { q.st = 'caiu'; q.y = box.y; q.x = K.x; p.vy = -700; S.hitstop = 0.1; S.trauma = Math.min(1, S.trauma + 0.35);
+    emit('stomp', { x: K.x, y: box.y, boss: false }); emit('perchHit', { x: K.x, y: box.y });
+    for (let k = 0; k < K.loot; k++) S.loot.push({ x: K.x, y: box.y, vx: (k - (K.loot - 1) / 2) * 120, vy: -520 - (k % 2) * 90, t: -k * 0.05 }); }
+  else if (!(p.shrugT > 0)) { p.vy = Math.max(p.vy, 260); p.vx = (Math.sign(pcx - K.x) || -1) * 200; p.shrugT = 0.35; emit('perchBump', { x: K.x, y: box.y }); } } // sem o redemoinho, ele bate as asas e empurra
+function updateCrow(dt, prevBottom, playing) {
+  const p = S.player, f = S.fox, ph = Math.max(0, Math.min(2, 3 - f.hp)), cine = S.cine && S.cine.type === 'fox';
+  f.t += dt; f.hurt = Math.max(0, f.hurt - dt); S.fireOff = Math.max(0, (S.fireOff || 0) - dt); // (o grasnado desliga os redemoinhos por um instante)
+  const fx = f.x + f.w / 2, pcx = p.x + p.w / 2, go = st => { f.state = st; f.t = 0; };
+  const clampX = x => Math.max(ARENA_X + 90, Math.min(ARENA_X + W - 90, x));
   if (f.state === 'flee') { f.dir = 1; f.vx = 380; f.vy = Math.max(-430, f.vy - 900 * dt); f.x += f.vx * dt; f.y += f.vy * dt; return; } // vai embora voando, sem o pincel
   if (cine) { f.vx = 0; if (f.state === 'perch' && f.t > 1.4) { go('caw'); emit('crowCaw', { x: fx, y: f.y }); } }
   else if (playing) switch (f.state) {
@@ -288,17 +311,22 @@ function updateCrow(dt, prevBottom, playing) {
     case 'dive': { const k = Math.min(1, f.t / 0.5); f.x = f.sx + (f.tx - f.w / 2 - f.sx) * k; f.y = f.sy + (GROUND - f.h - f.sy) * k * k; f.vx = 0; f.vy = 700;
       if (k >= 1) { f.y = GROUND - f.h; f.vy = 0; go('peck'); S.trauma = Math.min(1, S.trauma + 0.3); emit('land', { x: fx, y: GROUND }); emit('crowPeck', { x: fx, y: GROUND, first: !S.peckSeen }); S.peckSeen = true; } break; }
     case 'peck': f.vx = 0; if (f.t >= CROW.peck[ph]) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); } break; // bicando o chão, distraído
-    case 'hurt': f.vx = 0; if (f.t > 1.0) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); } break;
+    case 'hurt': f.vx = 0; if (f.t > 1.0) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y });
+      // (3.1) acertado, ele sobe grasnando: o grasnado desliga os redemoinhos por 2 s (respiro entre um golpe e outro)
+      if (f.hp < 3) { S.fireOff = 2.0; emit('foxRoar', { x: fx, y: f.y, first: !S.roarSeen }); S.roarSeen = true; } } break;
   }
   if (['rise', 'fly', 'aim', 'diveWind'].includes(f.state)) { f.x += f.vx * dt; if (f.state === 'rise') f.y += f.vy * dt; if (Math.abs(f.vx) > 20) f.dir = Math.sign(f.vx); }
+  else if (f.state === 'hurt' && f.y < GROUND - f.h) f.y = Math.min(GROUND - f.h, f.y + 760 * dt); // acertado no ar, cai até o chão
   else if (f.state !== 'dive') f.y = GROUND - f.h;
   f.x = Math.max(ARENA_X + 10, Math.min(ARENA_X + W - 10 - f.w, f.x));
   if (!playing || cine) return;
   const hb = { x: f.x + 14, y: f.y + 16, w: f.w - 28, h: f.h - 16 };
   if (!overlap(p, hb)) return;
   const fromAbove = p.vy > 0 && (prevBottom <= f.y + 34 || p.y + p.h < f.y + f.h * 0.55), flying = ['rise', 'fly', 'aim', 'diveWind'].includes(f.state);
-  if (f.state === 'peck' && fromAbove) { // acertou as costas!
-    f.hp--; f.hurt = 0.4; go('hurt'); p.vy = -720; p.shrugT = 0.5; S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
+  const lancado = p.swirlT > 0 && flying; // (3.1) lançado do redemoinho, o Timtim é um projétil: encostou no corvo voando, acertou (por baixo ele era empurrado e o golpe ficava quase impossível)
+  if (f.state === 'peck' && fromAbove && f.hp < 3 && !lancado) { p.vy = -620; p.shrugT = 0.45; emit('crowTough', { x: fx, y: f.y }); } // ficou esperto: bicando, o pulo comum só quica
+  else if ((f.state === 'peck' && fromAbove) || lancado) { // acertou as costas!
+    f.hp--; f.hurt = 0.4; go('hurt'); p.vy = -720; p.shrugT = 0.5; p.swirlT = 0; /* (o lançamento acaba no golpe: um golpe por vez) */ S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
     emit('stomp', { x: fx, y: f.y, boss: true }); emit('foxHit', { x: fx, y: f.y, hp: f.hp });
     if (f.hp === 1) { f.red = true; emit('crowRed', { x: fx, y: f.y }); }
     if (f.hp <= 0) { go('flee'); f.vy = -250; S.mode = 'winning'; S.winT = 0; S.slowT = 0.6; S.tubes.length = 0;
@@ -481,9 +509,9 @@ function reset() {
     gold: 0, timeScale: 1, slowT: 0, cine: null, checkpoint: -1, bossSeen: false, hpLost: 0, winT: 0, dustT: 0,
     thief: null, prize: null, revealed: {}, toy: false, scent: null, fox: makeFox(), fruit: null, fireOff: 0, notes: 0, runners: [], runDone: {}, warn: null, chaseOn: false, warnedOnce: false, roarSeen: false, fruitSeen: false,
     friends: C.friends.map(f => ({ x: f.x, home: f.x, vx: 0, follow: 0, kind: f.kind, power: f.power, given: false, hop: 0, face: -1, t: 0 })), gifts: [], loot: [], tut: {},
-    tubes: [], splats: [], brush: null, scare: C.SCARE ? { hit: false, t: 0, wob: 0 } : null, peckSeen: false, vg: FASE === 3 ? { x: C.START_X - 85, mood: 'sad', t: 0, face: 1 } : null,
+    tubes: [], splats: [], brush: null, perch: C.PERCH ? { st: 'pousado', t: 0, cd: 1.2, n: 0, x: C.PERCH.x, y: C.PERCH.y } : null, scare: C.SCARE ? { hit: false, t: 0, wob: 0 } : null, peckSeen: false, vg: FASE === 3 ? { x: C.START_X - 85, mood: 'sad', t: 0, face: 1 } : null,
   });
-  S.totalCookies = S.items.filter(i => i.type === 'cookie').length + C.friends.length * C.GIFT + (FASE === 1 ? S.enemies.length * LOOT : 0) + (C.SCARE ? C.SCARE.loot : 0);
+  S.totalCookies = S.items.filter(i => i.type === 'cookie').length + C.friends.length * C.GIFT + (FASE === 1 ? S.enemies.length * LOOT : 0) + (C.SCARE ? C.SCARE.loot : 0) + (C.PERCH ? C.PERCH.loot : 0);
 }
 // para onde o faro aponta: o segredo ainda não achado mais perto (biscoito dourado, moita falsa, caminho de cheiro);
 // se não houver nenhum por perto, o rastro segue o cheiro do Macaco Fedido, para a direita.
@@ -563,7 +591,7 @@ TT.update = (rdt) => {
   const p = S.player, I = TT.input;
   if (MOVERS.length) { moveMovers(TT.beatClock()); if (p.on && p.on.mover && p.onGround) { p.x += p.on.dx; p.y += p.on.dy; } }
   p.inv = Math.max(0, p.inv - dt); p.safeT = Math.max(0, (p.safeT || 0) - dt); p.pushT = Math.max(0, (p.pushT || 0) - dt); p.fast = Math.max(0, p.fast - dt); p.mega = Math.max(0, p.mega - dt); p.slow = Math.max(0, p.slow - dt);
-  p.hurtT = Math.max(0, p.hurtT - dt); p.shrugT = Math.max(0, (p.shrugT || 0) - dt); p.egg = Math.max(0, (p.egg || 0) - dt);
+  p.hurtT = Math.max(0, p.hurtT - dt); p.shrugT = Math.max(0, (p.shrugT || 0) - dt); p.egg = Math.max(0, (p.egg || 0) - dt); p.swirlT = p.onGround ? 0 : Math.max(0, (p.swirlT || 0) - dt);
 
   const speed = p.fast > 0 || p.mega > 0 ? FAST : p.slow > 0 ? C.SLOW : RUN;
   // faro: no chão, segurando ↓, ele para e fareja; o rastro aparece e, com um instante de faro, o caminho de cheiro se revela
@@ -591,7 +619,7 @@ TT.update = (rdt) => {
     if (!p.orbit && playing && !p.onGround && !(p.swirlCd > 0) && !(S.fireOff > 0)) for (let i = 0; i < C.SWIRLS.length; i++) { const s = C.SWIRLS[i], dx = p.x + p.w / 2 - s.x, dy = p.y + p.h / 2 - s.y;
       if (dx * dx + dy * dy < (s.r * 0.8) ** 2) { p.orbit = { i, a: Math.atan2(dy, dx) }; p.gliding = false; emit('swirlIn', { x: s.x, y: s.y }); break; } }
     if (p.orbit && ((I.jumpPressed && !locked) || S.fireOff > 0 || !playing)) { const s = C.SWIRLS[p.orbit.i], a = p.orbit.a, d = s.d || 1, sp = C.SWIRL.speed;
-      p.vx = -Math.sin(a) * d * sp; p.vy = Math.cos(a) * d * sp - 120; p.orbit = null; p.swirlCd = 0.5; p.launchT = 0.45; p.boostT = 0.6; p.dj = true; I.jumpPressed = false; p.buffer = 0;
+      p.vx = -Math.sin(a) * d * sp; p.vy = Math.cos(a) * d * sp - 120; p.orbit = null; p.swirlCd = 0.5; p.launchT = 0.45; p.boostT = 0.6; p.dj = true; I.jumpPressed = false; p.buffer = 0; p.swirlT = 1.8;
       if (p.vx) p.face = Math.sign(p.vx); emit('swirlOut', { x: p.x + p.w / 2, y: p.y + p.h / 2 }); } }
   p.coyote = p.onGround ? 0.1 : Math.max(0, p.coyote - dt);
   const pressedNow = !locked && I.jumpPressed;
@@ -653,7 +681,8 @@ TT.update = (rdt) => {
   if (p.y > H + 80) {
     if (!playing) { p.y = H + 80; p.vy = 0; }
     else if (C.GLIDE_TUT && !S.tut.learned && p.x + p.w / 2 > C.GLIDE_TUT.edge - 60 && p.x < C.GLIDE_TUT.land + 40) { // aula do planar: volta para a beirada, sem perder coração
-      Object.assign(p, { x: C.GLIDE_TUT.edge - 110, y: 330 - p.h - 40, vx: 0, vy: 0, inv: 0.6, gliding: false, landLock: true }); S.tut.tries = (S.tut.tries || 0) + 1; S.tut.slowed = false; emit('tutorial', { kind: 'glideRetry' }); }
+      Object.assign(p, C.GLIDE_TUT.kind === 'swirl' ? { x: C.GLIDE_TUT.edge - 160, y: GROUND - p.h, onGround: true } : { x: C.GLIDE_TUT.edge - 110, y: 330 - p.h - 40 }, { vx: 0, vy: 0, inv: 0.6, gliding: false, landLock: true, orbit: null });
+      S.tut.tries = (S.tut.tries || 0) + 1; S.tut.slowed = false; emit('tutorial', { kind: C.GLIDE_TUT.kind === 'swirl' ? 'swirlRetry' : 'glideRetry' }); }
     else {
       p.hp--; S.hpLost++; S.trauma = 0.6; emit('hurt', { x: p.x, y: H });
       if (p.hp <= 0) { S.mode = 'lose'; emit('lose', stats()); }
@@ -670,10 +699,12 @@ TT.update = (rdt) => {
     // a fogueira não machuca: é nela que o Timtim pula para subir no ar quente (machucar ali só atrapalhava)
     // dicas na hora certa: o planar antes do primeiro vão, o ar quente antes da primeira fogueira
     const GT = C.GLIDE_TUT;
-    if (GT && !S.tut.glide && p.x + p.w > GT.edge - 240) { S.tut.glide = true; emit('tutorial', { kind: 'glideEdge' }); }
+    const sw = GT && GT.kind === 'swirl', K = k => (sw ? 'swirl' : 'glide') + k;
+    if (GT && !S.tut.glide && p.x + p.w > GT.edge - 240) { S.tut.glide = true; emit('tutorial', { kind: K('Edge') }); }
+    if (sw && !S.tut.learned && !S.tut.slowed && p.orbit && p.x > GT.edge - 60) { S.tut.slowed = true; S.slowT = 0.9; emit('tutorial', { kind: 'swirlHold' }); } // dentro do redemoinho do vão: o tempo desacelera e a dica diz quando soltar
     // pulou o vão sem planar: o tempo desacelera um instante e a dica volta, para dar tempo de segurar o pulo
-    if (GT && !S.tut.learned && !S.tut.slowed && !p.onGround && !p.gliding && p.vy > 60 && p.x > GT.edge - 20 && p.x < GT.land - 80) { S.tut.slowed = true; S.slowT = 0.9; emit('tutorial', { kind: 'glideHold' }); }
-    if (GT && !S.tut.learned && p.onGround && p.x > GT.land) { S.tut.learned = true; emit('tutorial', { kind: 'glideOk' }); }
+    if (GT && !sw && !S.tut.learned && !S.tut.slowed && !p.onGround && !p.gliding && p.vy > 60 && p.x > GT.edge - 20 && p.x < GT.land - 80) { S.tut.slowed = true; S.slowT = 0.9; emit('tutorial', { kind: 'glideHold' }); }
+    if (GT && !S.tut.learned && p.onGround && p.x > GT.land) { S.tut.learned = true; emit('tutorial', { kind: K('Ok') }); }
     if (FASE === 2 && !S.tut.fire && p.x > 3130) { S.tut.fire = true; emit('tutorial', { kind: 'fire' }); }
     if (FASE === 2 && !S.tut.dance && p.x > 4380) { S.tut.dance = true; emit('tutorial', { kind: 'dance' }); }
     // fase 3: as três coisas novas, cada uma na hora em que aparece pela primeira vez
@@ -814,6 +845,7 @@ TT.update = (rdt) => {
     scatterHens(); if (FASE !== 3) S.fox.state = 'idle'; S.fox.vx = 0; S.fox.dir = -1; S.fox.cd = Math.max(S.fox.cd || 0, 1.6); // sem teleporte: ele continua de onde estava caçando (antes sumia e reaparecia do outro lado)
     if (!S.bossSeen) { S.bossSeen = true; S.cine = { type: 'fox', t: 0, dur: 3.2 }; emit('foxIntro'); } else emit('rematch'); }
   if (C.FOX && C.PREFIGHT && !S.arena) preFight(dt);
+  if (FASE === 3) { updateTubes(dt, playing); updatePerch(dt, prevBottom, playing); }
   if (C.FOX) updateRunners(dt, prevBottom, playing);
   if (S.arena && C.FOX) (FASE === 3 ? updateCrow : updateFox)(dt, prevBottom, playing);
   updateVanGogh(dt);

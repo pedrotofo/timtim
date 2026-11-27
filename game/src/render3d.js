@@ -206,7 +206,7 @@ function platArt(x, top, w, k, tint = 0xffffff, set = PLATS) {
   m.castShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: q.tex, alphaTest: 0.5, side: THREE.DoubleSide });
   m.userData.base = [m.scale.x, m.scale.y]; add(m, 4); gravaFundura(m, 3); return m;
 }
-const BARRANCOS = (VG ? [] : ARR ? [{ n: 'barranco-2a', u: 0.84, v: 0.201 }, { n: 'barranco-2b', u: 0.855, v: 0.178 }] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }]).map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
+const BARRANCOS = (VG ? [{ n: 'barranco-3a', u: 0.88, v: 0.145 }, { n: 'barranco-3b', u: 0.86, v: 0.117 }] : ARR ? [{ n: 'barranco-2a', u: 0.84, v: 0.201 }, { n: 'barranco-2b', u: 0.855, v: 0.178 }] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }]).map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
 // Arraial 2.1 (Flow, 26/11/2026): deques de tábua sobre palafitas, a terra batida do caminho, peneira, argola, tanque da pescaria,
 // bandeirinhas, barracas de milho e de quentão, palco da quadrilha, balão do checkpoint, espantalho e a coluna de ar quente.
 // Antes tábuas, peneiras, argola, tanque e bandeirinhas eram desenhados por código e pareciam mesas, discos e baldes.
@@ -214,6 +214,11 @@ const A2 = ARR && !VG ? { deques: [{ n: 'deque-2b', w: 1024, h: 588, v: 0.0347, 
   terra: load('tex/terra-batida.jpg'), peneira: prop('peneira'), argola: prop('argola'), tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
   milho: prop('barraca-milho'), quentao: prop('barraca-quentao'), palco: prop('palco-quadrilha'), balao: prop('balao-checkpoint'), espantalho: prop('espantalho'), ar: load('props/ar-quente.jpg') } : null;
 if (A2) A2.terra.wrapS = THREE.MirroredRepeatWrapping;
+// Quadro Encantado 3.1 (Flow, 27/11/2026): tábuas pintadas em pinceladas (antes caixas de código com palitos), o caminho de terra do
+// trigal, o cavalete do checkpoint (antes o mesmo lampião dos enfeites), barrancos, montes de feno na arena e o girassol gigante
+const A3 = VG ? { tabuas: [{ n: 'tabua-vg-b', w: 1024, h: 357, v: 0.027, uL: 0.0077, uR: 0.9915 }, { n: 'tabua-vg-a', w: 1024, h: 296, v: 0.0259, uL: 0.005, uR: 0.9933 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
+  caminho: load('tex/caminho-vg.jpg'), cavalete: prop('cavalete-checkpoint'), feno: prop('feno-vg'), girassol: prop('girassol-alto') } : null;
+if (A3) A3.caminho.wrapS = THREE.MirroredRepeatWrapping;
 // a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
 // com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
 const texBeira = texFrente.map(t => { const b = t.clone(); b.needsUpdate = true; b.wrapT = THREE.RepeatWrapping; b.repeat.y = -1; b.offset.y = 1; return b; });
@@ -508,9 +513,9 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const w = x1 - x0, g = boxUV(w, 300, FD, arena ? 420 : 180), topM = new THREE.MeshLambertMaterial({ map: top, color: arena ? 0x8c9cab : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
     const m = new THREE.Mesh(g, [side, side, topM, side, side, side]); m.position.set(x0 + w / 2, -150, FZ); m.receiveShadow = true; add(m);
     if (arena) return;
-    if (!ARR || A2) { const pg = new THREE.PlaneGeometry(w, A2 ? 200 : 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / (A2 ? 360 : 300));
-    const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: A2 ? A2.terra : P1 ? P1.caminho : texPath, color: A2 ? 0xd8c0a8 : P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 && !A2 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
-    grassRow(x0, x1, 0, -86, 30, -7); if (!A2) grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6);
+    if (!ARR || A2 || A3) { const pg = new THREE.PlaneGeometry(w, A2 || A3 ? 200 : 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / (A2 || A3 ? 360 : 300));
+    const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: A3 ? A3.caminho : A2 ? A2.terra : P1 ? P1.caminho : texPath, color: A3 ? 0xe8dcc8 : A2 ? 0xd8c0a8 : P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 && !A2 && !A3 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
+    grassRow(x0, x1, 0, -86, 30, -7); if (!A2 && !A3) grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6);
     if (ARR) litEdge(x0 + 40, x1, 0, 118);
   };
   // borda acesa: um filete de luz quente na quina de cima do chão e de cada plataforma, como o musgo aceso de Ori
@@ -537,7 +542,10 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     // deque muito alto: as palafitas pintadas não chegam ao chão; dois troncos escuros continuam a descida atrás da arte
     if (top > 220) for (const lx of [x + w * 0.2, x + w * 0.8]) { const H2 = top - 120; const pole = new THREE.Mesh(new THREE.CylinderGeometry(7, 8.5, H2, 10), new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0x6a4a3a }));
       pole.position.set(lx, H2 / 2, -10); add(pole); } });
-  if (ARR && !A2) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
+  if (A3) C.plats.forEach(([x, y, w], k) => { if (VG_PLAT[x]) return; const top = GROUND - y; platArt(x, top, w, k, 0xffffff, A3.tabuas); litEdge(x, x + w, top, 33);
+    if (top > 170) for (const lx of [x + w * 0.15, x + w * 0.85]) { const H2 = top - 90; const pole = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, H2, 10), new THREE.MeshLambertMaterial({ map: texWood, color: 0xb08a50 }));
+      pole.position.set(lx, H2 / 2, -10); add(pole); } });
+  if (ARR && !A2 && !A3) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
     const top = GROUND - y;
     const m = new THREE.Mesh(boxUV(w, 16, 64, 128), [plankSide, plankSide, plankTop, plankSide, plankSide, plankSide]);
     m.position.set(x + w / 2, top - 8, 0); m.castShadow = m.receiveShadow = true; add(m); litEdge(x, x + w, top, 33);
@@ -808,6 +816,7 @@ if (VG) {
   place('vg-mesa', 5320, 89, -2); place('vg-mesa', 5770, 89, -2);
   for (const x of [4960, 5420, 5880]) { place('vg-lampiao', x, 280, -60); glow(x, 238, -58, 230, 0xffc860, 0.55); }
   // a Noite Estrelada: ciprestes, estrelas grandes no céu, e o cipreste do morro do chefão
+  { const fm = flatMat(A3.feno, { alphaTest: 0.3 }); for (const [x, h, z, fl] of [[ARENA_X + 520, 190, -130, false], [ARENA_X + 90, 150, -170, true]]) { const m = add(new THREE.Mesh(planeGeo, fm)); m.scale.set(h * 1.7178 * (fl ? -1 : 1), h, 1); m.position.set(x, -8, z); landmarks.push(m); } }
   place('vg-cipreste', 6330, 500, -110); place('vg-cipreste', ARENA_X + 300, 600, -80); place('vg-cipreste', ARENA_X + 820, 420, -120, -6, true);
   const starTex = load('sprites/vg-estrela.png'), swirlTex = load('sprites/vg-redemoinho.png');
   const softM = (tex, op) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, depthWrite: false, fog: false });
@@ -815,7 +824,11 @@ if (VG) {
     const m = add(new THREE.Mesh(planeGeoC, softM(starTex, 0.9)), -6); m.scale.set(s, s, 1); m.position.set(x, y, -300); pulses.push({ m, base: 0.9, ph: x * 0.013 }); }
   // redemoinhos de jogo: a espiral pintada girando, com um brilho que mostra que dá para entrar
   for (const s of C.SWIRLS) { const m = add(new THREE.Mesh(planeGeoC, softM(swirlTex, 0.95)), 4); m.scale.set(s.r * 2.7 * (s.d || 1), s.r * 2.7, 1); m.position.set(s.x, GROUND - s.y, -6);
-    const g = add(new THREE.Mesh(planeGeoC, glowMat(0xfff0b0, 0.35)), 3); g.scale.set(s.r * 4, s.r * 4, 1); g.position.set(s.x, GROUND - s.y, -8); VGR.swirls.push({ s, m, g, a: 0 }); }
+    const g = add(new THREE.Mesh(planeGeoC, glowMat(0xffc848, 0.3)), 3); g.scale.set(s.r * 3.4, s.r * 3.4, 1); g.position.set(s.x, GROUND - s.y, -8);
+    m.material.color.setRGB(1.12, 1.0, 0.72); // (3.1) dourado: o céu do quadro também tem espirais, e os redemoinhos de jogo sumiam nelas
+    const ring = add(new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 48), new THREE.MeshBasicMaterial({ color: 0xffe07a, transparent: true, opacity: 0.8, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })), 4);
+    ring.scale.set(s.r * 1.25, s.r * 1.25, 1); ring.position.set(s.x, GROUND - s.y, -5);
+    VGR.swirls.push({ s, m, g, ring, a: 0 }); }
   // estrelas que piscam: são plataformas; acesas seguram, apagadas não
   for (const b of C.blinks) { const m = add(new THREE.Mesh(planeGeoC, softM(starTex, 1)), 4); m.scale.set(b.w * 1.25, b.w * 1.25, 1); m.position.set(b.x + b.w / 2, GROUND - b.y - 4, -2);
     const g = add(new THREE.Mesh(planeGeoC, glowMat(0xfff0a0, 0.5)), 3); g.scale.set(b.w * 2.4, b.w * 2.4, 1); g.position.set(b.x + b.w / 2, GROUND - b.y, -4); VGR.blinks.push({ b, m, g, k: 1 }); }
@@ -836,11 +849,12 @@ if (VG) {
 }
 // checkpoints: uma lanterna que acende
 const flags = C.checkpoints.map(x => {
-  if (VG) { const t = add(new THREE.Mesh(planeGeo, flatMat(prop('vg-lampiao'), { alphaTest: 0.4 }))); t.scale.set(170 * 0.2942, 170, 1); t.position.set(x, -4, -40); }
+  if (A3) { const t = add(new THREE.Mesh(planeGeo, flatMat(A3.cavalete, { alphaTest: 0.3 }))); t.scale.set(180 * 0.478, 180, 1); t.position.set(x, -4, -40); }
+  else if (VG) { const t = add(new THREE.Mesh(planeGeo, flatMat(prop('vg-lampiao'), { alphaTest: 0.4 }))); t.scale.set(170 * 0.2942, 170, 1); t.position.set(x, -4, -40); }
   else if (A2) { const t = add(new THREE.Mesh(planeGeo, flatMat(A2.balao, { alphaTest: 0.3 }))); t.scale.set(200 * 0.2236, 200, 1); t.position.set(x, -4, -40); }
   else if (ARR) { const t = add(new THREE.Mesh(planeGeo, flatMat(prop('tocha'), { alphaTest: 0.4 }))); t.scale.set(150 * 84 / 420, 150, 1); t.position.set(x, -4, -40); }
   else { const h = 150, t = add(new THREE.Mesh(planeGeo, flatMat(P1.bandeira, { alphaTest: 0.4 }))); t.scale.set(h * P1.bandeiraAR, h, 1); t.position.set(x, -2, -40); }
-  const lx = ARR || VG ? x : x + (P1.bandeiraLuz[0] - 0.5) * 150 * P1.bandeiraAR, ly = A2 ? -4 + 200 * (1 - 0.169) : ARR || VG ? 122 : -2 + 150 * (1 - P1.bandeiraLuz[1]); // a lanterna pintada (no Arraial, o balão)
+  const lx = A3 ? x + (0.685 - 0.5) * 180 * 0.478 : ARR || VG ? x : x + (P1.bandeiraLuz[0] - 0.5) * 150 * P1.bandeiraAR, ly = A3 ? -4 + 180 * (1 - 0.275) : A2 ? -4 + 200 * (1 - 0.169) : ARR || VG ? 122 : -2 + 150 * (1 - P1.bandeiraLuz[1]); // a lanterna pintada (no Arraial, o balão)
   const halo = add(new THREE.Mesh(planeGeoC, glowMat(0x8fb6c4, 0.15)), 3); halo.position.set(lx, ly, -38);
   const core = add(new THREE.Mesh(planeGeoC, glowMat(0xffffff, 0.3)), 3); core.position.set(lx, ly, -37);
   return { halo, core, up: 0, on: false };
@@ -979,6 +993,9 @@ function addRim(src, color, op) { const r = add(new THREE.Mesh(src.geometry, new
 function updateRims() { for (const q of actorRims) { const s = q.src, r = q.r; r.visible = s.visible; if (!s.visible) continue;
   r.geometry = s.geometry; r.material.map = s.material.map; r.position.set(s.position.x, s.position.y - 1.5, s.position.z - 0.4); r.rotation.z = s.rotation.z; r.scale.set(s.scale.x * 1.06, s.scale.y * 1.05, 1); } }
 R.foe = ARR ? 'galinha' : 'pigeon'; const FOE = R.foe; // inimigo da fase: pombo no Parque, galinha caipira de chapéu de palha no Arraial
+const perchR = VG && C.PERCH ? (() => { const K = C.PERCH, hh = (GROUND - K.y) / 0.97, st = add(new THREE.Mesh(planeGeo, flatMat(A3.girassol, { alphaTest: 0.3, side: THREE.DoubleSide })), 3);
+  st.scale.set(hh * 0.3545, hh, 1); st.position.set(K.x, -4, -4); const m = sprite('galinha', 5, true, 0xffffff); const w = add(new THREE.Mesh(planeGeoC, glowMat(0xff2a55, 0)), 4);
+  return { st, m, w }; })() : null;
 const pigeonM = S.enemies.map(() => { const m = sprite(FOE, 5, true, 0xffffff); m.geometry = legGeo(); m.userData.warn = add(new THREE.Mesh(planeGeoC, glowMat(0xff2a55, 0.8)), 6);
   if (ARR) m.material.color.setRGB(1.15, 1.08, 1.02); else { m.material.color.setRGB(1.75, 1.6, 1.85); m.userData.own = { pigeon: ownTex('pigeon') }; m.material.map = m.customDepthMaterial.map = m.userData.own.pigeon; } return m; });
 // barra de chocolate meio desembrulhada, desenhada por código. Contorno creme grosso e embalagem vermelha viva
@@ -1463,6 +1480,10 @@ R.frame = (rdt) => {
   // aviso da debandada: poeira levantando na beirada direita da tela
   // a debandada avisa com poeira de terra subindo na borda da tela (antes era um clarão branco estourado)
   if (S.warn && Math.random() < live * 30) spawn({ x: S.cam.x + W - 10 + Math.random() * 40, y: GROUND - 4 - Math.random() * 16, vx: -60 - Math.random() * 80, vy: -30 - Math.random() * 60, g: -30, life: 0.7, r: 3 + Math.random() * 3, grow: 4, color: 0xa06a3a });
+  if (perchR && S.perch) { const q = S.perch, m = perchR.m, flip = (S.player.x + 27) > q.x;
+    if (q.st === 'caiu') { setAnim(m, 'corvo-voa', 70, true); m.rotation.z = -0.6; m.position.set(q.x, Y(q.y + 44), 0); m.visible = q.y < H + 200; perchR.w.material.opacity = 0; }
+    else { setAnim(m, 'galinha', 64, flip); m.position.set(q.x, Y(C.PERCH.y) - 2, 0); m.rotation.z = q.st === 'mira' ? Math.sin(time * 30) * 0.1 : 0; m.visible = true;
+      perchR.w.material.opacity = q.st === 'mira' ? 0.8 + 0.3 * Math.sin(time * 20) : 0; perchR.w.position.set(q.x, Y(C.PERCH.y) + 30, 2); perchR.w.scale.set(130, 100, 1); } }
   // pombos
   S.enemies.forEach((e, i) => {
     const m = pigeonM[i], fr = ARR && e.alive && e.scared;
@@ -1554,9 +1575,10 @@ R.frame = (rdt) => {
   }
 
   if (VG) { const off = S.fireOff > 0 ? Math.min(1, S.fireOff * 3) : 0;
-    for (const q of VGR.swirls) { q.a -= (q.s.d || 1) * live * 2.6; q.m.rotation.z = q.a; const on = 1 - off * 0.8; q.m.material.opacity = 0.95 * on; q.g.material.opacity = (0.3 + Math.sin(time * 3 + q.s.x) * 0.08) * on;
+    for (const q of VGR.swirls) { q.a -= (q.s.d || 1) * live * 2.6; q.m.rotation.z = q.a; const on = 1 - off * 0.8; q.m.material.opacity = 0.95 * on; q.g.material.opacity = (0.26 + Math.sin(time * 3 + q.s.x) * 0.08) * on;
+      if (q.ring) { const rk = 1 + 0.06 * Math.sin(time * 4 + q.s.x); q.ring.scale.set(q.s.r * 1.25 * rk, q.s.r * 1.25 * rk, 1); q.ring.material.opacity = (0.55 + 0.3 * Math.sin(time * 4 + q.s.x)) * on; }
       const k = 1 + Math.sin(time * 2.2 + q.s.x) * 0.04; q.m.scale.set(q.s.r * 2.7 * k * (q.s.d || 1), q.s.r * 2.7 * k, 1);
-      if (Math.random() < live * 6 * on && Math.abs(q.s.x - fxS) < 900) { const a = Math.random() * 6.3, rr = q.s.r * 1.1; spawn({ x: q.s.x + Math.cos(a) * rr, y: q.s.y + Math.sin(a) * rr, vx: -Math.sin(a) * 60 * (q.s.d || 1), vy: Math.cos(a) * 60 * (q.s.d || 1), g: 0, life: 0.8, r: 2.4, color: Math.random() < 0.5 ? 0xfff0b0 : 0xa9c8ef }); } }
+      if (Math.random() < live * 6 * on && Math.abs(q.s.x - fxS) < 900) { const a = Math.random() * 6.3, rr = q.s.r * 1.1; spawn({ x: q.s.x + Math.cos(a) * rr, y: q.s.y + Math.sin(a) * rr, vx: -Math.sin(a) * 60 * (q.s.d || 1), vy: Math.cos(a) * 60 * (q.s.d || 1), g: 0, life: 0.8, r: 2.4, color: Math.random() < 0.6 ? 0xffd860 : 0xfff0b0 }); } }
     for (const q of VGR.blinks) { const on = TT.blinkOn(q.b), ph = ((S.clock + q.b.ph) % q.b.per) / q.b.per, warn = on && ph > 0.5; // pisca antes de apagar
       q.k += ((on ? 1 : 0.18) - q.k) * Math.min(1, rdt * 10); const fl = warn ? 0.55 + 0.45 * Math.abs(Math.sin(time * 18)) : 1;
       q.m.material.opacity = q.k * fl; q.g.material.opacity = 0.5 * q.k * fl; const sc = q.b.w * 1.25 * (0.9 + 0.1 * q.k); q.m.scale.set(sc, sc, 1); q.m.rotation.z += live * 0.3; }
