@@ -2,7 +2,7 @@
 // 1) o grande vão do trigal (2400 a 3400): pirueta + planar não atravessa; entrando no redemoinho e soltando para a frente, atravessa;
 // 2) a aula do redemoinho: cair no vão antes de aprender volta para a beirada sem perder coração, com a dica escrita;
 // 3) o corvo do girassol (ensaio): joga tubo de tinta onde o Timtim está; pulo comum não o derruba; lançado do redemoinho, sim (+5 biscoitos);
-// 4) o Corvo-Borrão: no 1º coração, pular nas costas dele bicando acerta; depois não; lançado do redemoinho nas costas dele voando, acerta;
+// 4) o Corvo-Borrão: pular nas costas dele bicando acerta em qualquer coração (a luta ficou como antes, sem redemoinhos);
 // 5) a tinta amarela (planar turbinado) vem depois do grande vão.
 const { chromium } = require('playwright');
 (async () => {
@@ -56,13 +56,9 @@ const { chromium } = require('playwright');
       Object.assign(p, { x: f.x + f.w / 2 - p.w / 2, y: f.y - p.h - 10, vx: 0, vy: 150, onGround: false, swirlT, inv: 99, shrugT: 0 });
       for (let i = 0; i < 60; i++) { TT.input.jump = false; __u(1 / 240); if (f.hp < hp) break; } return f.hp; }, [hp, st, swirlT]); };
   conf(await corvo(3, 'peck', 0) === 2, 'no 1º coração, pular nas costas do Corvo-Borrão bicando acerta');
-  conf(await corvo(2, 'peck', 0) === 2, 'no 2º coração, o pulo comum nas costas dele bicando não acerta mais');
-  conf(await corvo(2, 'fly', 1.2) === 1, 'no 2º coração, lançado do redemoinho contra ele voando, acerta');
-  // depois de acertado (do 2º coração em diante), ele sobe grasnando e o grasnado desliga os redemoinhos um instante
-  const grasna = await ev(() => { for (let i = 0; i < 240 * 1.2; i++) { TT.input.jump = false; __u(1 / 240); } return { off: TT.S.fireOff, st: TT.S.fox.state }; });
-  conf(grasna.off > 0.5, `acertado, o Corvo-Borrão sobe grasnando e desliga os redemoinhos (${grasna.st}, ${grasna.off.toFixed(2)} s)`);
+  conf(await corvo(2, 'peck', 0) === 1, 'no 2º coração, pular nas costas dele bicando também acerta');
   // 5) a tinta amarela depois do vão; os redemoinhos da arena
   conf(await ev(() => TT.C.friends.find(f => f.power === 'egg').x > 3400), 'a tinta amarela (planar turbinado) vem depois do grande vão');
-  conf(await ev(() => TT.C.SWIRLS.filter(s => s.x > TT.C.ARENA_X).length === 2), 'a arena do corvo tem dois redemoinhos, um em cada canto');
+  conf(await ev(() => TT.C.SWIRLS.every(s => s.x < TT.C.ARENA_X)), 'o morro do corvo não tem redemoinhos (a luta fica limpa)');
   console.log(`\n${ok} ok, ${falhas} falhas`); await b.close(); process.exit(falhas ? 1 : 0);
 })();

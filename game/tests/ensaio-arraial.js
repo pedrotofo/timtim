@@ -2,7 +2,7 @@
 // 1) cair no buraco segurando o pulo: o Timtim volta de pé no chão e não sai planando para o mesmo buraco;
 // 2) o vão da tela 3 se atravessa do chão só pulando e planando (antes faltavam 50 px);
 // 3) a dica da quadrilha tem texto; o Elvis (invencível) vem antes da quadrilha e a Zara (ovo) depois;
-// 4) o lobo-guará: de lombo baixo, o pulo comum só acerta no 1º coração; depois só a queda planando;
+// 4) o lobo-guará: de lombo baixo, o pulo comum acerta em qualquer coração (regra de antes, a pedido do Pedro); planando também;
 // 5) a galinha choca: avisa, pula com marca no chão, machuca quem fica parado, cansa e desiste se pisada cansada;
 // 6) o espantalho: pulo comum só quica; descendo planando ele tomba e solta 5 biscoitos.
 const { chromium } = require('playwright');
@@ -59,7 +59,7 @@ const { chromium } = require('playwright');
     await ate(hp => __tintim.S.fox.hp < hp || __tintim.player.vy < -300, 2000, hp); await pg.waitForTimeout(100);
     const r = await ev(() => __tintim.S.fox.hp); await I({ jump: false }); return r; };
   conf(await lobo(3, false) === 2, 'no 1º coração, com ele fuçando o chão, o pulo comum acerta');
-  conf(await lobo(2, false) === 2, 'no 2º coração, o pulo comum não acerta mais, mesmo de lombo baixo');
+  conf(await lobo(2, false) === 1, 'no 2º coração, com ele fuçando o chão, o pulo comum também acerta');
   conf(await lobo(2, true) === 1, 'no 2º coração, a queda planando acerta');
 
   // 5) a galinha choca

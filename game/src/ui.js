@@ -173,14 +173,10 @@ TT.on('chocaWarn', e => { if (e.first) TT.emit('banner', { text: 'Galinha choca!
 TT.on('chocaGiveUp', () => TT.emit('banner', { text: 'Cansada, ela desiste!' }));
 // (3.1) o corvo do girassol (ensaio) e o Corvo-Borrão esperto
 let perchTip = false; TT.on('perchBump', () => { if (perchTip) return; perchTip = true; TT.emit('banner', { text: 'Alto demais! Entre no redemoinho e se lance nele', important: true }); });
-TT.on('perchHit', () => TT.emit('banner', { text: 'Isso! É assim que se acerta o Corvo-Borrão no ar', important: true }));
-TT.on('crowTough', () => { if (S.crowToughTip) return; S.crowToughTip = true; TT.emit('banner', { text: 'Ele ficou esperto: entre no redemoinho do canto e se lance nele!', important: true }); });
-TT.on('foxHit', e => { if (TT.FASE !== 3 || e.hp !== 2) return; setTimeout(() => { const f = S.friends[1]; if (f && S.mode === 'play') TT.emit('friend', { x: f.x, y: C.GROUND - 70, kind: f.kind, line: 'Agora pelo redemoinho, Timtim!' }); }, 1300); });
+TT.on('perchHit', () => TT.emit('banner', { text: 'Isso! Derrubou o corvo do girassol', important: true }));
 let scareTip = false; TT.on('scareBounce', () => { if (scareTip) return; scareTip = true; TT.emit('banner', { text: 'Suba no ar quente e desça planando nele!', important: true }); });
 TT.on('scareHit', () => TT.emit('banner', { text: 'Isso! É assim que se acerta o lobo-guará', important: true }));
-TT.on('foxTough', () => { if (S.foxToughTip) return; S.foxToughTip = true; TT.emit('banner', { text: 'Agora só caindo planando na crina!', important: true }); });
-TT.on('foxHit', e => { if (TT.FASE !== 2 || e.hp !== 2) return; setTimeout(() => { const f = S.friends[0]; if (f && S.mode === 'play') TT.emit('friend', { x: f.x, y: C.GROUND - 70, kind: f.kind, line: 'Ele ficou esperto! Agora só planando!' }); }, 1300); });
-TT.on('start', e => { if (!e.retry) { dodgeTip = false; scareTip = false; perchTip = false; S.foxToughTip = false; S.crowToughTip = false; } });
+TT.on('start', e => { if (!e.retry) { dodgeTip = false; scareTip = false; perchTip = false; } });
 // correio elegante: o bilhete abre na tela com a piada
 let noteT = 0; TT.on('note', e => { const n = $('note'); n.querySelector('small').textContent = `${FASE === 3 ? 'Carta ao Theo' : 'Bilhete da turma'} ${e.n}/${e.total}`; n.querySelector('p').textContent = e.text;
   n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 4800); });
@@ -302,7 +298,7 @@ TT.on('stealIntro', () => stage.classList.add('cine'));
 TT.on('bossIntro', () => { stage.classList.add('cine'); setTimeout(() => $('bossCard').classList.add('show'), 650); });
 TT.on('cineEnd', () => { stage.classList.remove('cine'); $('bossCard').classList.remove('show'); });
 TT.on('lose', () => {
-  $('loseText').textContent = FASE === 3 && S.arena ? 'Fuja das marcas vermelhas no chão. No começo, pule nas costas dele quando ele descer para bicar; depois, só se lançando nele do redemoinho dos cantos, com ele voando.' : S.checkpoint >= 0 ? 'Você volta do último checkpoint com os corações cheios.' : FASE === 3 ? 'Cuidado com os buracos: entre no redemoinho e aperte o pulo para se soltar na direção certa.' : FASE === 2 ? 'Cuidado com os buracos: segure o pulo no ar para planar, e use o ar quente das fogueiras para subir.' : 'Cuidado com os buracos e pise nos pombos por cima.';
+  $('loseText').textContent = FASE === 3 && S.arena ? 'Fuja das marcas vermelhas no chão e, quando o corvo descer para bicar, pule nas costas dele.' : S.checkpoint >= 0 ? 'Você volta do último checkpoint com os corações cheios.' : FASE === 3 ? 'Cuidado com os buracos: entre no redemoinho e aperte o pulo para se soltar na direção certa.' : FASE === 2 ? 'Cuidado com os buracos: segure o pulo no ar para planar, e use o ar quente das fogueiras para subir.' : 'Cuidado com os buracos e pise nos pombos por cima.';
   setTimeout(() => { if (S.mode === 'lose') show('lose'); }, 1100);
 });
 TT.on('win', st => {

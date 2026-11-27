@@ -93,8 +93,7 @@ if (FASE === 3) Object.assign(C, {
   // (3.1) o primeiro, no quarto, é o de treino (sem perigo embaixo); dois no grande vão; um baixo antes da arena para o ensaio do
   // corvo do girassol; e dois na arena, nos cantos, para alcançar o Corvo-Borrão voando
   SWIRLS: [{ x: 880, y: 230, r: 70, d: 1 }, { x: 2600, y: 300, r: 70, d: 1 }, { x: 3020, y: 235, r: 70, d: 1 }, { x: 4800, y: 240, r: 70, d: 1 },
-           { x: 5930, y: 230, r: 70, d: 1 }, { x: 6230, y: 100, r: 64, d: -1 }, { x: 6690, y: 300, r: 70, d: 1 },
-           { x: 7900 - W0 + 150, y: 255, r: 70, d: 1 }, { x: 7900 - W0 + 810, y: 255, r: 70, d: -1 }],
+           { x: 5930, y: 230, r: 70, d: 1 }, { x: 6230, y: 100, r: 64, d: -1 }, { x: 6690, y: 300, r: 70, d: 1 }], // (o morro do chefão sem redemoinhos: o Pedro preferiu a luta limpa, 27/11)
   // ensaio do chefão: um corvo pousado no alto de um girassol gigante joga tubos de tinta (marca vermelha no chão) e só cai com o
   // Timtim lançado do redemoinho caindo nas costas dele, como o Corvo-Borrão do 2º coração em diante
   PERCH: { x: 6840, y: 200, w: 56, h: 44, every: 2.4, loot: 5 },
@@ -311,9 +310,7 @@ function updateCrow(dt, prevBottom, playing) {
     case 'dive': { const k = Math.min(1, f.t / 0.5); f.x = f.sx + (f.tx - f.w / 2 - f.sx) * k; f.y = f.sy + (GROUND - f.h - f.sy) * k * k; f.vx = 0; f.vy = 700;
       if (k >= 1) { f.y = GROUND - f.h; f.vy = 0; go('peck'); S.trauma = Math.min(1, S.trauma + 0.3); emit('land', { x: fx, y: GROUND }); emit('crowPeck', { x: fx, y: GROUND, first: !S.peckSeen }); S.peckSeen = true; } break; }
     case 'peck': f.vx = 0; if (f.t >= CROW.peck[ph]) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); } break; // bicando o chão, distraído
-    case 'hurt': f.vx = 0; if (f.t > 1.0) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y });
-      // (3.1) acertado, ele sobe grasnando: o grasnado desliga os redemoinhos por 2 s (respiro entre um golpe e outro)
-      if (f.hp < 3) { S.fireOff = 2.0; emit('foxRoar', { x: fx, y: f.y, first: !S.roarSeen }); S.roarSeen = true; } } break;
+    case 'hurt': f.vx = 0; if (f.t > 1.0) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); } break;
   }
   if (['rise', 'fly', 'aim', 'diveWind'].includes(f.state)) { f.x += f.vx * dt; if (f.state === 'rise') f.y += f.vy * dt; if (Math.abs(f.vx) > 20) f.dir = Math.sign(f.vx); }
   else if (f.state === 'hurt' && f.y < GROUND - f.h) f.y = Math.min(GROUND - f.h, f.y + 760 * dt); // acertado no ar, cai até o chão
@@ -323,10 +320,8 @@ function updateCrow(dt, prevBottom, playing) {
   const hb = { x: f.x + 14, y: f.y + 16, w: f.w - 28, h: f.h - 16 };
   if (!overlap(p, hb)) return;
   const fromAbove = p.vy > 0 && (prevBottom <= f.y + 34 || p.y + p.h < f.y + f.h * 0.55), flying = ['rise', 'fly', 'aim', 'diveWind'].includes(f.state);
-  const lancado = p.swirlT > 0 && flying; // (3.1) lançado do redemoinho, o Timtim é um projétil: encostou no corvo voando, acertou (por baixo ele era empurrado e o golpe ficava quase impossível)
-  if (f.state === 'peck' && fromAbove && f.hp < 3 && !lancado) { p.vy = -620; p.shrugT = 0.45; emit('crowTough', { x: fx, y: f.y }); } // ficou esperto: bicando, o pulo comum só quica
-  else if ((f.state === 'peck' && fromAbove) || lancado) { // acertou as costas!
-    f.hp--; f.hurt = 0.4; go('hurt'); p.vy = -720; p.shrugT = 0.5; p.swirlT = 0; /* (o lançamento acaba no golpe: um golpe por vez) */ S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
+  if (f.state === 'peck' && fromAbove) { // acertou as costas!
+    f.hp--; f.hurt = 0.4; go('hurt'); p.vy = -720; p.shrugT = 0.5; S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
     emit('stomp', { x: fx, y: f.y, boss: true }); emit('foxHit', { x: fx, y: f.y, hp: f.hp });
     if (f.hp === 1) { f.red = true; emit('crowRed', { x: fx, y: f.y }); }
     if (f.hp <= 0) { go('flee'); f.vy = -250; S.mode = 'winning'; S.winT = 0; S.slowT = 0.6; S.tubes.length = 0;
@@ -406,7 +401,7 @@ function updateFox(dt, prevBottom, playing) {
   if (fromAbove) {
     if (f.state === 'hurt') { p.vy = -520; p.shrugT = 0.45; return; }
     // (2.1) o pulo comum, com ele de lombo baixo, só acerta no 1º coração; depois só a queda planando (antes dava para vencer sem planar)
-    if (p.gliding || (low && (f.hp === 3 || FASE === 3))) { // acertou a crina!
+    if (p.gliding || low) { // acertou a crina!
       f.hp--; f.hurt = 0.4; go('hurt'); p.vy = -720; p.shrugT = 0.5; S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
       emit('stomp', { x: fx, y: f.y, boss: true }); emit('foxHit', { x: fx, y: f.y, hp: f.hp });
       if (f.hp <= 0) { go('flee'); S.mode = 'winning'; S.winT = 0; S.slowT = 0.6; S.fruit = null;
@@ -414,8 +409,7 @@ function updateFox(dt, prevBottom, playing) {
         // as galinhas criam coragem: saem do galinheiro e correm atrás dele até a mata
         if (FASE === 2) for (let i = 0; i < 5; i++) S.runners.push({ kind: 'chaser', x: ARENA_X + 260 - i * 55, y: GROUND - 30, w: 38, h: 30, vx: 470 + i * 12, t: i * 0.7 });
         emit('finalBlow', { x: fx, y: f.y }); emit('foxDefeated', { x: fx, y: f.y }); if (FASE === 2) emit('henRevenge', { x: ARENA_X + 300, y: GROUND - 40 }); }
-    } else if (low) { p.vy = -600; p.shrugT = 0.45; emit('foxTough', { x: fx, y: f.y }); } // de lombo baixo, mas já esperto: o pulo comum só quica
-    else { // pulo comum: só bate na canela; ele dá um passo para trás e o Timtim quica
+    } else { // pulo comum: só bate na canela; ele dá um passo para trás e o Timtim quica
       go('dodge'); f.vy = -380; f.vx = (fx < pcx ? -1 : 1) * 280; p.vy = -600; p.shrugT = 0.45; emit('foxDodge', { x: fx, y: f.y }); }
   } else if ((f.state === 'dash' || (f.state === 'air' && f.vy > 0)) && p.mega <= 0 && !(p.shrugT > 0)) hurt(fx); // só machucam os ataques avisados: a corrida e a queda do bote
   else if (f.state !== 'hurt' && f.state !== 'dodge' && !(low && p.vy < 0) && !(p.shrugT > 0)) { /* (2.1) encurralado na cerca, o empurrão repetia a cada quadro: som e tremida em rajada */ // encostou fora de um ataque: o lobo-guará empurra, sem tirar coração

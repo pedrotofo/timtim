@@ -86,7 +86,7 @@ const { chromium } = require('playwright');
   await pg.waitForTimeout(400);
   check(await ev(() => { const m = __tintim.R.dbg.fox(), o = m.material.map.offset; return m.visible && Number.isFinite(o.x) && Number.isFinite(o.y); }), 'o Corvo-Borrão continua desenhado depois da apresentação');
   check(await ev(() => document.querySelector('.bossRow b').textContent === 'Corvo-Borrão'), 'a barra de vida mostra "Corvo-Borrão"');
-  check(await ev(() => TT.C.SWIRLS.filter(s => s.x > TT.C.ARENA_X).length === 2), 'o morro do chefão tem dois redemoinhos, um em cada canto (3.1: do 2º coração em diante o golpe sai deles)');
+  check(await ev(() => TT.C.SWIRLS.every(s => s.x < TT.C.ARENA_X)), 'o morro do chefão não tem redemoinhos');
   check(await until(() => __tintim.S.fox.state === 'fly', 4000), 'o Corvo-Borrão levanta voo');
   // tubo de tinta: aparece a marca vermelha, o tubo cai ali e machuca quem estiver embaixo
   await ev(() => { const p = __tintim.player; Object.assign(p, { x: TT.C.ARENA_X + 300, y: TT.C.GROUND - p.h, vx: 0, vy: 0, onGround: true, inv: 0, hp: 3, mega: 0, fast: 0 }); __tintim.S.fox.cd = 0; });
@@ -102,8 +102,6 @@ const { chromium } = require('playwright');
   check(await ev(() => __tintim.S.fox.hp === 3), 'voando, o corvo não perde vida');
   // acabados os tubos ele mergulha e fica bicando o chão: é a hora de pular nas costas
   const peck = async () => { await ev(() => { const f = __tintim.S.fox; if (f.state === 'fly') { f.drops = 0; f.cd = 0; } }); return until(() => __tintim.S.fox.state === 'peck', 9000); };
-  // (3.1) do 2º coração em diante: o Timtim lançado do redemoinho contra o corvo voando
-  const lanca = () => ev(() => { const f = __tintim.S.fox, p = __tintim.player; Object.assign(p, { x: f.x + f.w / 2 - p.w / 2, y: f.y + 10, vx: 0, vy: -300, onGround: false, inv: 99, hp: 3, swirlT: 1.2 }); });
   const stomp = () => ev(() => { const f = __tintim.S.fox, p = __tintim.player; Object.assign(p, { x: f.x + f.w / 2 - p.w / 2, y: f.y - p.h - 30, vx: 0, vy: 250, onGround: false, inv: 99, hp: 3 }); });
   await until(() => __tintim.S.fox.state === 'fly', 6000);
   check(await peck(), 'sem tubos, ele mergulha e fica bicando o chão');
@@ -112,12 +110,12 @@ const { chromium } = require('playwright');
   check(await until(() => __tintim.S.fox.hp === 2 && __tintim.S.fox.state === 'hurt', 1500), 'pular nas costas enquanto ele bica tira um coração');
   check(await until(() => __tintim.S.fox.state === 'fly', 6000), 'depois do golpe ele volta a voar');
   check(await ev(() => __tintim.S.fox.drops === 4), 'na segunda rodada ele joga mais tubos (4)');
-  await until(() => ['fly', 'aim'].includes(__tintim.S.fox.state), 6000); await lanca();
-  check(await until(() => __tintim.S.fox.hp === 1, 1500), 'segundo golpe: lançado do redemoinho contra ele voando');
+  await peck(); await stomp();
+  check(await until(() => __tintim.S.fox.hp === 1, 1500), 'segundo golpe nas costas');
   check(await ev(() => __tintim.S.fox.red), 'no último coração o corvo fica vermelho de raiva');
   await until(() => __tintim.S.fox.state === 'fly', 6000);
   check(await ev(() => __tintim.R.dbg.crowRed().visible && __tintim.S.fox.drops === 6), 'vermelho e mais bravo: 6 tubos na última rodada');
-  await until(() => ['fly', 'aim'].includes(__tintim.S.fox.state), 6000); await lanca();
+  await peck(); await stomp();
   check(await until(() => __tintim.S.fox.hp === 0, 1500), 'o terceiro golpe derrota o Corvo-Borrão');
   check(await ev(() => !!__tintim.S.brush), 'derrotado, ele solta o pincel do Van Gogh');
   check(await until(() => __tintim.S.vg && __tintim.S.vg.mood === 'run', 3000), 'o Van Gogh vem correndo buscar o pincel (não surge do nada)');

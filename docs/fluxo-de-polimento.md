@@ -112,8 +112,8 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 - **A dica da quadrilha** existia sem texto; agora aparece.
 - **Presentes trocados:** o Elvis (invencível) vem antes da quadrilha e a Zara (ovo, planar turbinado) depois. Com o ovo antes,
   dava para atravessar as tábuas sem pisar em nenhuma.
-- **O lobo-guará cobra o planar:** o pulo comum com ele de lombo baixo vale só no 1º coração; depois, só a queda planando
-  (antes o jogador automático vencia sem planar nenhuma vez).
+- **Lobo-guará:** tentei exigir a queda planando do 2º coração em diante; o Pedro reprovou ("não faz sentido") e a regra voltou:
+  com ele tonto, fuçando ou comendo, o pulo comum acerta em qualquer coração. Planando também acerta.
 - **Ensaio do chefão na tela 7:** a galinha choca dá o bote em pequeno (aviso, marca no chão, cansa) e o espantalho só tomba
   com a descida planando vinda do ar quente.
 - **Arte pintada no Flow** no lugar do desenho de código: deques sobre palafitas, barrancos de terra nos buracos, terra batida
@@ -129,8 +129,8 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 - **O redemoinho, a ação da fase, não era necessário:** o jogador automático venceu entrando num só, por acaso. Agora o grande vão do
   trigal (2400 a 3400) só se atravessa saindo do redemoinho para a frente (pirueta + planar alcançam ~920 px), com aula: cair ali antes
   de aprender volta para a beirada sem perder coração, com dica. A tinta amarela (planar turbinado) veio para depois do vão.
-- **O Corvo-Borrão cobra o redemoinho:** bicando, o pulo nas costas vale só no 1º coração; depois, só o Timtim lançado de um dos
-  redemoinhos dos cantos da arena caindo nas costas dele voando. Acertado no ar, ele cai até o chão.
+- **Corvo-Borrão:** tentei pôr redemoinhos na arena e exigir o golpe lançado deles; o Pedro reprovou (dificultou e sujou a luta) e
+  voltou como antes: pular nas costas dele quando desce para bicar. Lição: o chefão não precisa cobrar a ação nova à força.
 - **Ensaio na tela 8:** o corvo do girassol gigante joga tubos de tinta com marca vermelha (os do chefão em pequeno) e só cai com o golpe
   do redemoinho.
 - **Arte pintada no Flow** no lugar do código: tábuas, barrancos, caminho do trigal, cavalete do checkpoint (antes o mesmo lampião dos

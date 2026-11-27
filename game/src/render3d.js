@@ -215,12 +215,15 @@ const BARRANCOS = (VG ? [{ n: 'barranco-3c', u: 0.72, v: 0.243 }, { n: 'barranco
 const A2 = ARR && !VG ? { deques: [{ n: 'deque-2b', w: 1024, h: 588, v: 0.0347, uL: 0.0063, uR: 0.9906 }, { n: 'deque-2a', w: 1024, h: 398, v: 0.0168, uL: 0.0965, uR: 0.9043 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
   terra: load('tex/terra-batida.jpg'), peneira: prop('peneira'), argola: prop('argola'), tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
   milho: prop('barraca-milho'), quentao: prop('barraca-quentao'), palco: prop('palco-quadrilha'), balao: prop('balao-checkpoint'), espantalho: prop('espantalho'), ar: load('props/ar-quente.jpg') } : null;
-if (A2) A2.terra.wrapS = THREE.MirroredRepeatWrapping;
+if (A2) { A2.terra.wrapS = A2.terra.wrapT = THREE.MirroredRepeatWrapping; A2.terra.anisotropy = 16; } // (nitidez máxima no ângulo raso: sem isso o fundo do chão virava riscos)
 // Quadro Encantado 3.1 (Flow, 27/11/2026): tábuas pintadas em pinceladas (antes caixas de código com palitos), o caminho de terra do
 // trigal, o cavalete do checkpoint (antes o mesmo lampião dos enfeites), barrancos, montes de feno na arena e o girassol gigante
+// o x mais perto que fica em cima de chão de verdade (com folga m das beiradas): enfeite em pé não flutua sobre buraco
+const naChao = (x, m = 40) => { if (C.grounds.some(([g0, gw]) => x >= g0 + m && x <= g0 + gw - m)) return x; let best = x, bd = 1e9;
+  for (const [g0, gw] of C.grounds) for (const c of [g0 + m, g0 + gw - m]) if (gw > 2 * m && Math.abs(c - x) < bd) { bd = Math.abs(c - x); best = c; } return best; };
 const A3 = VG ? { tabuas: [{ n: 'tabua-vg-b', w: 1024, h: 357, v: 0.027, uL: 0.0077, uR: 0.9915 }, { n: 'tabua-vg-a', w: 1024, h: 296, v: 0.0259, uL: 0.005, uR: 0.9933 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
   caminho: load('tex/caminho-vg.jpg'), cavalete: prop('cavalete-checkpoint'), feno: prop('feno-vg'), girassol: prop('girassol-alto') } : null;
-if (A3) A3.caminho.wrapS = THREE.MirroredRepeatWrapping;
+if (A3) { A3.caminho.wrapS = A3.caminho.wrapT = THREE.MirroredRepeatWrapping; A3.caminho.anisotropy = 16; }
 // a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
 // com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
 const texBeira = texFrente.map(t => { const b = t.clone(); b.needsUpdate = true; b.wrapT = THREE.RepeatWrapping; b.repeat.y = -1; b.offset.y = 1; return b; });
@@ -515,13 +518,15 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / (hgt * (ARR ? AR2.capim : 8)) + z * 0.013);
     const m = new THREE.Mesh(g, grassM); m.position.set(x0 + w / 2, y, z); add(m); };
   const mk = (x0, x1, top, arena) => {
-    const w = x1 - x0, g = boxUV(w, 300, FD, arena ? 420 : 180), topM = new THREE.MeshLambertMaterial({ map: top, color: arena ? 0x8c9cab : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
+    // (27/11) fases 2 e 3: o chão é uma textura só, de ponta a ponta (antes eram três faixas: caminho pintado, capim atravessado e outra
+    // terra, e o chão parecia listrado)
+    const limpo = !arena && (A2 || A3), w = x1 - x0, g = boxUV(w, 300, FD, arena ? 420 : limpo ? 620 : 180), topM = new THREE.MeshLambertMaterial({ map: limpo ? (A3 ? A3.caminho : A2.terra) : top, color: arena ? 0x8c9cab : limpo ? (A3 ? 0xe8dcc8 : 0xd8c0a8) : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
     const m = new THREE.Mesh(g, [side, side, topM, side, side, side]); m.position.set(x0 + w / 2, -150, FZ); m.receiveShadow = true; add(m);
     if (arena) return;
-    if (!ARR || A2 || A3) { const pg = new THREE.PlaneGeometry(w, A2 || A3 ? 200 : 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / (A2 || A3 ? 360 : 300));
-    const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: A3 ? A3.caminho : A2 ? A2.terra : P1 ? P1.caminho : texPath, color: A3 ? 0xe8dcc8 : A2 ? 0xd8c0a8 : P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 && !A2 && !A3 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
-    grassRow(x0, x1, 0, -86, 30, -7); if (!A2 && !A3) grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6);
-    if (ARR) litEdge(x0 + 230, x1 - 230, 0, 118); // (o fio de luz para antes da beirada: antes atravessava o barranco na altura dos pés)
+    if (!ARR) { const pg = new THREE.PlaneGeometry(w, 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / 300);
+    const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: P1 ? P1.caminho : texPath, color: P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
+    grassRow(x0, x1, 0, -86, 30, -7); if (!A2 && !A3) { grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6); } // (fases 2 e 3: só o capim do fundo, junto das moitas)
+    if (ARR && !limpo && x1 - x0 > 560) litEdge(x0 + 230, x1 - 230, 0, 118); // (no chão limpo das fases 2 e 3 o fio de luz parecia um risco atravessado) // (em pedaço curto de chão a conta invertia e a linha cruzava o barranco) // (o fio de luz para antes da beirada: antes atravessava o barranco na altura dos pés)
   };
   // borda acesa: um filete de luz quente na quina de cima do chão e de cada plataforma, como o musgo aceso de Ori
   function litEdge(x0, x1, y, z) { const w = x1 - x0;
@@ -621,7 +626,9 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
           const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
           // a caixa do Timtim tem 54 px e ele só cai quando ela passa inteira da quina: o centro dele chega a 25 px além dela.
           // A ponta pintada fica a 22 px da quina, então ele nunca aparece de pé no ar e o pulo continua exatamente igual.
-          m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx + lado * 22, 3, BZ); gravaFundura(m, 3); }
+          m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx + lado * 22, 3, BZ); gravaFundura(m, 3);
+          // (27/11) no Arraial o barranco pintado é escuro demais e sumia no breu do buraco: tom médio, como o da fase 1
+          if (ARR && !VG) m.material.color.setRGB(1.7, 1.38, 1.18); }
       }
       // AS DUAS QUINAS. Uma quina vertical perfeita entrega o recorte. Em cada beirada entra uma planta da própria fase,
       // em silhueta, passando por cima da quina — é o que o resto do cenário já faz com as moitas, e desmancha a linha reta.
@@ -662,8 +669,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   }
   // postes com luz quente, e a poça de luz que eles fazem no chão
   const lampM = flatMat(VG ? prop('vg-lampiao') : ARR ? prop('tocha') : P1.poste, { alphaTest: 0.4 }), benchM = flatMat(P1 ? P1.banco : texBench, { alphaTest: 0.4 });
-  for (let x = 260, i = 0; x < END - 100; x += 880, i++) {
-    if (!spans.some(([a, b]) => x > a + 40 && x < b - 40)) x += 170;
+  for (let x0 = 260, i = 0; x0 < END - 100; x0 += 880, i++) { const x = naChao(x0, 50); // (27/11) o poste/tocha nunca fica em pé em cima de um buraco (antes só andava 170 px e às vezes continuava no vão)
     const m = add(new THREE.Mesh(planeGeo, lampM)); if (ARR) { m.scale.set(190 * 84 / 420, 190, 1); m.position.set(x, -4, -72); } else { m.scale.set(236 * P1.posteAR, 236, 1); m.position.set(x, -2, -72); }
     const g = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.6)), -4); g.scale.set(ARR ? 210 : 230, ARR ? 210 : 230, 1); g.position.set(ARR ? x : x + (P1.posteLuz[0] - 0.5) * 236 * P1.posteAR, ARR ? 172 : -2 + 236 * (1 - P1.posteLuz[1]), -70); /* o brilho na lanterna pintada */ pulses.push({ m: g, base: 0.6, ph: i * 2.2, slow: true });
     const pool = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.2)), 0); pool.rotation.x = -Math.PI / 2; pool.scale.set(420, 230, 1); pool.position.set(x, 1.2, -10);
@@ -719,7 +725,12 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   // (fase 1) nos dois cantos de baixo de cada buraco entra uma peça da folhagem de primeiro plano: na frente do chão o corte
   // do bloco ainda aparecia como duas linhas verticais secas; a silhueta escura da frente vira a moldura do barranco
   // (2.1/3.1) nas fases 2 e 3 também: sem ela o barranco parecia uma ilha de terra pousada no chão e o corte do chão aparecia como degrau reto
+  const cantoM = PLANTS2.map(q => new THREE.MeshBasicMaterial({ map: q.tex, color: 0x2a160e, transparent: true, alphaTest: 0.3, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   pocos.forEach((q, n) => { for (const [lx, lado] of [[q.x0, -1], [q.x1, 1]]) {
+    // (no Arraial as folhas largas da frente, desfocadas, viravam borrões escuros sobre o chão: ali entram samambaias em silhueta,
+    // como as da fase 1, cobrindo só a quina do chão)
+    if (ARR && !VG) { const sm = PLANTS2[(n + (lado > 0 ? 1 : 0)) % 2 ? 0 : 3], hh = 150 + (n * 37) % 30, m = new THREE.Mesh(planeGeo, cantoM[(n + (lado > 0 ? 1 : 0)) % 2 ? 0 : 3]);
+      m.scale.set(hh * sm.ar * lado, hh, 1); m.position.set(lx + lado * hh * sm.ar * 0.2, -70 - DESCE, 330); add(m, 9); continue; }
     const k = (n + (lado > 0 ? 1 : 0)) % 2, hh = 140 + (n * 37) % 30, m = new THREE.Mesh(planeGeo, frenteM[k]);
     m.scale.set(hh * FRENTE_AR[k] * lado, hh, 1); m.position.set(lx + lado * hh * FRENTE_AR[k] * 0.22, -36 - DESCE, 380); add(m, 9); } });
 })();
@@ -804,14 +815,15 @@ const scareR = A2 && C.SCARE ? (() => { const K = C.SCARE, hh = K.h * 1.25, m = 
 const VGR = { swirls: [], blinks: [], movers: [], toldos: [] };
 if (VG) {
   const mats = {}, mat = n => mats[n] || (mats[n] = flatMat(prop(n), { alphaTest: 0.35, side: THREE.DoubleSide }));
-  const place = (n, x, h, z = -40, y = -6, flip = false) => { const m = add(new THREE.Mesh(planeGeo, mat(n))); m.scale.set(h * VG_AR[n] * (flip ? -1 : 1), h, 1); m.position.set(x, y, z); landmarks.push(m); return m; };
+  const place = (n, x, h, z = -40, y = -6, flip = false) => { if (z > -110 && y < 0) x = naChao(x, 40); // (27/11) o que fica em pé na frente das moitas nunca flutua sobre um buraco
+    const m = add(new THREE.Mesh(planeGeo, mat(n))); m.scale.set(h * VG_AR[n] * (flip ? -1 : 1), h, 1); m.position.set(x, y, z); landmarks.push(m); return m; };
   const glow = (x, y, z, s, c, op) => { const g = add(new THREE.Mesh(planeGeoC, glowMat(c, op)), -4); g.scale.set(s, s, 1); g.position.set(x, y, z); pulses.push({ m: g, base: op, ph: x * 0.01, slow: true }); return g; };
   // o Quarto: a moldura por onde a turma entra, a cama e a cadeira (as duas são plataformas)
   place('vg-moldura', 120, 270, -70); glow(120, 140, -68, 420, 0xffd27a, 0.3);
   place('vg-cama', 495, 160, -2); place('vg-cadeira', 748, 262, -2); place('vg-cadeira', 1180, 230, -90, -6, true);
   // os Girassóis: só os que o Timtim pisa (mais abaixo). O campo de girassóis de enfeite saiu em 25/11/2026: perto do buraco
   // eles pareciam plataformas, o jogador tentava pular neles e caía. Fica o vaso famoso.
-  place('vg-vaso', 2960, 300, -60); glow(2960, 200, -58, 380, 0xffd060, 0.22);
+  place('vg-vaso', 3660, 300, -60); glow(3660, 200, -58, 380, 0xffd060, 0.22); // (3.1: o grande vão engoliu o lugar antigo, 2960)
   // o Trigal: girassóis esparsos e um cipreste
   place('vg-cipreste', 3420, 520, -130); place('vg-cipreste', 4480, 460, -150, -6, true);
   // o Terraço do Café: toldos que quicam (com mastros de ferro), mesas, lampiões
@@ -820,7 +832,7 @@ if (VG) {
     const m = place('vg-toldo', x + w / 2, hgt, -1, top - hgt + 6); VGR.toldos.push({ m, x, w, hgt, base: top - hgt + 6, bt: 0 });
     for (const px of [x + 12, x + w - 12]) { const pole = add(new THREE.Mesh(new THREE.CylinderGeometry(3, 3.5, top, 8), ironM)); pole.position.set(px, top / 2, -6); } }
   place('vg-mesa', 5320, 89, -2); place('vg-mesa', 5770, 89, -2);
-  for (const x of [4960, 5420, 5880]) { place('vg-lampiao', x, 280, -60); glow(x, 238, -58, 230, 0xffc860, 0.55); }
+  for (const x of [4960, 5420, 6210]) { place('vg-lampiao', x, 280, -60); glow(x, 238, -58, 230, 0xffc860, 0.55); } // (o de 5880 ficava em cima do buraco)
   // a Noite Estrelada: ciprestes, estrelas grandes no céu, e o cipreste do morro do chefão
   { const fm = flatMat(A3.feno, { alphaTest: 0.3 }); for (const [x, h, z, fl] of [[ARENA_X + 520, 190, -130, false], [ARENA_X + 90, 150, -170, true]]) { const m = add(new THREE.Mesh(planeGeo, fm)); m.scale.set(h * 1.7178 * (fl ? -1 : 1), h, 1); m.position.set(x, -8, z); landmarks.push(m); } }
   place('vg-cipreste', 6330, 500, -110); place('vg-cipreste', ARENA_X + 300, 600, -80); place('vg-cipreste', ARENA_X + 820, 420, -120, -6, true);
@@ -842,7 +854,8 @@ if (VG) {
   // A cabeça fica deitada para trás, virada para cima como um disco, e o Timtim pisa no meio dela (antes a flor ficava de frente
   // e ele pisava na ponta das pétalas, parecendo estar dentro da flor). O caule continua em pé, da cabeça até o chão.
   { const base = mat('vg-girassol'), part = (oy, ry) => { const m2 = base.clone(); m2.map = base.map.clone(); m2.map.repeat.set(1, ry); m2.map.offset.set(0, oy); return m2; };
-    const headM = part(0.52, 0.48), stemM = part(0, 0.53);
+    // (27/11) a cabeça vem de um recorte com a borda de baixo esfumada: antes o corte reto no meio das pétalas e folhas aparecia
+    const headM = base.clone(); headM.map = prop('vg-girassol-cabeca'); headM.alphaTest = 0.02; headM.transparent = true; headM.depthWrite = false; const stemM = part(0, 0.53);
     for (const s of TT.MOVERS) { const h = 300, w = h * VG_AR['vg-girassol'];
       const head = add(new THREE.Mesh(planeGeoC, headM)); head.scale.set(w * 1.05, h * 0.48 * 1.05, 1); head.rotation.x = -1.05; landmarks.push(head);
       const stem = add(new THREE.Mesh(planeGeoTop, stemM)); stem.scale.set(w, h * 0.53, 1); landmarks.push(stem);
@@ -1409,7 +1422,7 @@ R.frame = (rdt) => {
     m.visible = C.FOX && !(g.hurt > 0 && Math.floor(time * 30) % 2) && (S.arena || S.cam.x > ARENA_X - W - 200) && g.x < C.LEVEL_END + 400;
     if ((st === 'dash' || st === 'flee' || (st === 'wind' && g.atk === 'dash')) && Math.random() < 0.7) spawn({ x: x - g.dir * 50, y: GROUND - 4, vx: -g.dir * (40 + Math.random() * 60), vy: -30 - Math.random() * 60, g: -40, life: 0.6, r: 4 + Math.random() * 3, grow: 8, color: 0xffd9a0 });
     // leitura: dourado = dá para pisar (cansada ou tonta); vermelho = ataque vindo; marca no chão = onde o bote vai cair
-    const yes = (st === 'tired' || st === 'bonk' || st === 'eat') && g.hp === 3 && m.visible; // (2.1) do 2º coração em diante o pulo comum não acerta mais: sem brilho dourado foxGlow.material.opacity += ((yes ? 0.5 + 0.2 * Math.sin(time * 8) : 0) - foxGlow.material.opacity) * Math.min(1, live * 10);
+    const yes = (st === 'tired' || st === 'bonk' || st === 'eat') && m.visible; foxGlow.material.opacity += ((yes ? 0.5 + 0.2 * Math.sin(time * 8) : 0) - foxGlow.material.opacity) * Math.min(1, live * 10);
     foxGlow.position.set(x, y + 100, 0.5); foxGlow.scale.set(200, 130, 1); foxGlow.visible = m.visible;
     const warn = st === 'wind' && m.visible; foxWarn.material.opacity += ((warn ? 0.6 + 0.3 * Math.sin(time * 20) : 0) - foxWarn.material.opacity) * Math.min(1, live * 12);
     foxWarn.position.set(x, y + 60, 0.4); foxWarn.scale.set(250, 170, 1); foxWarn.visible = m.visible;

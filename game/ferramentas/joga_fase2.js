@@ -66,7 +66,7 @@ await pg.evaluate(() => {
         if (!p.onGround && p.vy > 120 && !duploFeito && p.dj && !chao(pc) && p.y + p.h > C.GROUND - 30) { I.jumpPressed = true; I.jump = true; duploFeito = true; planar = true; }
       } else {
         const F = S.fox, fc = F.x + F.w / 2, d = fc - pc, A0 = C.ARENA_X + 40, A1 = C.ARENA_X + C.W - 40;
-        const fogos = C.fires.filter(f => f.x > C.ARENA_X), baixo = ['tired', 'bonk', 'eat'].includes(F.state) && F.hp === 3; // (2.1) depois do 1º coração o pulo comum não acerta mais
+        const fogos = C.fires.filter(f => f.x > C.ARENA_X), baixo = ['tired', 'bonk', 'eat'].includes(F.state);
         I.left = I.right = false;
         if (F.hp <= 0) { I.jump = false; }
         else if (F.state === 'air' || (F.state === 'wind' && F.atk === 'pounce')) { // o bote: sai de onde ele vai cair
