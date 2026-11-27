@@ -11,7 +11,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
 (async () => { const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const pg = await b.newPage({ viewport: { width: 640, height: 360 } }); const errs = [];
-pg.on('pageerror', e => errs.push('ERRO ' + e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
+pg.on('pageerror', e => errs.push('ERRO ' + (e.stack || e.message).split(String.fromCharCode(10)).slice(0, 4).join(' / '))); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 160)); });
 const until = (fn, a, ms = 60000) => pg.waitForFunction(fn, a, { timeout: ms, polling: 100 }).then(() => true, () => false);
 await pg.goto(`http://localhost:8765/?fase=3&q=0&r=j${Date.now()}`); await until(() => window.__tintim && __tintim.R.ready && __tintim.state === 'title', null, 120000);
 await pg.evaluate(() => {
@@ -78,8 +78,10 @@ await pg.evaluate(() => {
         const marcas = S.tubes.map(t => t.tx).concat(['diveWind', 'dive'].includes(F.state) ? [F.tx] : []);
         const perto = marcas.filter(m => Math.abs(m - pc) < 95);
         if (F.hp <= 0) { }
-        else if (F.state === 'peck' && F.hp === 3) { I.right = d > 8; I.left = d < -8; I.jump = !p.onGround && tJogo - ultimoPulo < 0.3; if (ok && Math.abs(d) < 150) pula(); } // bicando: pula nas costas dele
-        else if (F.hp < 3 && ['fly', 'aim', 'rise'].includes(F.state) && !perto.length) { // esperto: vai ao redemoinho do canto, sobe e cai nas costas dele voando
+        else if (F.state === 'peck') { // (27/11) a regra voltou a ser a de antes: em qualquer coração, pula nas costas quando ele bica
+          I.right = d > 8; I.left = d < -8; I.jump = !p.onGround && tJogo - ultimoPulo < 0.3; if (ok && Math.abs(d) < 150) pula(); }
+        else if (false) { I.right = d > 8; I.left = d < -8; I.jump = !p.onGround && tJogo - ultimoPulo < 0.3; if (ok && Math.abs(d) < 150) pula(); } // bicando: pula nas costas dele
+        else if (F.hp < 3 && ['fly', 'aim', 'rise'].includes(F.state) && !perto.length && C.SWIRLS.some(q => q.x > C.ARENA_X)) { // (só se houver redemoinho na arena: saíram em 27/11) // esperto: vai ao redemoinho do canto, sobe e cai nas costas dele voando
           const sws = C.SWIRLS.filter(q => q.x > C.ARENA_X), sw = sws.reduce((a, q) => Math.abs(q.x - pc) < Math.abs(a.x - pc) ? q : a, sws[0]);
           if (p.onGround) { const dx = sw.x - pc; I.right = dx > 10; I.left = dx < -10; if (Math.abs(dx) < 24 && ok) pula(); }
           else if (p.swirlT > 0) { const alvo = fc + (F.vx || 0) * 0.25; I.right = alvo > pc + 10; I.left = alvo < pc - 10; I.jump = false; }

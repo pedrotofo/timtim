@@ -564,9 +564,13 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     // deque muito alto: as palafitas pintadas não chegam ao chão; dois troncos escuros continuam a descida atrás da arte
     if (top > 220) for (const lx of [x + w * 0.2, x + w * 0.8]) { const H2 = top - 120; const pole = new THREE.Mesh(new THREE.CylinderGeometry(7, 8.5, H2, 10), new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0x6a4a3a }));
       pole.position.set(lx, H2 / 2, -10); add(pole); } });
-  if (A3) C.plats.forEach(([x, y, w], k) => { if (VG_PLAT[x]) return; const top = GROUND - y; platArt(x, top, w, k, 0xffffff, A3.tabuas); litEdge(x, x + w, top, 33);
-    if (top > 75) for (const lx of [x + w * 0.15, x + w * 0.85]) { const H2 = top - 30; /* (27/11) também nas tábuas baixas (top 130): os pés pintados acabavam no ar */ /* (27/11) os pés sobem até dentro da tábua: com top - 90 paravam antes dela e a mesa parecia voar */ const pole = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, H2, 10), new THREE.MeshLambertMaterial({ map: texWood, color: 0xb08a50 }));
-      pole.position.set(lx, H2 / 2, -10); add(pole); } });
+  // (27/11) as plataformas do Quadro são móveis inteiros pintados no Flow, de pé no chão, com o tampo na altura de pisar:
+  // mesa de cozinha nas baixas, cômoda na média e guarda-roupa na alta (antes eram tábuas com pés de cilindro emendados embaixo)
+  if (A3) { const MOVEIS = [{ n: 'vg-mesa-alta', ar: 1.417, vt: 0.0061, vb: 0.9919 }, { n: 'vg-comoda', ar: 0.7789, vt: 0.0039, vb: 0.9948 }, { n: 'vg-guarda-roupa', ar: 0.5726, vt: 0.0029, vb: 0.9962 }]
+      .map(q => Object.assign(q, { mat: flatMat(prop(q.n), { alphaTest: 0.35, transparent: true, side: THREE.DoubleSide }) }));
+    C.plats.forEach(([x, y, w], k) => { if (VG_PLAT[x]) return; const top = GROUND - y, q = top >= 260 ? MOVEIS[2] : top >= 180 ? MOVEIS[1] : MOVEIS[0];
+      const hA = top / (q.vb - q.vt), m = add(new THREE.Mesh(planeGeo, q.mat), 4); // a altura da arte põe o tampo no topo da plataforma e os pés no chão
+      m.scale.set(hA * q.ar * (k % 2 ? -1 : 1), hA, 1); m.position.set(x + w / 2, -(1 - q.vb) * hA, -4); gravaFundura(m, 3); litEdge(x, x + w, top, 33); }); }
   if (ARR && !A2 && !A3) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
     const top = GROUND - y;
     const m = new THREE.Mesh(boxUV(w, 16, 64, 128), [plankSide, plankSide, plankTop, plankSide, plankSide, plankSide]);
@@ -1478,35 +1482,31 @@ R.frame = (rdt) => {
     const airborne = st === 'rise' || st === 'fly' || st === 'flee' || st === 'aim';
     if (airborne) cs.fl += live * (st === 'rise' || st === 'flee' ? 1.35 : st === 'aim' ? 1.2 : 1); // relógio do bater de asas (mais rápido subindo e fugindo)
     let n = 'guara-anda', h = 200, y = Y(g.y + g.h) - 4, sy = 1, rot = 0, A = null, at = time, fpsA = 24, flipA = null, revA = false;
-    const dir = st === 'dive' ? (Math.sign(g.tx - x) || g.dir) : g.dir, lf = dir < 0 ? 1 : -1; // lf: rotação que abaixa a cabeça
+    // (27/11) NADA de efeito de papel: a imagem do corvo nunca é achatada, esticada, girada nem espelhada de uma vez.
+    // Todo movimento vem dos vídeos do Flow. Para trocar de lado ele SEMPRE faz a virada filmada (cs.vis é o lado que está desenhado).
+    const dir = g.dir || 1, lf = dir < 0 ? 1 : -1;
+    if (cs.vis === undefined) cs.vis = dir;
     if (st === 'hurt') { A = 'corvo-tonto'; h = 190; }
-    else if (st === 'caw' || st === 'diveWind') { A = 'corvo-grasna'; h = 185; if (st === 'diveWind') rot = lf * 0.1 * Math.min(1, g.t / 0.3); }
+    else if (st === 'caw' || st === 'diveWind') { A = 'corvo-grasna'; h = 185; }
     else if (st === 'peck' && noEstado < 0.35 && ANIM['corvo-pousa']) { A = 'corvo-pousa'; h = 178; at = noEstado; fpsA = ANIM['corvo-pousa'].n / 0.35; } // (27/11) o pouso (Flow): garras para a frente e asas abertas freando, antes de bicar
     else if (st === 'peck') { A = 'corvo-bica'; h = 124;
       const k = (time * 24 / ANIM['corvo-bica'].n) % 1; if (k < 0.06 && Math.random() < 0.35) spawn({ x: x - lf * 92, y: GROUND - 6, vx: (Math.random() - 0.5) * 140, vy: -90 - Math.random() * 90, g: 600, life: 0.5, r: 3, color: Math.random() < 0.5 ? 0xffd23f : 0x5a7cff, hard: true }); }
-    else if (st === 'dive') { n = 'guara-corre'; h = 135; rot = lf * 0.45; sy = 1.06;
-      // (27/11) o mergulho de verdade (Flow): bate as asas uma vez, recolhe e aponta o bico para baixo, nos 0,5 s da descida
-      if (ANIM['corvo-mergulha']) { A = 'corvo-mergulha'; h = 178; at = noEstado; fpsA = ANIM['corvo-mergulha'].n / 0.5; rot = lf * 0.12; sy = 1; } }
+    else if (st === 'dive') { A = 'corvo-mergulha'; h = 178; at = noEstado; fpsA = ANIM['corvo-mergulha'].n / 0.5; } // (27/11) o mergulho de verdade (Flow): bate as asas uma vez, recolhe e aponta o bico para baixo
     else if (airborne) { A = 'corvo-voa'; h = 178; at = cs.fl;
-      // (27/11) a virada de verdade (Flow): quando troca de lado no ar, ele gira o corpo passando de frente para a câmera
-      if (cs.lastDir && dir !== cs.lastDir && ANIM['corvo-vira'] && st !== 'rise') cs.vira = { t0: time, para: dir };
-      if (cs.vira && cs.vira.para !== dir) cs.vira = null;
-      if (cs.vira && time - cs.vira.t0 < 0.7) { A = 'corvo-vira'; at = time - cs.vira.t0; fpsA = ANIM['corvo-vira'].n / 0.7; flipA = dir < 0; cs.face = dir; }
-      else cs.vira = null;
       // (27/11) a decolagem: o pouso de trás para a frente (garras saindo do chão, asas abrindo), nos primeiros 0,45 s da subida
       if (st === 'rise' && noEstado < 0.45 && ANIM['corvo-pousa'] && cs.prev !== 'fly') { A = 'corvo-pousa'; at = noEstado; fpsA = ANIM['corvo-pousa'].n / 0.45; revA = true; }
-      // (27/11) o bico acompanha o voo: sobe subindo, desce descendo; e o corpo inclina para a frente quando acelera
-      rot = lf * (Math.min(1, Math.abs(g.vx || 0) / 520) * 0.1 + Math.max(-0.22, Math.min(0.22, cs.vy / 1400))); }
-    else sy = 1 + Math.sin(clock * 3) * 0.015;
-    const anim = !!A && playAnim(m, A, h, flipA === null ? dir > 0 : flipA, at, fpsA, revA); cs.lastDir = dir;
-    if (anim) y = Y(g.y + g.h) - 4 - m.userData.foot * (airborne && A !== 'corvo-pousa' ? 0.3 : 1); else setAnim(m, n, h, dir > 0); // (decolando, as garras ainda estão no chão)
+    }
+    // a virada filmada: no ar (ou se preparando para o mergulho), quando o lado desenhado não é o lado para onde ele vai.
+    // Em terra ele não troca de lado (o jogo só muda a direção dele no ar). A decolagem termina antes de a virada começar.
+    const podeVirar = ['rise', 'fly', 'aim', 'diveWind', 'dive', 'flee'].includes(st) && A !== 'corvo-pousa';
+    if (!cs.vira && cs.vis !== dir) { if (podeVirar) cs.vira = { t0: time, para: dir, dur: st === 'diveWind' || st === 'dive' ? 0.45 : 0.7 }; else if (!['rise'].includes(st)) cs.vis = dir; }
+    if (cs.vira) { const tv = time - cs.vira.t0; if (tv >= cs.vira.dur || st === 'hurt') { cs.vis = cs.vira.para; cs.vira = null; }
+      else { A = 'corvo-vira'; h = 178; at = tv; fpsA = ANIM['corvo-vira'].n / cs.vira.dur; revA = false; flipA = cs.vira.para < 0; } } // (o vídeo vai da esquerda para a direita; espelhado, da direita para a esquerda)
+    const anim = !!A && playAnim(m, A, h, flipA === null ? cs.vis > 0 : flipA, at, fpsA, revA);
+    if (anim) y = Y(g.y + g.h) - 4 - m.userData.foot * ((airborne || st === 'dive' || A === 'corvo-vira') && A !== 'corvo-pousa' ? 0.3 : 1); else setAnim(m, n, h, cs.vis > 0); // (decolando, as garras ainda estão no chão)
     // (27/11) o sobe-e-desce do corpo a cada batida já vem no vídeo novo do voo (Flow, Veo 3.1 Lite): os quadros não são recentrados
-    if (cs.land > 0) sy *= 1 - 0.16 * (cs.land / 0.24); // amassadinho ao pousar
     // a inclinação segue o alvo devagar
-    cs.rot += (rot - cs.rot) * Math.min(1, live * 9);
-    m.scale.x *= 2 - sy; m.scale.y *= sy; legs(m, 0, 0);
-    // (27/11) a virada: o corpo estreita e abre de novo do outro lado (antes espelhava de uma vez, no meio do voo)
-    cs.face += ((dir || 1) - cs.face) * Math.min(1, live * 9); m.scale.x *= Math.max(0.12, Math.abs(cs.face));
+    cs.rot = 0; legs(m, 0, 0);
     m.position.set(x, y, 1); m.rotation.z = cs.rot; rot = cs.rot;
     m.visible = C.FOX && !(g.hurt > 0 && Math.floor(time * 30) % 2) && (S.arena || S.cam.x > ARENA_X - W - 200) && g.x < C.LEVEL_END + 400 && g.y > -700;
     if (g.red) m.material.color.setRGB(1.6, 0.8, 0.74); else m.material.color.setRGB(1.32, 1.2, 1.1);
