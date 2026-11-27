@@ -213,8 +213,9 @@ const BARRANCOS = (VG ? [{ n: 'barranco-3c', u: 0.72, v: 0.243 }, { n: 'barranco
 // bandeirinhas, barracas de milho e de quentão, palco da quadrilha, balão do checkpoint, espantalho e a coluna de ar quente.
 // Antes tábuas, peneiras, argola, tanque e bandeirinhas eram desenhados por código e pareciam mesas, discos e baldes.
 const A2 = ARR && !VG ? { deques: [{ n: 'deque-2b', w: 1024, h: 588, v: 0.0347, uL: 0.0063, uR: 0.9906 }, { n: 'deque-2a', w: 1024, h: 398, v: 0.0168, uL: 0.0965, uR: 0.9043 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
-  terra: load('tex/terra-batida.jpg'), peneira: prop('peneira'), argola: prop('argola'), tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
+  terra: load('tex/terra-batida.jpg'), frente: { tex: load('tex/frente-chao-2.png'), ar: 2.301, h: 260, y: 5, tom: 0xe8d8c8 }, peneira: prop('peneira'), argola: prop('argola'), tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
   milho: prop('barraca-milho'), quentao: prop('barraca-quentao'), palco: prop('palco-quadrilha'), balao: prop('balao-checkpoint'), espantalho: prop('espantalho'), ar: load('props/ar-quente.jpg') } : null;
+if (A2) A2.frente.tex.wrapS = THREE.MirroredRepeatWrapping;
 if (A2) { A2.terra.wrapS = A2.terra.wrapT = THREE.MirroredRepeatWrapping; A2.terra.anisotropy = 16; } // (nitidez máxima no ângulo raso: sem isso o fundo do chão virava riscos)
 // Quadro Encantado 3.1 (Flow, 27/11/2026): tábuas pintadas em pinceladas (antes caixas de código com palitos), o caminho de terra do
 // trigal, o cavalete do checkpoint (antes o mesmo lampião dos enfeites), barrancos, montes de feno na arena e o girassol gigante
@@ -222,7 +223,9 @@ if (A2) { A2.terra.wrapS = A2.terra.wrapT = THREE.MirroredRepeatWrapping; A2.ter
 const naChao = (x, m = 40) => { if (C.grounds.some(([g0, gw]) => x >= g0 + m && x <= g0 + gw - m)) return x; let best = x, bd = 1e9;
   for (const [g0, gw] of C.grounds) for (const c of [g0 + m, g0 + gw - m]) if (gw > 2 * m && Math.abs(c - x) < bd) { bd = Math.abs(c - x); best = c; } return best; };
 const A3 = VG ? { tabuas: [{ n: 'tabua-vg-b', w: 1024, h: 357, v: 0.027, uL: 0.0077, uR: 0.9915 }, { n: 'tabua-vg-a', w: 1024, h: 296, v: 0.0259, uL: 0.005, uR: 0.9933 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
-  caminho: load('tex/caminho-vg.jpg'), cavalete: prop('cavalete-checkpoint'), feno: prop('feno-vg'), girassol: prop('girassol-alto') } : null;
+  caminho: load('tex/caminho-vg.jpg'), cavalete: prop('cavalete-checkpoint'), feno: prop('feno-vg'), girassol: prop('girassol-alto'),
+  frente: { tex: load('tex/frente-chao-3.png'), ar: 2.444, h: 260, y: 5, tom: 0xe8e0d0 } } : null;
+if (A3) A3.frente.tex.wrapS = THREE.MirroredRepeatWrapping;
 if (A3) { A3.caminho.wrapS = A3.caminho.wrapT = THREE.MirroredRepeatWrapping; A3.caminho.anisotropy = 16; }
 // a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
 // com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
@@ -458,6 +461,7 @@ const addMat = (map, c, op) => new THREE.MeshBasicMaterial({ map, color: c, opac
 
 // ---------------- mundo estático ----------------
 const FLOOR_Z0 = -104, FLOOR_Z1 = 470, FD = FLOOR_Z1 - FLOOR_Z0, FZ = (FLOOR_Z0 + FLOOR_Z1) / 2;
+const ZF = 70; // (fases 2 e 3) onde termina o chão de andar e começa a parede de terra pintada da frente
 const pulses = [], shafts = [], mists = [], ropes = [], buntings = [], figMats = [], landmarks = [], props3 = [], dayMats = []; // dayMats: arte pintada sem luz própria, que acompanha a hora do dia
 const vilaMat = new THREE.ShaderMaterial({ uniforms: { a: { value: texVilaT }, b: { value: texVilaN }, k: { value: 0 }, rep: { value: 1 }, tint: { value: new THREE.Color(1, 1, 1) }, haze: { value: new THREE.Color(0.86, 0.66, 0.5) }, hazeK: { value: 0 }, t: { value: 0 }, flow: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
@@ -520,8 +524,14 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const mk = (x0, x1, top, arena) => {
     // (27/11) fases 2 e 3: o chão é uma textura só, de ponta a ponta (antes eram três faixas: caminho pintado, capim atravessado e outra
     // terra, e o chão parecia listrado)
-    const limpo = !arena && (A2 || A3), w = x1 - x0, g = boxUV(w, 300, FD, arena ? 420 : limpo ? 620 : 180), topM = new THREE.MeshLambertMaterial({ map: limpo ? (A3 ? A3.caminho : A2.terra) : top, color: arena ? 0x8c9cab : limpo ? (A3 ? 0xe8dcc8 : 0xd8c0a8) : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
-    const m = new THREE.Mesh(g, [side, side, topM, side, side, side]); m.position.set(x0 + w / 2, -150, FZ); m.receiveShadow = true; add(m);
+    // (27/11) e o chão é lido de lado, como num jogo pintado: uma faixa estreita de terra onde se anda (até z = ZF) e, na frente
+    // dela, a parede de terra pintada descendo até a borda da tela. Antes era uma placa vista de cima ocupando o terço de baixo da
+    // tela, e o buraco cortava nela um retângulo preto de quinas retas
+    const limpo = !arena && (A2 || A3), w = x1 - x0, g = boxUV(w, 300, limpo ? ZF - FLOOR_Z0 : FD, arena ? 420 : limpo ? 620 : 180), topM = new THREE.MeshLambertMaterial({ map: limpo ? (A3 ? A3.caminho : A2.terra) : top, color: arena ? 0x8c9cab : limpo ? (A3 ? 0xe8dcc8 : 0xd8c0a8) : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
+    const m = new THREE.Mesh(g, [side, side, topM, side, side, side]); m.position.set(x0 + w / 2, -150, limpo ? (FLOOR_Z0 + ZF) / 2 : FZ); m.receiveShadow = true; add(m);
+    if (limpo) { const F = A3 ? A3.frente : A2.frente, fg = new THREE.PlaneGeometry(w, F.h).translate(0, -F.h / 2, 0), fuv = fg.attributes.uv;
+      for (let i = 0; i < fuv.count; i++) fuv.setX(i, (x0 + fuv.getX(i) * w) / (F.h * F.ar));
+      const face = new THREE.Mesh(fg, new THREE.MeshBasicMaterial({ map: F.tex, color: F.tom, transparent: true, alphaTest: 0.3, fog: false })); face.position.set(x0 + w / 2, F.y, ZF + 0.5); add(face, 1); }
     if (arena) return;
     if (!ARR) { const pg = new THREE.PlaneGeometry(w, 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / 300);
     const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: P1 ? P1.caminho : texPath, color: P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
@@ -584,6 +594,12 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       [[0, .42], [.054, .36], [.143, .21], [.268, .1], [.45, .02], [1, 0]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
       x.fillStyle = g; x.fillRect(0, 0, w, h); });
     const fundoMat = new THREE.MeshBasicMaterial({ map: queda, color: VG ? 0x3a3450 : ARR ? 0x4a2a14 : 0x184254, fog: false });
+    // (27/11) fases 2 e 3: o alto do vão começa transparente e escurece em 90 px, então a moita de trás desce para dentro
+    // do buraco em vez de terminar numa tampa preta reta na linha do chão
+    const sobe = canvasTex(8, 256, (x, w, h) => { const g = x.createLinearGradient(0, 0, 0, h);
+      [[0, 0], [.07, .35], [.16, .85], [.3, 1], [1, 1]].forEach(([k, v]) => { const c = Math.round(255 * v); g.addColorStop(k, `rgb(${c},${c},${c})`); });
+      x.fillStyle = g; x.fillRect(0, 0, w, h); });
+    const fundoSuave = new THREE.MeshBasicMaterial({ color: BREU, alphaMap: sobe, transparent: true, depthWrite: false, fog: false });
     const ladoMat = new THREE.MeshBasicMaterial({ map: queda, color: fundoMat.color.clone().multiplyScalar(0.72), fog: false }); // o corte lateral, de raspão para a luz, fica um tom abaixo do fundo
     // as raízes: a folhagem pintada da fase virada de cabeça para baixo, achatada em silhueta quase preta
     const raizMat = texBeira.map(t => new THREE.MeshBasicMaterial({ map: t, color: VG ? 0x241e30 : ARR ? 0x281810 : 0x0e2834, transparent: true, alphaTest: 0.35, depthWrite: false, side: THREE.DoubleSide, fog: false }));
@@ -597,14 +613,15 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       const x0 = sorted[i - 1][1], x1 = sorted[i][0], w = x1 - x0; if (w < 20) continue;
       const cx = x0 + w / 2, ALT = 560;
       // o corte do chão dos dois lados: dá espessura ao vão sem clarear nada
-      for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
-        const d = FLOOR_Z1 - Z_FUNDO, lm = new THREE.Mesh(new THREE.PlaneGeometry(d, ALT), ladoMat);
-        lm.rotation.y = Math.PI / 2 * lado; lm.position.set(lx, -ALT / 2, (Z_FUNDO + FLOOR_Z1) / 2); add(lm, -2);
+      const LADO_A_LADO = A2 || A3; // (27/11) fases 2 e 3, chão visto de lado: o vão é só o fundo escurecendo, sem paredes nem franjas de quinas retas
+      for (const [lx, lado] of LADO_A_LADO ? [] : [[x0, 1], [x1, -1]]) {
+        const ZB = FLOOR_Z1, d = ZB - Z_FUNDO, lm = new THREE.Mesh(new THREE.PlaneGeometry(d, ALT), ladoMat);
+        lm.rotation.y = Math.PI / 2 * lado; lm.position.set(lx, -ALT / 2, (Z_FUNDO + ZB) / 2); add(lm, -2);
       }
-      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(w + 8, ALT), fundoMat); fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
+      const fundo = new THREE.Mesh(new THREE.PlaneGeometry(w + 8, ALT), LADO_A_LADO ? fundoSuave : fundoMat); fundo.position.set(cx, -ALT / 2, Z_FUNDO); add(fundo, -3);
       // raízes penduradas em três profundidades: é o deslocamento entre elas, com a câmera andando, que vira fundura
       let k = Math.floor(x0 / 131);
-      for (const [z, alt, mats, ordem] of [[Z_FUNDO + 14, 0.55, raizFundo, -2], [Z_MEIO, 0.8, raizFundo, -2], [Z_BEIRA, 1.15, raizMat, 8]]) {
+      for (const [z, alt, mats, ordem] of LADO_A_LADO ? [] : [[Z_FUNDO + 14, 0.55, raizFundo, -2], [Z_MEIO, 0.8, raizFundo, -2], [Z_BEIRA, 1.15, raizMat, 8]]) {
         for (let bx = x0 - 50; bx < x1 + 24; k++) { const bw = Math.min(230 + (k * 53) % 110, x1 + 50 - bx); if (bw < 56) break;
           const m = add(new THREE.Mesh(planeGeoTop, mats[k % mats.length]), ordem);
           m.scale.set(bw * (k % 2 ? -1 : 1), (54 + (k * 37) % 40) * alt, 1); m.position.set(bx + bw / 2, 3, z + (k % 3) * 5);
@@ -613,7 +630,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
       // O CAPIM DA BORDA DE CIMA. Na perspectiva do jogo, a borda que aparece no alto do vão é a borda LONGE,
       // e é a linha reta dela que denuncia o recorte. O capim da própria fase continua por cima do vão e cai
       // para dentro, exatamente como o mato cai na beirada de um barranco de verdade.
-      { const cg = new THREE.PlaneGeometry(w + 30, 40).translate(0, -20, 0), cuv = cg.attributes.uv;
+      if (!LADO_A_LADO) { const cg = new THREE.PlaneGeometry(w + 30, 40).translate(0, -20, 0), cuv = cg.attributes.uv;
         for (let q = 0; q < cuv.count; q++) cuv.setXY(q, cuv.getX(q) * (w + 30) / 190 + x0 * 0.005, 1 - cuv.getY(q)); // de cabeça para baixo: as pontas acesas ficam embaixo
         const cm = new THREE.Mesh(cg, capimMat); cm.position.set(cx, 2, Z_FUNDO + 26); add(cm, -2); }
       // AS DUAS BEIRADAS (fase 1): um barranco pintado de cada lado, com a quina em cima da beirada do buraco e o corpo
@@ -646,11 +663,11 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
         pulses.push({ m: ml, base: 0.34, ph: gx * 0.021, slow: g % 2 === 0 }); }
       pocos.push({ x0, x1 });
     } }
-  // franja de capim e raízes nas bordas dos buracos
+  // franja de capim e raízes nas bordas dos buracos (não nas fases 2 e 3: com o chão de lado ela ficava pendurada no vão como uma grade verde)
   { const fr = new THREE.MeshLambertMaterial({ map: texFringe, transparent: true, alphaTest: 0.3, side: THREE.DoubleSide });
     const sorted = spans.slice().sort((a, b) => a[0] - b[0]), edges = [];
     sorted.forEach(([a, b], i) => { if (i > 0 && a > sorted[i - 1][1] + 1) edges.push(a + 1); if (i < sorted.length - 1 && sorted[i + 1][0] > b + 1) edges.push(b - 1); });
-    for (const ex of edges) { const g = new THREE.PlaneGeometry(FD, 54).translate(0, -27, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * FD / 220);
+    for (const ex of A2 || A3 ? [] : edges) { const g = new THREE.PlaneGeometry(FD, 54).translate(0, -27, 0); const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * FD / 220);
       const m = new THREE.Mesh(g, fr); m.rotation.y = Math.PI / 2; m.position.set(ex, 0.5, FZ); add(m); } }
   // flora luminosa atrás e à frente do caminho
   const plantM = PLANTS2.map(p => vivo(flatMat(p.tex, { alphaTest: 0.4, side: THREE.DoubleSide }))), plantDark = PLANTS2.map(p => vivo(flatMat(p.tex, { alphaTest: 0.4, side: THREE.DoubleSide, color: 0x56646a }))); dayMats.push(...plantM);
