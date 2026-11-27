@@ -38,6 +38,7 @@
     Ç: '01111100001000010000011110010001100', '1': '00100011000010000100001000010001110', '2': '01110100010000100010001000100011111',
     '3': '11110000010000101110000010000111110', '4': '00010001100101010010111110001000010', '5': '11111100001111000001000011000101110',
     '·': '000000000010000000000', ' ': '000000000000000000000', '!': '1111101',
+    '?': '01110100010000100010001000000000100', '▶': '10000110001110011110111001100010000', '◀': '00001000110011101111001110001100001',
   };
   const glyph = ch => { const g = GL[ch] || GL[' ']; return { w: g.length / 7, bits: g }; };
   function textWidth(s) { let w = 0; for (const ch of s) w += glyph(ch).w + 1; return w - 1; }
@@ -163,6 +164,12 @@
         ctx.fillStyle = '#ad6c3e'; for (const [x, y] of pts) ctx.fillRect(Math.round(x) - 2, Math.round(y) - 1, 5, 3);
         ctx.fillStyle = '#cb8b4b'; for (const [x, y] of pts) ctx.fillRect(Math.round(x) - 2, Math.round(y) - 1, 5, 2);
       }
+      // (27/11) o trecho até a próxima fase (ainda trancada) aparece tracejado e respirando: mostra para onde se vai
+      else if (i + 2 === liberadas + 1 && !FASES[i + 1].breve) {
+        ctx.globalAlpha = 0.85 + 0.15 * Math.sin(t * 2.4);
+        pts.forEach(([x, y], k) => { if (k % 9 > 4) return; ctx.fillStyle = '#6e4526'; ctx.fillRect(Math.round(x) - 3, Math.round(y) - 2, 7, 5); ctx.fillStyle = '#e0a868'; ctx.fillRect(Math.round(x) - 1, Math.round(y) - 1, 3, 2); });
+        ctx.globalAlpha = 1;
+      }
       // as pegadas do rastro de cheiro (nas fases ainda fechadas, só elas aparecem, bem de leve)
       for (let k = 6; k < pts.length - 6; k += 7) { const [x, y] = pts[k], [x2, y2] = pts[Math.min(pts.length - 1, k + 1)];
         const nx = -(y2 - y), ny = x2 - x, side = (k / 7) % 2 ? 1 : -1;
@@ -182,9 +189,21 @@
       if (!open && !f.breve) { // cadeado (fase liberável, ainda não alcançada)
         ctx.fillStyle = '#2a1e2c'; ctx.fillRect(x - 2, y - 9, 5, 1); ctx.fillRect(x - 3, y - 8, 1, 3); ctx.fillRect(x + 3, y - 8, 1, 3);
         ctx.fillRect(x - 4, y - 5, 9, 5); ctx.fillStyle = '#ffd34a'; ctx.fillRect(x - 3, y - 4, 7, 3); ctx.fillStyle = '#2a1e2c'; ctx.fillRect(x, y - 4, 1, 2); }
-      if (f.breve) ribbon(x, y + 9, t, n);
+      if (f.breve) ribbon(x, y + 9, t, n); else premios(x, y + 7, n, t);
       if (ok) { ctx.fillStyle = '#2a1e2c'; ctx.fillRect(x + 4, y - 12, 1, 10); ctx.fillStyle = Math.sin(t * 6) > 0 ? '#ff4a5a' : '#ff6a78'; ctx.fillRect(x + 5, y - 12, 5, 3); ctx.fillRect(x + 5, y - 11, 6, 1); } // bandeirinha: fase vencida
     });
+  }
+  // (27/11) embaixo de cada fase: o presente (caixinha) e o brinquedo escondido (estrela). Coloridos quando já são seus,
+  // apagados quando ainda faltam: um convite para voltar e procurar.
+  function premios(cx, top, n, t) { const q = opts.premios ? opts.premios(n) : null; if (!q) return; const INK = '#2a1e2c';
+    const bx = cx - 9, sx = cx + 2, y = top;
+    ctx.fillStyle = INK; ctx.fillRect(bx - 1, y - 1, 9, 9); ctx.fillRect(sx - 1, y - 1, 9, 9);
+    // caixinha de presente
+    if (q.presente) { ctx.fillStyle = '#d7303a'; ctx.fillRect(bx, y + 2, 7, 5); ctx.fillStyle = '#ff6a6e'; ctx.fillRect(bx, y + 2, 7, 1); ctx.fillStyle = '#ffd34a'; ctx.fillRect(bx + 3, y, 1, 7); ctx.fillRect(bx, y + 3, 7, 1); ctx.fillRect(bx + 1, y, 2, 1); ctx.fillRect(bx + 4, y, 2, 1); }
+    else { ctx.fillStyle = '#5a5268'; ctx.fillRect(bx, y + 2, 7, 5); ctx.fillStyle = '#7d7688'; ctx.fillRect(bx + 3, y, 1, 7); ctx.fillRect(bx, y + 3, 7, 1); }
+    // estrela do brinquedo escondido (piscando de leve quando achado)
+    const star = (c1, c2) => { ctx.fillStyle = c1; ctx.fillRect(sx + 3, y, 1, 7); ctx.fillRect(sx, y + 2, 7, 2); ctx.fillRect(sx + 1, y + 1, 5, 4); ctx.fillRect(sx + 1, y + 5, 2, 2); ctx.fillRect(sx + 4, y + 5, 2, 2); ctx.fillStyle = c2; ctx.fillRect(sx + 3, y + 1, 1, 2); };
+    if (q.achado) star(Math.sin(t * 3 + n) > 0.7 ? '#fff1a0' : '#ffd34a', '#fffbe0'); else star('#5a5268', '#7d7688');
   }
   // faixa de 'EM BREVE' com cadeado, embaixo de cada fase que ainda não existe; balança de leve e treme quando o Timtim tenta entrar
   const shake = {};
@@ -214,8 +233,25 @@
     ctx.fillStyle = 'rgba(30,20,40,.35)'; ctx.fillRect(Math.round(me.x) - 7, Math.round(me.y) + 1, 15, 2); // sombra
     ctx.save(); if (flip) { ctx.translate(x + fw, y); ctx.scale(-1, 1); ctx.drawImage(S, f * fw, 0, fw, fh, 0, 0, fw, fh); } else ctx.drawImage(S, f * fw, 0, fw, fh, x, y, fw, fh); ctx.restore();
   }
+  // (27/11) a placa de JOGAR: em cima do Timtim parado numa fase liberada, com o nome da fase e um ▶ piscando.
+  // Tocar nela (ou no Timtim, ou Enter) começa a fase. Antes só havia o nome no canto e nada dizia como entrar.
+  let placa = null;
+  const podeJogar = () => !me.path && !FASES[me.fase - 1].breve && me.fase <= maxOpen();
+  function drawPlaca(t) {
+    placa = null; if (!podeJogar()) return;
+    const nome = FASES[me.fase - 1].nome, jg = '▶ JOGAR', w = Math.max(textWidth(nome), textWidth(jg)) + 12, h = 24;
+    const fh = img.tim.height, x = Math.max(3, Math.min(W - w - 3, Math.round(me.x - w / 2))), y = Math.max(3, Math.round(me.y - fh - h - 3));
+    ctx.fillStyle = '#2a1e2c'; ctx.fillRect(x - 1, y, w + 2, h); ctx.fillRect(x, y - 1, w, h + 2);
+    ctx.fillStyle = '#9a5c2e'; ctx.fillRect(x, y, w, h); ctx.fillStyle = '#c07a40'; ctx.fillRect(x, y, w, 2); ctx.fillStyle = '#6e3e1e'; ctx.fillRect(x, y + h - 2, w, 2);
+    // a pontinha que aponta para o Timtim
+    const px0 = Math.round(Math.max(x + 4, Math.min(x + w - 5, me.x))); ctx.fillStyle = '#2a1e2c'; ctx.fillRect(px0 - 3, y + h, 7, 1); ctx.fillRect(px0 - 2, y + h + 1, 5, 1); ctx.fillRect(px0 - 1, y + h + 2, 3, 1);
+    ctx.fillStyle = '#6e3e1e'; ctx.fillRect(px0 - 2, y + h, 5, 1); ctx.fillRect(px0 - 1, y + h + 1, 3, 1);
+    drawText(ctx, nome, x + Math.round((w - textWidth(nome)) / 2), y + 3, '#fff1cc', '#3a2216');
+    const pisca = Math.sin(t * 5) > -0.4; drawText(ctx, jg, x + Math.round((w - textWidth(jg)) / 2), y + 13, pisca ? '#ffe066' : '#c9a84c', '#3a2216');
+    placa = { x, y, w, h: h + 3 };
+  }
   function drawSign(t) {
-    if (!sign.txt) return; sign.t = Math.min(1, sign.t + 1 / 12);
+    if (!sign.txt) return; if (sign.n === me.fase && podeJogar()) return; // a fase em que ele está já aparece na placa de JOGAR sign.t = Math.min(1, sign.t + 1 / 12);
     const w = Math.max(textWidth(sign.txt), sign.sub ? textWidth(sign.sub) : 0) + 14, h = sign.sub ? 25 : 15;
     const x = Math.round(8 - (w + 10) * Math.pow(1 - sign.t, 3)), y = 8; // entra pela esquerda, no canto de cima, sobre o mar aberto
     ctx.fillStyle = '#2a1e2c'; ctx.fillRect(x - 1, y, w + 2, h); ctx.fillRect(x, y - 1, w, h + 2);
@@ -236,16 +272,16 @@
   }
   function walk(to) {
     if (to < 1 || to > 5 || me.path) return;
-    if (to > maxOpen()) { const f = FASES[to - 1]; shake[to] = 0.4; TT.sfx && TT.sfx('bonk'); sign.t = 0; sign.txt = `FASE ${to} · ${f.nome}`; sign.sub = f.breve ? 'EM BREVE' : ''; return; }
+    if (to > maxOpen()) { const f = FASES[to - 1]; shake[to] = 0.4; TT.sfx && TT.sfx('bonk'); sign.t = 0; sign.n = to; sign.txt = `FASE ${to} · ${f.nome}`; sign.sub = f.breve ? 'EM BREVE' : ''; return; }
     const p = pathBetween(me.fase, to); if (!p) return;
     me.path = p; me.pi = 0; me.to = to; sign.txt = ''; TT.sfx && TT.sfx('jump');
   }
   function showSign() {
-    const f = FASES[me.fase - 1]; sign.t = 0; sign.txt = `FASE ${me.fase} · ${f.nome}`;
+    const f = FASES[me.fase - 1]; sign.t = 0; sign.n = me.fase; sign.txt = `FASE ${me.fase} · ${f.nome}`;
     sign.sub = f.breve ? 'EM BREVE' : ''; // só o nome da fase, como nos mapas clássicos (Enter ou um toque na fase começa)
   }
   function update(dt, t) {
-    if (me.path) { me.walkT += dt; me.pi += dt * 46;
+    if (me.path) { me.walkT += dt; me.pi += dt * 120; // (27/11) ~1,3 s por trecho (antes 46: 4 a 5 s, lento demais)
       const i = Math.min(me.path.length - 1, Math.floor(me.pi)), [x, y] = me.path[i], [nx, ny] = me.path[Math.min(me.path.length - 1, i + 3)];
       me.x = x; me.y = y; const dx = nx - x, dy = ny - y; if (Math.abs(dx) > 0.2 || Math.abs(dy) > 0.2) { me.dir = Math.abs(dx) >= Math.abs(dy) * 0.8 ? 'side' : 'front'; if (Math.abs(dx) > 0.2) me.face = Math.sign(dx); }
       if (i >= me.path.length - 1) { me.path = null; me.fase = me.to; me.jumpT = 0.7; showSign(); TT.sfx && TT.sfx('checkpoint'); if (opts.onArrive) opts.onArrive(me.fase); } }
@@ -254,7 +290,7 @@
   function loop(now) {
     raf = requestAnimationFrame(loop); if (!ready) return;
     const t = (now - t0) / 1000, dt = Math.min(0.05, (now - last) / 1000); last = now; tick++;
-    update(dt, t); paintBase(t); drawRoute(t); drawLife(t); drawNodes(t); drawTimtim(t); drawSign(t);
+    update(dt, t); paintBase(t); drawRoute(t); drawLife(t); drawNodes(t); drawTimtim(t); drawPlaca(t); drawSign(t);
   }
   let abertoEm = 0;
   function play() { const f = me.fase; if (me.path || FASES[f - 1].breve || f > maxOpen()) { TT.sfx && TT.sfx('bonk'); return; } TT.sfx && TT.sfx('ui'); if (opts.onPlay) opts.onPlay(f); }
@@ -269,6 +305,7 @@
   function click(e) {
     if (!ready) return; // sumindo ou fechado: cliques não valem
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * W, y = (e.clientY - r.top) / r.height * H;
+    if (placa && x >= placa.x - 2 && x <= placa.x + placa.w + 2 && y >= placa.y - 2 && y <= placa.y + placa.h + 2) { play(); return; }
     const n = FASES.findIndex(f => Math.abs(f.x - x) < 12 && Math.abs(f.y - 4 - y) < 14) + 1;
     if (!n) return; if (n === me.fase) play(); else walk(n);
   }
@@ -288,8 +325,11 @@
       t0 = last = performance.now(); ready = true; cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
       if (o.walkTo && o.walkTo !== at) setTimeout(() => walk(o.walkTo), 700); else setTimeout(showSign, 300);
     },
+    // (27/11) o mesmo letreiro de pixel do mapa, como imagem, para os botões de fora do canvas (voltar e recomeçar)
+    textoPixel(txt, cor = '#fff1cc', sombra = '#3a2216') { const c = document.createElement('canvas'); c.width = textWidth(txt) + 1; c.height = 8; drawText(c.getContext('2d'), txt, 0, 0, cor, sombra); return c.toDataURL(); },
     close() { ready = false; cancelAnimationFrame(raf); if (root) root.hidden = true; },
     freeze() { ready = false; cancelAnimationFrame(raf); }, // para de responder e de animar, mas continua na tela (para sumir num fade)
-    isOpen: () => !!root && !root.hidden && ready, walk, play, state: () => ({ fase: me.fase, walking: !!me.path, x: me.x, y: me.y, sign: sign.txt, open: maxOpen() }),
+    isOpen: () => !!root && !root.hidden && ready, walk, play, state: () => ({ fase: me.fase, walking: !!me.path, x: me.x, y: me.y, sign: sign.txt, open: maxOpen(), placa: placa && Object.assign({}, placa), premios: opts.premios ? [1, 2, 3, 4, 5].map(opts.premios) : null }),
+    tela: () => { const r = cv.getBoundingClientRect(); return { x: r.left, y: r.top, k: r.width / W }; }, // para os testes tocarem num ponto do mapa
   };
 })();

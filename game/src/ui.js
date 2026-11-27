@@ -113,7 +113,13 @@ const mapaEl = $('mapa');
 // fecha o mapa num fade (o que estiver embaixo, como o card da fase, aparece aos poucos)
 function fecharMapaSuave(ms = 800) { TT.mapa.freeze(); mapaEl.style.transition = `opacity ${ms}ms ease`; mapaEl.style.opacity = '0'; // já não recebe teclas enquanto some
   setTimeout(() => { TT.mapa.close(); mapaEl.style.transition = ''; mapaEl.style.opacity = ''; }, ms); }
-function abrirMapa(o) { TT.audioInit(); mapaEl.style.transition = ''; mapaEl.style.opacity = ''; mapaEl.hidden = false; TT.mapa.open(Object.assign({ root: mapaEl, done, minOpen: FASE, onClose: () => TT.mapa.close() }, o)); }
+function abrirMapa(o) { TT.audioInit(); mapaEl.style.transition = ''; mapaEl.style.opacity = ''; mapaEl.hidden = false;
+  TT.mapa.open(Object.assign({ root: mapaEl, done, minOpen: FASE, premios: premiosDaFase, onClose: () => comIris(() => TT.mapa.close()) }, o)); }
+// (27/11) a íris fecha, troca a tela no escuro e abre de novo (capa ↔ mapa; antes era um corte seco da floresta roxa para a ilha)
+function comIris(fn) { irisTo(true, { x: 0.5, y: 0.5 }); setTimeout(() => { fn(); requestAnimationFrame(() => irisTo(false)); }, 520); }
+// o que já é seu em cada fase do mapa: o presente (fase vencida) e o brinquedo escondido (achado com o faro)
+const TOY_DA_FASE = { 1: 'patinho', 2: 'sanfoninha', 3: 'girassol' };
+function premiosDaFase(n) { if (!TOY_DA_FASE[n]) return null; return { presente: !!done[n], achado: !!found[TOY_DA_FASE[n]] }; }
 let nextT = 0; $('btnNext').onclick = () => { clearInterval(nextT); const prox = FASE < FASES.length ? FASE + 1 : 0;
   abrirMapa({ at: FASE, walkTo: prox || undefined,
     onArrive: f => { if (f === prox) setTimeout(() => { if (TT.mapa.isOpen() && TT.mapa.state().fase === f) goFase(f, true); }, 1400); }, // chegou na placa da fase nova: ela começa
@@ -128,7 +134,7 @@ const historia = () => { if (contando) return; contando = true; TT.audioInit(); 
 const ultima = () => { let n = 1; while (n < FASES.length && done[n]) n++; return Math.max(FASE, n); };
 // Jogar abre o mapa; no mapa, a fase desta página mostra o card aqui mesmo e as outras carregam a página delas
 $('btnStart').onclick = () => { if (titleEl.classList.contains('story')) return nextStory(); if (TT.mapa.isOpen()) return;
-  abrirMapa({ at: ultima(), onPlay: f => { if (f === FASE) { historia(); setTimeout(() => fecharMapaSuave(900), 250); } else goFase(f, true); } }); };
+  comIris(() => abrirMapa({ at: ultima(), onPlay: f => { if (f === FASE) { historia(); setTimeout(() => fecharMapaSuave(900), 250); } else goFase(f, true); } })); };
 titleEl.addEventListener('pointerdown', () => { if (titleEl.classList.contains('story')) nextStory(); });
 const firstTouch = () => { if (S.mode === 'title') { TT.audioInit(); TT.music('title'); } removeEventListener('pointerdown', firstTouch); removeEventListener('keydown', firstTouch); };
 addEventListener('pointerdown', firstTouch); addEventListener('keydown', firstTouch);
@@ -223,15 +229,23 @@ const TOYS = [
 const TOY_IMG = { patinho: 'assets/sprites/toy-duck.png', sanfoninha: 'assets/sprites/toy-sanfona.png', girassol: 'assets/sprites/toy-girassol.png' };
 let found = {};
 try { found = JSON.parse(localStorage.getItem('tintim-toys') || '{}') || {}; } catch (_) {}
+// (27/11) a estante é a pintura da casinha: cada nicho é uma fase, com o presente dela e o brinquedo escondido ao lado.
+// Tocar num nicho mostra embaixo o que tem nele (ou a dica de como conseguir).
+const NICHO_X = [25.6, 37.8, 50, 62.2, 74.4]; // o centro de cada nicho na pintura, em % da largura
+const DICA = '<strong>Toque num nicho</strong> para ver o que tem nele. Cada fase guarda um presente e um brinquedo escondido.';
+function infoNicho(k) { const p = PREMIOS[k], t = TOYS[k], fase = p.nome;
+  if (!p.fase) return `<strong>${fase}</strong>: essa aventura chega em breve.`;
+  const pr = done[p.fase] ? `<strong>${p.name}</strong>: ${p.joke}` : `<strong>Presente:</strong> vença ${fase} para ganhar.`;
+  const toy = found[t.id] ? `<strong>${t.name}</strong>: ${t.joke}` : `<strong>Escondido:</strong> ainda perdido em ${fase}. O faro (${isTouch ? '👃' : '↓'}) mostra o caminho.`;
+  return pr + '<br>' + toy; }
 function drawShelf() {
-  $('premioSlots').innerHTML = PREMIOS.map(t => { const got = t.fase && done[t.fase], soon = !t.fase;
-    const img = t.img ? `<img src="${t.img}" alt="">` : '<b>?</b>';
-    return `<div class="slot${got ? ' got' : ''}${soon ? ' soon' : ''}"><div class="pic">${img}</div><small>${t.nome}</small>` +
-      `<strong>${got ? t.name : soon ? 'Em breve' : 'Vença a fase'}</strong>${got ? `<p>${t.joke}</p>` : ''}</div>`; }).join('');
-  $('shelfSlots').innerHTML = TOYS.map(t => { const got = t.id && found[t.id], soon = !t.id;
-    const img = TOY_IMG[t.id] ? `<img src="${TOY_IMG[t.id]}" alt="">` : '<b>?</b>';
-    return `<div class="slot${got ? ' got' : ''}${soon ? ' soon' : ''}"><div class="pic">${img}</div><small>${t.fase}</small>` +
-      `<strong>${got ? t.name : soon ? 'Em breve' : 'Ainda perdido'}</strong>${got ? `<p>${t.joke}</p>` : t.id ? `<p>Dica: o faro (${isTouch ? '👃' : '↓'}) mostra o caminho.</p>` : ''}</div>`; }).join('');
+  $('nichos').innerHTML = PREMIOS.map((p, k) => { const t = TOYS[k], soon = !p.fase, x = NICHO_X[k];
+    const tem = soon ? 0 : (done[p.fase] ? 1 : 0) + (found[t.id] ? 1 : 0);
+    const dentro = soon ? '<b>?</b>' : `<img class="pr ${done[p.fase] ? 'tem' : 'falta'}" src="${p.img}" alt=""><img class="toy ${found[t.id] ? 'tem' : 'falta'}" src="${TOY_IMG[t.id]}" alt="">`;
+    return `<button class="nicho" data-k="${k}" style="left:${x}%" aria-label="${p.nome}">${dentro}</button>` +
+      `<div class="placa${soon ? ' soon' : ''}" style="left:${x}%"><small>${p.nome}</small><span>${soon ? 'Em breve' : tem + ' de 2'}</span></div>`; }).join('');
+  $('nichos').querySelectorAll('.nicho').forEach(b => b.onclick = () => { TT.sfx('ui'); $('nichos').querySelectorAll('.nicho').forEach(o => o.classList.toggle('sel', o === b)); $('shelfInfo').innerHTML = infoNicho(+b.dataset.k); });
+  $('shelfInfo').innerHTML = DICA;
   $('shelfCount').textContent = `${PREMIOS.filter(t => t.fase && done[t.fase]).length} de ${PREMIOS.filter(t => t.fase).length} presentes · ${TOYS.filter(t => t.id && found[t.id]).length} de ${TOYS.filter(t => t.id).length} escondidos achados`;
 }
 $('btnShelf').onclick = () => { TT.audioInit(); TT.sfx('ui'); drawShelf(); $('shelf').classList.add('on'); };
@@ -242,11 +256,15 @@ const PROGRESSO = ['tintim-fases', 'tintim-toys', 'tintim-best', 'tintim-best-2'
 // o botão fica no mapa (canto de baixo), só quando o mapa está aberto e já existe progresso salvo
 { const b = $('btnReset'); let sureT = 0, temProgresso = false;
   try { temProgresso = PROGRESSO.some(k => localStorage.getItem(k) && localStorage.getItem(k) !== '{}'); } catch (_) {}
-  TT.resetVisivel = () => { b.hidden = !(temProgresso && TT.mapa && TT.mapa.isOpen()); };
+  const v = $('btnMapaVoltar'), letreiro = (el, txt, cor) => { el.innerHTML = `<img src="${TT.mapa.textoPixel(txt, cor)}" alt="">`; };
+  letreiro(v, '◀ VOLTAR'); letreiro(b, 'RECOMEÇAR O JOGO');
+  v.addEventListener('pointerdown', e => e.stopPropagation());
+  v.onclick = () => { TT.sfx('ui'); if (TT.mapa.isOpen()) comIris(() => TT.mapa.close()); };
+  TT.resetVisivel = () => { const aberto = !!(TT.mapa && TT.mapa.isOpen()); b.hidden = !(temProgresso && aberto); v.hidden = !aberto; };
   b.addEventListener('pointerdown', e => e.stopPropagation());
   b.onclick = () => { TT.audioInit(); TT.sfx('ui');
-    if (!b.classList.contains('sure')) { b.classList.add('sure'); b.textContent = 'Apagar todo o progresso? Toque de novo'; clearTimeout(sureT);
-      sureT = setTimeout(() => { b.classList.remove('sure'); b.textContent = 'Recomeçar o jogo'; }, 4000); return; }
+    if (!b.classList.contains('sure')) { b.classList.add('sure'); letreiro(b, 'APAGAR TUDO? TOQUE DE NOVO', '#fff6e0'); clearTimeout(sureT);
+      sureT = setTimeout(() => { b.classList.remove('sure'); letreiro(b, 'RECOMEÇAR O JOGO'); }, 4000); return; }
     try { PROGRESSO.forEach(k => localStorage.removeItem(k)); } catch (_) {}
     location.href = location.pathname + location.search; }; }
 TT.on('toy', e => { found[e.id] = true; try { localStorage.setItem('tintim-toys', JSON.stringify(found)); } catch (_) {} });

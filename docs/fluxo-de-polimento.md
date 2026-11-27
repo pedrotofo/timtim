@@ -141,3 +141,16 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 - Teste novo: `tests/ensaio-quadro.js`. Lição do Flow pelo Chrome: o campo do pedido nem sempre limpa; pedidos seguidos podem se
   juntar num só. Mandar um por vez e conferir o campo vazio (ou recarregar a página) antes do próximo. Sem a janela visível, as fotos
   da aba falham: achar os botões pelo `find` e baixar as imagens pelo endereço delas.
+
+## O que foi feito no mapa e na capa (27/11/2026)
+
+O Pedro aprovou as fases 2 e 3 e pediu o mapa e a tela inicial juntos. Escolheu "todos menos o 10" (manter o mapa em pixel art).
+- **Capa:** Jogar cheio, laranja e maior; Brinquedos discreto ao lado.
+- **Capa ↔ mapa:** a íris fecha e abre (antes era um corte seco).
+- **Mapa:** placa "▶ JOGAR" com o nome da fase em cima do Timtim parado (tocar nela começa); o trecho até a próxima fase aparece
+  tracejado; o Timtim anda ~1,3 s por trecho (antes 4 a 5 s); botão "◀ VOLTAR" e "RECOMEÇAR O JOGO" como plaquinhas de madeira com o
+  letreiro de pixel do mapa (`TT.mapa.textoPixel`); embaixo de cada fase, a caixinha do presente e a estrela do brinquedo escondido.
+- **Brinquedos:** a pintura da casinha (`bg/shelf.jpg`) virou a estante de verdade: cada nicho é uma fase, com o presente e o escondido
+  dentro e uma plaquinha embaixo; tocar num nicho mostra o que tem ou como conseguir.
+- Teste novo `mapa-capa.js`. No teste, passar antes pela tela "aperte para começar": ela fica com o primeiro toque (libera o som).
+

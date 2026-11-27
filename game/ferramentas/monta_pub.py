@@ -24,7 +24,7 @@ g = troca(g, "const FASE = TT.FASE = C.FASE = (() => { const q = new URLSearchPa
           "const FASE = TT.FASE = C.FASE = 3; // versão avulsa: só a fase 3 (O Quadro Encantado)")
 open(gp, 'w', encoding='utf-8', newline='').write(g)
 up = SW + '/pub3/fase3/src/ui.js'; u = open(up, encoding='utf-8', newline='').read()
-u = troca(u, "  abrirMapa({ at: ultima(), onPlay: f => { if (f === FASE) { historia(); setTimeout(() => fecharMapaSuave(900), 250); } else goFase(f, true); } }); };", "  historia(); }; // versão avulsa da fase 3: sem mapa, a capa leva direto ao card")
+u = troca(u, "  comIris(() => abrirMapa({ at: ultima(), onPlay: f => { if (f === FASE) { historia(); setTimeout(() => fecharMapaSuave(900), 250); } else goFase(f, true); } })); };", "  historia(); }; // versão avulsa da fase 3: sem mapa, a capa leva direto ao card")
 u = troca(u, "  $('btnNext').classList.add('on'); if (FASE >= FASES.length) $('btnNext').textContent = 'Ver o mapa';", "  $('btnNext').classList.toggle('on', FASE < FASES.length); // versão avulsa: sem o botão do mapa\n ")
 open(up, 'w', encoding='utf-8', newline='').write(u)
 print('ok')

@@ -117,6 +117,12 @@
   .btn:active { transform: scale(.97); }
   .btn.ghost { background: transparent; border-color: var(--line); box-shadow: none; color: var(--dim); font-size: 1.8cqw; padding: .7cqw 2.8cqw; text-shadow: none; }
   .btn.ghost:hover { color: #fff; border-color: var(--glow); }
+  /* (27/11) na capa, Jogar é a ação principal: cheio e quente; Brinquedos fica discreto ao lado */
+  #title #btnStart { background: linear-gradient(180deg, #ffc46e, #f07a32 62%, #d2551e); color: #3a1406; text-shadow: 0 .1cqw 0 rgba(255, 236, 200, .6); border: .18cqw solid #ffe2b0;
+    font-size: 2.6cqw; font-weight: 800; padding: .9cqw 5.6cqw; box-shadow: 0 .45cqw 0 #8e3412, 0 0 3cqw rgba(255, 170, 80, .55); }
+  #title #btnStart:hover { transform: translateY(-.25cqw); box-shadow: 0 .7cqw 0 #8e3412, 0 0 4.4cqw rgba(255, 190, 100, .75); }
+  #title #btnStart:active { transform: translateY(.3cqw); box-shadow: 0 .15cqw 0 #8e3412, 0 0 2cqw rgba(255, 170, 80, .5); }
+  #title #btnShelf { background: rgba(20, 10, 30, .45); color: #f3e2cf; border-color: rgba(255, 220, 190, .35); font-size: 1.7cqw; }
   .row { display: flex; gap: 1.6cqw; align-items: center; justify-content: center; flex-wrap: wrap; }
   #pause .card { padding: 3.2cqw 6cqw 3cqw; }
   #pause .card p { margin-bottom: 2.6cqw; }
@@ -147,11 +153,17 @@
   #title.story #introC { opacity: 1; }
   /* recomeçar o jogo: link pequeno e apagado no canto da capa, só quando já existe progresso; o segundo toque confirma */
   /* recomeçar o jogo: botão no canto de baixo do mapa, no clima de placa do mapa; o segundo toque confirma */
-  #btnReset { position: absolute; left: 1.8cqw; bottom: 1.8cqw; z-index: 7; font: 800 1.3cqw var(--font); letter-spacing: .08cqw; color: #fff3d6; background: rgba(28, 18, 44, .88);
-    border: .22cqw solid #e9c27a; border-radius: .5cqw; padding: .6cqw 1.5cqw; box-shadow: 0 .3cqw 0 #5a3a14, 0 0 1.2cqw rgba(0, 0, 0, .45); }
-  #btnReset:hover, #btnReset:focus-visible { background: rgba(60, 38, 80, .95); }
-  #btnReset:active { transform: translateY(.2cqw); box-shadow: 0 .1cqw 0 #5a3a14; }
-  #btnReset.sure { background: #8c2a1c; border-color: #ffc2a8; }
+  /* (27/11) botões do mapa como as placas de madeira do próprio mapa, com o letreiro de pixel dele (ver TT.mapa.textoPixel):
+     voltar à capa no canto de baixo à esquerda; recomeçar o jogo pequeno no canto da direita, com confirmação */
+  .btnMapa { position: absolute; bottom: 1.6cqw; z-index: 7; padding: .65cqw .9cqw .75cqw; background: #9a5c2e; border: .44cqw solid #2a1e2c; border-radius: 0;
+    box-shadow: inset 0 .44cqw 0 #c07a40, inset 0 -.44cqw 0 #6e3e1e, 0 .3cqw 0 rgba(20, 10, 20, .45); cursor: pointer; line-height: 0; transition: transform .12s, filter .12s; }
+  .btnMapa img { height: 1.75cqw; image-rendering: pixelated; image-rendering: crisp-edges; display: block; }
+  .btnMapa:hover, .btnMapa:focus-visible { filter: brightness(1.12); transform: translateY(-.2cqw); outline: none; }
+  .btnMapa:active { transform: translateY(.2cqw); }
+  #btnMapaVoltar { left: 1.6cqw; }
+  #btnReset { right: 1.6cqw; transform-origin: right bottom; }
+  #btnReset img { height: 1.31cqw; }
+  #btnReset.sure { background: #a8212c; box-shadow: inset 0 .44cqw 0 #ff6a6e, inset 0 -.44cqw 0 #6e1a20, 0 .3cqw 0 rgba(20, 10, 20, .45); }
   #skip { position: absolute; right: 2.4cqw; top: 2.4cqw; font-size: 1.3cqw; letter-spacing: .2cqw; color: rgba(255, 244, 228, .92); padding: .4cqw 1.2cqw; border-radius: 99cqw; background: rgba(40, 18, 8, .55); opacity: 0; transition: opacity .6s .8s; animation: nudge 2.4s ease-in-out infinite; }
   @keyframes nudge { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(.4cqw); } }
   #title.story #skip { opacity: 1; }
@@ -207,25 +219,29 @@
   .tbtn.down { background: rgba(255, 214, 160, .28); border-color: var(--glow); box-shadow: 0 0 3cqw rgba(255, 214, 160, .6); transform: scale(.94); }
   #tL { left: 3%; } #tR { left: 14.5%; } #tJ { right: 3%; width: 12cqw; height: 12cqw; } #tS { right: 18%; width: 8cqw; height: 8cqw; font-size: 2.8cqw; }
   /* ---------- estante de brinquedos perdidos ---------- */
-  #shelf { z-index: 5; background: linear-gradient(rgba(18, 7, 18, .38), rgba(18, 7, 18, .62)), url(assets/bg/shelf.jpg) center / cover; } /* casinha de madeira à noite */
-  #shelf .card { min-width: 0; width: 78cqw; padding: 2.4cqw 3cqw 2.6cqw; }
-  #shelfSlots, #premioSlots { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1.2cqw; margin: .8cqw 0 1.2cqw; text-align: center; }
-  .shelfH { margin: 1cqw 0 0; font-family: var(--display); font-weight: 400; font-size: 1.7cqw; letter-spacing: .25cqw; color: var(--gold); text-align: left; }
-  .shelfH small { font-family: var(--font); font-size: 1.1cqw; letter-spacing: 0; color: var(--dim); }
-  #shelfSlots .slot { padding: .6cqw .6cqw .8cqw; } #shelfSlots .slot .pic { width: 5.4cqw; height: 5.4cqw; } #shelfSlots .slot .pic img { height: 4.4cqw; } #shelfSlots .slot p { display: none; }
-  #shelfSlots .slot .pic b { font-size: 2.6cqw; }
-  .slot { background: rgba(255, 220, 190, .06); border: .1cqw solid rgba(255, 220, 190, .14); border-radius: 1.4cqw; padding: 1cqw .8cqw 1.2cqw; display: flex; flex-direction: column; align-items: center; gap: .3cqw; }
-  .slot .pic { height: 8cqw; width: 8cqw; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle, rgba(255, 214, 160, .12), transparent 70%); }
-  .slot .pic img { height: 6.4cqw; filter: brightness(0) opacity(.45); }
-  .slot .pic b { font-family: var(--display); font-size: 4cqw; font-weight: 400; color: rgba(255, 246, 234, .25); }
-  .slot small { font-size: 1.1cqw; font-weight: 700; letter-spacing: .12cqw; color: var(--dim); text-transform: uppercase; }
-  .slot strong { font-size: 1.45cqw; color: var(--text); }
-  .slot p { margin: .3cqw 0 0; font-size: 1.1cqw; line-height: 1.35; color: var(--dim); }
-  .slot.got { border-color: rgba(125, 255, 208, .5); box-shadow: 0 0 2cqw rgba(125, 255, 208, .15); }
-  .slot.got .pic img { filter: drop-shadow(0 0 1cqw rgba(255, 220, 120, .8)); animation: float 2.2s ease-in-out infinite; }
-  .slot.got strong { color: var(--mint); }
-  .slot.soon { opacity: .55; }
-  #shelfCount { margin: .4cqw 0 0; color: var(--gold); font-weight: 700; font-size: 1.6cqw; }
+  /* (27/11) a estante é a própria pintura: cada um dos 5 nichos é uma fase, com o presente e o brinquedo escondido dela dentro */
+  #shelf { z-index: 5; background: radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(18, 7, 18, .55)), url(assets/bg/shelf.jpg) center / cover; place-items: start; }
+  #shelf .shelfTop { position: absolute; left: 3cqw; top: 2.4cqw; text-align: left; }
+  #shelf h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 4cqw; color: #fff3dc; text-shadow: 0 .2cqw 0 #5a2c10, 0 0 2cqw rgba(255, 190, 110, .6); }
+  #shelfCount { margin: .2cqw 0 0; color: #ffe0a0; font-weight: 700; font-size: 1.4cqw; text-shadow: 0 .1cqw .4cqw rgba(40, 14, 4, .9); }
+  .nicho { position: absolute; top: 41.6%; height: 18%; width: 11.2%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; gap: .3cqw;
+    padding: 0 0 .7cqw; background: none; border: 0; border-radius: .6cqw; cursor: pointer; transition: background .2s; }
+  .nicho:hover, .nicho:focus-visible, .nicho.sel { background: rgba(255, 210, 140, .12); outline: none; }
+  .nicho img { display: block; transition: transform .25s var(--out), filter .25s; }
+  .nicho .pr { height: 8.4cqw; max-width: 7.6cqw; object-fit: contain; } .nicho .toy { height: 4.4cqw; max-width: 4cqw; object-fit: contain; }
+  .nicho .falta { filter: brightness(0) opacity(.5); }
+  .nicho .tem { filter: drop-shadow(0 0 .9cqw rgba(255, 220, 120, .75)); }
+  .nicho:hover .tem, .nicho.sel .tem { transform: translateY(-.35cqw) rotate(-3deg); }
+  .nicho b { font-family: var(--display); font-size: 5cqw; font-weight: 400; color: rgba(255, 236, 210, .35); align-self: center; }
+  .placa { position: absolute; top: 60.6%; width: 11cqw; transform: translateX(-50%); padding: .35cqw .5cqw .45cqw; text-align: center; pointer-events: none;
+    background: linear-gradient(#a66a38, #7c4a24); border: .14cqw solid #3a2010; border-radius: .4cqw; box-shadow: 0 .25cqw .5cqw rgba(30, 10, 0, .5); }
+  .placa small { display: block; font-size: 1.1cqw; font-weight: 800; letter-spacing: .08cqw; color: #ffe9c6; text-transform: uppercase; line-height: 1.15; }
+  .placa span { display: block; font-size: 1.1cqw; font-weight: 700; color: #ffd27a; }
+  .placa.soon { opacity: .6; }
+  #shelfInfo { position: absolute; left: 50%; bottom: 4.2cqw; width: 52cqw; transform: translateX(-50%); margin: 0; padding: 1cqw 1.6cqw; text-align: center; font-size: 1.45cqw; line-height: 1.4;
+    color: #fff3dc; background: rgba(40, 18, 8, .78); border: .14cqw solid rgba(255, 200, 140, .45); border-radius: 1cqw; }
+  #shelfInfo strong { color: #ffd27a; }
+  #shelf #btnShelfBack { position: absolute; right: 3cqw; bottom: 3.4cqw; }
   #btnShelf { margin: 0; color: #fff; background: rgba(20, 10, 30, .55); border-color: rgba(255, 220, 190, .55); } /* na capa, o vidro escuro faz o botão ler sobre a arte */
   #fases { display: none; gap: 1cqw; margin-top: 1.2cqw; } #fases.on { display: flex; }
   .chip { font-size: 1.4cqw; padding: .5cqw 1.8cqw; } .chip.cur { color: #fff; border-color: var(--glow); box-shadow: 0 0 1.6cqw rgba(255, 214, 160, .35); } .chip:disabled { opacity: .35; cursor: default; }
@@ -272,7 +288,7 @@
   </div>
   <div class="bar" id="barT"></div><div class="bar" id="barB"></div>
   <div id="bossCard"><small>CHEFÃO</small><h2>O FURTÃO</h2><p>o valentão que roubou o Macaco Fedido</p></div>
-  <div id="mapa" hidden></div><button id="btnReset" hidden>Recomeçar o jogo</button>
+  <div id="mapa" hidden></div><button id="btnMapaVoltar" class="btnMapa" hidden aria-label="Voltar"></button><button id="btnReset" class="btnMapa" hidden aria-label="Recomeçar o jogo"></button>
   <div id="iris" class="layer"></div>
 
   <section id="title" class="screen on">
@@ -320,12 +336,12 @@
     <div class="row"><button class="btn" id="btnNext">Próxima fase: O Arraial</button><button class="btn ghost" id="btnAgain">Jogar de novo</button></div>
   </div></section>
 
-  <section id="shelf" class="screen scrim"><div class="card">
-    <h2>Brinquedos</h2>
-    <h3 class="shelfH">Presentes das aventuras</h3><div id="premioSlots"></div>
-    <h3 class="shelfH">Escondidos pelo Furtão <small>(ache com o faro)</small></h3><div id="shelfSlots"></div><p id="shelfCount"></p>
-    <div class="row"><button class="btn" id="btnShelfBack">Voltar</button></div>
-  </div></section>
+  <section id="shelf" class="screen">
+    <div class="shelfTop"><h2>Brinquedos</h2><p id="shelfCount"></p></div>
+    <div id="nichos"></div>
+    <p id="shelfInfo"></p>
+    <button class="btn" id="btnShelfBack">Voltar</button>
+  </section>
   <div id="msg"><span id="msgTxt">Carregando…</span><img class="loadLogo" src="assets/logo.webp" alt=""></div>
 </div></div>
 
