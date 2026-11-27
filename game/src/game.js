@@ -193,7 +193,7 @@ function quadroItems() {
   [[1060, 60], [3300, 170], [5520, 60]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false })); // os três tubos de tinta dourados
   it.push({ type: 'gold', x: 4150, y: 60, got: false, trail: 'argola' }); // a moldura dourada revela mais um
   C.NOTES.forEach((n, i) => it.push({ type: 'bilhete', x: n.x, y: n.y, got: false, idx: i })); // cartas ao Theo
-  [3900, 5150, 5650].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false })); // manchas de tinta preta: deixam o Timtim lento
+  // (27/11) as manchas de tinta preta (o chocolate desta fase) saíram a pedido do Pedro: liam como sujeira no quadro
   it.push({ type: 'toy', id: C.TOY.id, x: C.TOY.x, y: C.TOY.y, got: false, trail: 'girassol' });
   for (const o of it) for (const [px, py, pw] of C.plats.concat(...C.trails.map(t => t.plats))) if (o.x > px - 20 && o.x < px + pw + 20 && o.y < py && o.y > py - 50) o.y = py - 50;
   return it;
@@ -207,7 +207,7 @@ function arraialItems() {
   [3120, 3180, 3240].forEach(x => cookie(x, G)); [330, 250, 170, 90].forEach(y => cookie(3410, y)); [3560, 3620].forEach(x => cookie(x, 40));
   [4170, 4230].forEach(x => cookie(x, 90)); [4290, 4340].forEach(x => cookie(x, G));
   [[4655, 250], [5020, 200], [5355, 250], [5670, 180]].forEach(([x, y]) => cookie(x, y));
-  [5950, 6020, 6090].forEach(x => cookie(x, G)); [6400, 6460, 6860, 6910].forEach(x => cookie(x, G));
+  [5950, 6020, 6090].forEach(x => cookie(x, G)); [6400, 6460].forEach(x => cookie(x, G)); [[6840, G - 60], [6900, G - 110], [6960, G - 60]].forEach(([x, y]) => cookie(x, y)); // (27/11) arco por cima do chocolate (antes dois biscoitos no chão embaixo dele: não dava para pegar um sem o outro)
   cookie(6750, 70, 'sanfona');
   [[900, 110], [3410, -10]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false }));
   it.push({ type: 'gold', x: 5505, y: 140, got: false, trail: 'argola' }); // só aparece depois de atravessar a argola
@@ -295,19 +295,25 @@ function updateCrow(dt, prevBottom, playing) {
   if (cine) { f.vx = 0; if (f.state === 'perch' && f.t > 1.4) { go('caw'); emit('crowCaw', { x: fx, y: f.y }); } }
   else if (playing) switch (f.state) {
     case 'perch': case 'caw': go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); break;
-    case 'rise': { f.vy += (-460 - f.vy) * Math.min(1, dt * 4); f.vx += ((ARENA_X + W / 2 - f.w / 2 - f.x) * 1.3 - f.vx) * Math.min(1, dt * 2);
-      if (f.y <= CROW.flyY) { f.y = CROW.flyY; f.vy = 0; go('fly'); f.drops = CROW.drops[ph]; f.cd = 0.6; f.dir = pcx < fx ? -1 : 1; } break; }
-    case 'fly': { f.vx += (f.dir * CROW.fly[ph] - f.vx) * Math.min(1, dt * 3); if (f.x < ARENA_X + 60) f.dir = 1; if (f.x + f.w > ARENA_X + W - 60) f.dir = -1;
-      f.vy = 0; f.y = CROW.flyY + Math.sin(f.t * 2.6) * 14; f.cd -= dt;
+    // (27/11) voo mais natural: sobe forte no começo e vai freando até a altura de cruzeiro (antes chegava a 460 e parava seco lá em cima)
+    case 'rise': { const falta = f.y - CROW.flyY, alvo = -Math.max(70, Math.min(460, falta * 3.2)); f.vy += (alvo - f.vy) * Math.min(1, dt * 5);
+      f.vx += ((ARENA_X + W / 2 - f.w / 2 - f.x) * 1.1 - f.vx) * Math.min(1, dt * 1.6);
+      if (falta <= 6) { f.y = CROW.flyY; f.vy = 0; go('fly'); f.drops = CROW.drops[ph]; f.cd = 0.6; f.dir = pcx < fx ? -1 : 1; } break; }
+    // (27/11) ronda com inércia: perto da cerca ele freia e faz a curva (antes batia na parede e virava de uma vez), e a altura
+    // ondula devagar, como um pássaro que plana entre as batidas de asa
+    case 'fly': { const dw = f.dir > 0 ? ARENA_X + W - 60 - (f.x + f.w) : f.x - (ARENA_X + 60), freia = Math.max(0.15, Math.min(1, dw / 170));
+      f.vx += (f.dir * CROW.fly[ph] * freia - f.vx) * Math.min(1, dt * 2.2); if (dw < 8) f.dir = -f.dir;
+      const y1 = CROW.flyY + Math.sin(f.t * 2.1) * 12 + Math.sin(f.t * 0.9) * 10, y0 = f.y; f.y += (y1 - f.y) * Math.min(1, dt * 4); f.vy = (f.y - y0) / Math.max(dt, 1e-3); f.cd -= dt; // (vai até a altura da onda aos poucos: voltando da mira não dá tranco)
       if (f.cd <= 0) { if (f.drops > 0) { go('aim'); f.tx = clampX(pcx + p.vx * 0.35); emit('crowAim', { x: f.tx, y: GROUND }); }
         else if (!S.tubes.length) { go('diveWind'); f.tx = clampX(pcx); emit('crowDiveWarn', { x: f.tx, y: GROUND }); } }
       break; }
-    case 'aim': f.vx = Math.max(-520, Math.min(520, (f.tx - f.w / 2 - f.x) * 5)); if (f.t >= CROW.warn[ph]) { // vai para cima da marca e solta o tubo quase reto
+    case 'aim': f.vx += (Math.max(-520, Math.min(520, (f.tx - f.w / 2 - f.x) * 4.5)) - f.vx) * Math.min(1, dt * 7); if (f.t >= CROW.warn[ph]) { // (27/11) acelera até a marca em vez de pular para a velocidade // vai para cima da marca e solta o tubo quase reto
       const y0 = f.y + f.h * 0.7, T = Math.sqrt(2 * (GROUND - 14 - y0) / CROW.tubeG);
       S.tubes.push({ x: fx, y: y0, vx: (f.tx - fx) / T, vy: 0, rot: 0, spin: (Math.random() < 0.5 ? -1 : 1) * (5 + Math.random() * 4), c: (f.drops + ph) % 3, tx: f.tx });
       f.drops--; f.cd = CROW.gap[ph]; go('fly'); emit('crowDrop', { x: fx, y: y0 }); } break;
-    case 'diveWind': f.vx *= Math.pow(0.02, dt); if (f.t >= CROW.dive[ph]) { go('dive'); f.sx = f.x; f.sy = f.y; } break;
-    case 'dive': { const k = Math.min(1, f.t / 0.5); f.x = f.sx + (f.tx - f.w / 2 - f.sx) * k; f.y = f.sy + (GROUND - f.h - f.sy) * k * k; f.vx = 0; f.vy = 700;
+    // (27/11) antes do mergulho ele toma impulso: sobe um pouco e recolhe; o mergulho é uma curva (desce acelerando e o x chega suave)
+    case 'diveWind': f.vx *= Math.pow(0.02, dt); f.y = Math.max(CROW.flyY - 40, f.y - 55 * dt); if (f.t >= CROW.dive[ph]) { go('dive'); f.sx = f.x; f.sy = f.y; } break;
+    case 'dive': { const k = Math.min(1, f.t / 0.5), kx = k * k * (3 - 2 * k); f.x = f.sx + (f.tx - f.w / 2 - f.sx) * kx; f.y = f.sy + (GROUND - f.h - f.sy) * k * k; f.vx = 0; f.vy = 700;
       if (k >= 1) { f.y = GROUND - f.h; f.vy = 0; go('peck'); S.trauma = Math.min(1, S.trauma + 0.3); emit('land', { x: fx, y: GROUND }); emit('crowPeck', { x: fx, y: GROUND, first: !S.peckSeen }); S.peckSeen = true; } break; }
     case 'peck': f.vx = 0; if (f.t >= CROW.peck[ph]) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); } break; // bicando o chão, distraído
     case 'hurt': f.vx = 0; if (f.t > 1.0) { go('rise'); f.vy = -150; emit('crowFly', { x: fx, y: f.y }); } break;

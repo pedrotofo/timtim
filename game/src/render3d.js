@@ -214,7 +214,7 @@ const BARRANCOS = (VG ? [{ n: 'barranco-3a', u: 0.88, v: 0.145 }, { n: 'barranco
 // bandeirinhas, barracas de milho e de quentão, palco da quadrilha, balão do checkpoint, espantalho e a coluna de ar quente.
 // Antes tábuas, peneiras, argola, tanque e bandeirinhas eram desenhados por código e pareciam mesas, discos e baldes.
 const A2 = ARR && !VG ? { deques: [{ n: 'deque-2b', w: 1024, h: 588, v: 0.0347, uL: 0.0063, uR: 0.9906 }, { n: 'deque-2a', w: 1024, h: 398, v: 0.0168, uL: 0.0965, uR: 0.9043 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
-  terra: load('tex/terra-batida.jpg'), frente: { tex: load('tex/frente-chao-2.png'), ar: 2.301, h: 260, y: 5, tom: 0xe8d8c8 }, peneira: prop('peneira'), argola: prop('argola'), tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
+  terra: load('tex/terra-batida.jpg'), frente: { tex: load('tex/frente-chao-2.png'), ar: 2.301, h: 260, y: 5, tom: 0xe8d8c8 }, peneira: prop('peneira'), argola: prop('argola-2'), /* (27/11) as fitas com ponta de verdade (antes cortadas retas na borda da arte) */ tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
   milho: prop('barraca-milho'), quentao: prop('barraca-quentao'), palco: prop('palco-quadrilha'), balao: prop('balao-checkpoint'), espantalho: prop('espantalho'), ar: load('props/ar-quente.jpg') } : null;
 if (A2) A2.frente.tex.wrapS = THREE.MirroredRepeatWrapping;
 if (A2) { A2.terra.wrapS = A2.terra.wrapT = THREE.MirroredRepeatWrapping; A2.terra.anisotropy = 16; } // (nitidez máxima no ângulo raso: sem isso o fundo do chão virava riscos)
@@ -564,7 +564,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     if (top > 220) for (const lx of [x + w * 0.2, x + w * 0.8]) { const H2 = top - 120; const pole = new THREE.Mesh(new THREE.CylinderGeometry(7, 8.5, H2, 10), new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0x6a4a3a }));
       pole.position.set(lx, H2 / 2, -10); add(pole); } });
   if (A3) C.plats.forEach(([x, y, w], k) => { if (VG_PLAT[x]) return; const top = GROUND - y; platArt(x, top, w, k, 0xffffff, A3.tabuas); litEdge(x, x + w, top, 33);
-    if (top > 170) for (const lx of [x + w * 0.15, x + w * 0.85]) { const H2 = top - 90; const pole = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, H2, 10), new THREE.MeshLambertMaterial({ map: texWood, color: 0xb08a50 }));
+    if (top > 170) for (const lx of [x + w * 0.15, x + w * 0.85]) { const H2 = top - 30; /* (27/11) os pés sobem até dentro da tábua: com top - 90 paravam antes dela e a mesa parecia voar */ const pole = new THREE.Mesh(new THREE.CylinderGeometry(6, 7.5, H2, 10), new THREE.MeshLambertMaterial({ map: texWood, color: 0xb08a50 }));
       pole.position.set(lx, H2 / 2, -10); add(pole); } });
   if (ARR && !A2 && !A3) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
     const top = GROUND - y;
@@ -880,9 +880,11 @@ if (VG) {
   // e ele pisava na ponta das pétalas, parecendo estar dentro da flor). O caule continua em pé, da cabeça até o chão.
   { const base = mat('vg-girassol'), part = (oy, ry) => { const m2 = base.clone(); m2.map = base.map.clone(); m2.map.repeat.set(1, ry); m2.map.offset.set(0, oy); return m2; };
     // (27/11) a cabeça vem de um recorte com a borda de baixo esfumada: antes o corte reto no meio das pétalas e folhas aparecia
-    const headM = base.clone(); headM.map = prop('vg-girassol-cabeca'); headM.alphaTest = 0.02; headM.transparent = true; headM.depthWrite = false; const stemM = part(0, 0.53);
+    // (27/11) refeita: a flor inteira e nítida (a parte de baixo das pétalas vem do espelho da de cima só onde o caule e a folha
+    // cobriam), no lugar do recorte esfumado que parecia desfocado
+    const headM = base.clone(); headM.map = prop('vg-girassol-cabeca-2'); headM.alphaTest = 0.3; headM.transparent = true; headM.depthWrite = false; const stemM = part(0, 0.53);
     for (const s of TT.MOVERS) { const h = 300, w = h * VG_AR['vg-girassol'];
-      const head = add(new THREE.Mesh(planeGeoC, headM)); head.scale.set(w * 1.05, h * 0.48 * 1.05, 1); head.rotation.x = -1.05; landmarks.push(head);
+      const head = add(new THREE.Mesh(planeGeoC, headM)); head.scale.set(w * 1.05, w * 1.05 * 273 / 249, 1); head.rotation.x = -1.05; landmarks.push(head);
       const stem = add(new THREE.Mesh(planeGeoTop, stemM)); stem.scale.set(w, h * 0.53, 1); landmarks.push(stem);
       VGR.movers.push({ s, head, stem, h }); } }
   // a moldura dourada no lugar da argola: atravessar revela um tubo de tinta dourado
@@ -1466,7 +1468,9 @@ R.frame = (rdt) => {
     // Corvo-Borrão, como os outros chefões: cada movimento é um vídeo curto (Veo 3.1 Lite, Google Flow) cortado em quadros:
     // voando (bate as asas no lugar), bicando, tonto e grasnando. Só o mergulho e o pouso parado usam a arte parada.
     // (antes eram só poses paradas trocadas umas pelas outras, com o corpo balançando por código: ficava duro)
-    const cs = m.userData.cs || (m.userData.cs = { rot: 0, fl: 0, st: '', land: 0 });
+    const cs = m.userData.cs || (m.userData.cs = { rot: 0, fl: 0, st: '', land: 0, face: g.dir || 1, py: g.y, vy: 0 });
+    // (27/11) a velocidade vertical de verdade (subindo, ondulando, mergulhando), para inclinar o bico
+    cs.vy += ((live > 0 ? (g.y - cs.py) / live : 0) - cs.vy) * Math.min(1, live * 8); cs.py = g.y;
     if (cs.st !== st) { if (st === 'peck' || (st === 'perch' && cs.st)) cs.land = 0.24; cs.st = st; }
     cs.land = Math.max(0, cs.land - live);
     const airborne = st === 'rise' || st === 'fly' || st === 'flee' || st === 'aim';
@@ -1478,14 +1482,20 @@ R.frame = (rdt) => {
     else if (st === 'peck') { A = 'corvo-bica'; h = 124;
       const k = (time * 24 / ANIM['corvo-bica'].n) % 1; if (k < 0.06 && Math.random() < 0.35) spawn({ x: x - lf * 92, y: GROUND - 6, vx: (Math.random() - 0.5) * 140, vy: -90 - Math.random() * 90, g: 600, life: 0.5, r: 3, color: Math.random() < 0.5 ? 0xffd23f : 0x5a7cff, hard: true }); }
     else if (st === 'dive') { n = 'guara-corre'; h = 135; rot = lf * 0.45; sy = 1.06; }
-    else if (airborne) { A = 'corvo-voa'; h = 178; at = cs.fl; rot = lf * Math.min(1, Math.abs(g.vx || 0) / 520) * 0.1; }
+    else if (airborne) { A = 'corvo-voa'; h = 178; at = cs.fl;
+      // (27/11) o bico acompanha o voo: sobe subindo, desce descendo; e o corpo inclina para a frente quando acelera
+      rot = lf * (Math.min(1, Math.abs(g.vx || 0) / 520) * 0.1 + Math.max(-0.22, Math.min(0.22, cs.vy / 1400))); }
     else sy = 1 + Math.sin(clock * 3) * 0.015;
     const anim = !!A && playAnim(m, A, h, dir > 0, at);
-    if (anim) y = Y(g.y + g.h) - 4 - m.userData.foot * (airborne ? 0.3 : 1); else setAnim(m, n, h, dir > 0); // no voo as asas caídas ficam abaixo do corpo: não puxam o corvo para baixo
+    if (anim) y = Y(g.y + g.h) - 4 - m.userData.foot * (airborne ? 0.3 : 1); else setAnim(m, n, h, dir > 0);
+    // (27/11) o corpo sobe a cada batida de asa: no vídeo as asas descem do quadro 0 ao 10 (é o empurrão) e sobem até o 27
+    if (anim && A === 'corvo-voa') { const fq = (at * 24) % ANIM['corvo-voa'].n; y += 8 * Math.cos(2 * Math.PI * (fq - 10) / ANIM['corvo-voa'].n); } // no voo as asas caídas ficam abaixo do corpo: não puxam o corvo para baixo
     if (cs.land > 0) sy *= 1 - 0.16 * (cs.land / 0.24); // amassadinho ao pousar
     // a inclinação segue o alvo devagar
     cs.rot += (rot - cs.rot) * Math.min(1, live * 9);
     m.scale.x *= 2 - sy; m.scale.y *= sy; legs(m, 0, 0);
+    // (27/11) a virada: o corpo estreita e abre de novo do outro lado (antes espelhava de uma vez, no meio do voo)
+    cs.face += ((dir || 1) - cs.face) * Math.min(1, live * 9); m.scale.x *= Math.max(0.12, Math.abs(cs.face));
     m.position.set(x, y, 1); m.rotation.z = cs.rot; rot = cs.rot;
     m.visible = C.FOX && !(g.hurt > 0 && Math.floor(time * 30) % 2) && (S.arena || S.cam.x > ARENA_X - W - 200) && g.x < C.LEVEL_END + 400 && g.y > -700;
     if (g.red) m.material.color.setRGB(1.6, 0.8, 0.74); else m.material.color.setRGB(1.32, 1.2, 1.1);
