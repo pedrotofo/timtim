@@ -87,9 +87,9 @@ const { chromium } = require('playwright');
   check(await until(() => __tintim.S.toy, 3000), 'pega a sanfoninha');
   check(await ev(() => JSON.parse(localStorage.getItem('tintim-toys') || '{}').sanfoninha === true), 'a sanfoninha fica salva na estante');
 
-  // a Zara e o Elvis jogam ovo cozido: o primeiro dá o planar turbinado (queda bem mais lenta)
-  check(await ev(() => TT.C.GIFT_ITEM === 'ovo' && TT.C.friends[0].power === 'egg'), 'no Arraial os amigos jogam ovo cozido');
-  const fr = await ev(() => TT.C.friends[0].x);
+  // a Zara e o Elvis jogam ovo cozido: o da Zara (depois da quadrilha, desde a 2.1) dá o planar turbinado (queda bem mais lenta)
+  check(await ev(() => TT.C.GIFT_ITEM === 'ovo' && TT.C.friends.some(f => f.power === 'egg')), 'no Arraial os amigos jogam ovo cozido');
+  const fr = await ev(() => TT.C.friends.find(f => f.power === 'egg').x);
   await put(fr - 260, 452 - 50, { onGround: true, inv: 9 }); await pg.keyboard.down('ArrowRight');
   check(await until(() => __tintim.player.egg > 0, 6000), 'pegar o ovo cozido dá o planar turbinado'); await pg.keyboard.up('ArrowRight');
   await put(fr, 60, { inv: 9 }); await pg.keyboard.down('Space'); await pg.waitForTimeout(700);

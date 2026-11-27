@@ -136,7 +136,7 @@ TT.on('start', () => setTimeout(() => { titleEl.classList.remove('story', 'leavi
 // dicas do Arraial, na hora em que cada coisa aparece
 const HOLD = isTouch ? 'segure ▲' : 'segure Espaço';
 const TUT = { glide: isTouch ? 'Segure ▲ no ar para planar' : 'Segure Espaço no ar para planar', glideEdge: `Pule e ${HOLD} para planar!`,
-  glideHold: HOLD[0].toUpperCase() + HOLD.slice(1) + '!', glideRetry: `Quase! Pule e ${HOLD} para planar`, glideOk: 'Isso! O Timtim sabe planar', swirl: isTouch ? '▲ solta do redemoinho' : 'Espaço solta do redemoinho', fire: 'Plane sobre o ar quente' };
+  glideHold: HOLD[0].toUpperCase() + HOLD.slice(1) + '!', glideRetry: `Quase! Pule e ${HOLD} para planar`, glideOk: 'Isso! O Timtim sabe planar', swirl: isTouch ? '▲ solta do redemoinho' : 'Espaço solta do redemoinho', fire: 'Plane sobre o ar quente', dance: 'Quadrilha! As peneiras dançam: pule de uma para outra' };
 TT.on('tutorial', e => { if (TUT[e.kind]) TT.emit('banner', { text: TUT[e.kind], important: true, now: e.kind.startsWith('glide') }); }); // a aula de planar troca a dica no meio do pulo: substitui na hora
 // a primeira debandada é anunciada: sem isso, as galinhas atropelavam o jogador sem aviso nenhum
 TT.on('stampedeWarn', e => { TT.sfx('henPanic'); if (e.first) TT.emit('banner', { text: 'Galinhas em disparada!', important: true }); });
@@ -164,7 +164,14 @@ TT.on('foxRoar', e => { if (e.first) TT.emit('banner', { text: FASE === 3 ? 'O g
 TT.on('fruitLand', e => { if (e.first) TT.emit('banner', { text: 'Fruta-do-lobo!' }); });
 TT.on('henRevenge', () => setTimeout(() => TT.emit('banner', { text: 'As galinhas expulsaram o lobo-guará!' }), 500));
 let dodgeTip = false; TT.on('foxDodge', () => { if (dodgeTip) return; dodgeTip = true; TT.emit('banner', { text: 'Pulo comum não basta: plane!', important: true }); });
-TT.on('start', e => { if (!e.retry) dodgeTip = false; });
+// (2.1) ensaio do chefão: a choca (o bote em pequeno) e o espantalho (a descida planando na crina)
+TT.on('chocaWarn', e => { if (e.first) TT.emit('banner', { text: 'Galinha choca! Saia da marca', important: true }); });
+TT.on('chocaGiveUp', () => TT.emit('banner', { text: 'Cansada, ela desiste!' }));
+let scareTip = false; TT.on('scareBounce', () => { if (scareTip) return; scareTip = true; TT.emit('banner', { text: 'Suba no ar quente e desça planando nele!', important: true }); });
+TT.on('scareHit', () => TT.emit('banner', { text: 'Isso! É assim que se acerta o lobo-guará', important: true }));
+TT.on('foxTough', () => { if (S.foxToughTip) return; S.foxToughTip = true; TT.emit('banner', { text: 'Agora só caindo planando na crina!', important: true }); });
+TT.on('foxHit', e => { if (TT.FASE !== 2 || e.hp !== 2) return; setTimeout(() => { const f = S.friends[0]; if (f && S.mode === 'play') TT.emit('friend', { x: f.x, y: C.GROUND - 70, kind: f.kind, line: 'Ele ficou esperto! Agora só planando!' }); }, 1300); });
+TT.on('start', e => { if (!e.retry) { dodgeTip = false; scareTip = false; S.foxToughTip = false; } });
 // correio elegante: o bilhete abre na tela com a piada
 let noteT = 0; TT.on('note', e => { const n = $('note'); n.querySelector('small').textContent = `${FASE === 3 ? 'Carta ao Theo' : 'Bilhete da turma'} ${e.n}/${e.total}`; n.querySelector('p').textContent = e.text;
   n.classList.remove('on'); void n.offsetWidth; n.classList.add('on'); clearTimeout(noteT); noteT = setTimeout(() => n.classList.remove('on'), 4800); });
@@ -271,7 +278,7 @@ TT.on('start', () => { bannerQ = null; bannerUntil = 0; });
 TT.on('hurt', () => { const h = hearts[Math.max(0, S.player.hp)]; if (h) { h.classList.remove('hit'); void h.offsetWidth; h.classList.add('hit'); } });
 TT.on('start', () => { show(null); $('hud').classList.add('on'); stage.classList.remove('cine'); $('bossCard').classList.remove('show'); $('cookieT').textContent = '/' + S.totalCookies; irisOpenFromBlack(); });
 // balão dos amigos
-const say = $('say'), LINES = TT.FASE === 3 ? ['Toma tinta amarela, Timtim! Dá força pra planar!', 'Mais um tubo: agora nada te machuca!'] : TT.FASE === 2 ? ['Toma um ovo cozido, Timtim! Dá força pra planar!', 'Mais um ovinho: agora nada te machuca!'] : ['Toma um turbo, Timtim!', 'Fica invencível, Timtim!']; let sayF = null, sayEnd = 0;
+const say = $('say'), LINES = TT.FASE === 3 ? ['Toma tinta amarela, Timtim! Dá força pra planar!', 'Mais um tubo: agora nada te machuca!'] : TT.FASE === 2 ? ['Toma um ovinho, Timtim: agora nada te machuca!', 'Toma um ovo cozido, Timtim! Dá força pra planar!'] : ['Toma um turbo, Timtim!', 'Fica invencível, Timtim!']; let sayF = null, sayEnd = 0;
 TT.on('friend', e => { if (noteOpen() && !S.arena) return; say.style.fontSize = ''; sayF = S.friends.reduce((a, f) => Math.abs(f.x - e.x) < Math.abs(a.x - e.x) ? f : a); say.textContent = e.line || LINES[S.friends.indexOf(sayF) % 2]; sayEnd = performance.now() + 2600; say.classList.remove('long'); say.classList.add('on'); });
 // o Van Gogh fala no mesmo balão, mais alto (ele é bem maior que os cachorros) e com a fala quebrada em linhas
 TT.on('vgSay', e => { if (!S.vg) return; sayF = S.vg; say.textContent = e.line; say.style.fontSize = '2.1cqw'; sayEnd = performance.now() + (e.dur || 3.4) * 1000; say.classList.add('long', 'on'); }); // letra maior: a fala dele é comprida

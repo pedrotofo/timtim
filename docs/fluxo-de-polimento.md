@@ -63,9 +63,10 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 |---|---|
 | `servidor.js` | servidor local na porta 8765 (deixar rodando em segundo plano) |
 | `joga_fase1.js <pasta>` | jogador automático da fase 1, do começo ao chefão; grava `partida.json` e fotos |
+| `joga_fase2.js <pasta> [checkpoint] [x0,x1]` | jogador automático do Arraial: pula beiradas segurando o pulo para planar, faz a pirueta quando não alcança, pula galinhas, debandada, espantalho e chocolate; na arena foge do bote, pula a corrida e ataca planando do ar quente. `LIMITE=60` limita o tempo; o 3º argumento grava o rastro do Timtim entre dois x |
 | `sonda_chefao.js` | começa no último checkpoint com o chefão quase derrotado |
 | `telas.js <pasta>` | foto de cada uma das 10 telas da fase 1 em 1280×720 (demora ~7 min sem placa de vídeo) |
-| `fotos_x.js <pasta> 8650,9950` | fotos com o Timtim em pontos exatos |
+| `fotos_x.js <pasta> 8650,9950` | fotos com o Timtim em pontos exatos (`FASE=2` ou `FASE=3` para as outras fases) |
 | `recorta_obj.py ent sai maxW maxH [luz]` | tira o fundo magenta, corta justo e mede onde fica a lanterna |
 | `recorta_plat.py`, `recorta_barranco.py` | recorte de plataformas (mede a superfície onde se pisa) e barrancos dos buracos |
 | `mede.py`, `zoom.py` | medir luminância e ampliar trechos das fotos |
@@ -101,3 +102,23 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
   pisar num pombo solta 3 biscoitos. Teste `rasante-fase1.js`.
 - **Resultado:** o jogador automático vence a fase na 1ª vida, sem dano no percurso, perdendo 2 corações no chefão
   (antes: 9 a 11 mortes no chefão).
+
+## O que foi feito na fase 2, o Arraial (26 e 27/11/2026)
+
+- **Defeito da queda em cadeia:** caindo num buraco, o Timtim voltava no ar e, segurando o pulo, saía planando para o mesmo
+  buraco (três quedas e a morte). Agora volta de pé no chão, a 100 px da beirada, e só plana depois de pisar.
+- **O vão da tela 3** passou de 630 para 540 px: do chão, pulando e planando, faltavam 50 px.
+- **A dica da quadrilha** existia sem texto; agora aparece.
+- **Presentes trocados:** o Elvis (invencível) vem antes da quadrilha e a Zara (ovo, planar turbinado) depois. Com o ovo antes,
+  dava para atravessar as tábuas sem pisar em nenhuma.
+- **O lobo-guará cobra o planar:** o pulo comum com ele de lombo baixo vale só no 1º coração; depois, só a queda planando
+  (antes o jogador automático vencia sem planar nenhuma vez).
+- **Ensaio do chefão na tela 7:** a galinha choca dá o bote em pequeno (aviso, marca no chão, cansa) e o espantalho só tomba
+  com a descida planando vinda do ar quente.
+- **Arte pintada no Flow** no lugar do desenho de código: deques sobre palafitas, barrancos de terra nos buracos, terra batida
+  no caminho, peneiras da quadrilha, argola, tanque da pescaria (com bandeirinhas, para não confundir com as tinas das barracas),
+  dois varais de bandeirinhas mais espaçados, barracas de milho e de quentão e o palco da quadrilha (três trechos de cenário),
+  o balão junino do checkpoint (antes era a mesma tocha dos enfeites), o espantalho e a fumaça quente bem visível nas fogueiras.
+- **Cores:** o bilhete (prêmio) brilhava no mesmo rosa do chocolate (perigo); agora brilha creme. A madeira escura pintada
+  puxava para o roxo: recebe um toque de luz quente.
+- Teste novo: `tests/ensaio-arraial.js`.

@@ -1,11 +1,11 @@
-// fotografa as 10 telas da fase 1 (o Timtim no começo de cada uma), na qualidade máxima
+// fotografa o Timtim parado em pontos exatos (x separados por vírgula), na qualidade máxima. Fase: FASE=2 node fotos_x.js <pasta> 400,1100
 const { chromium } = require('playwright'); const fs = require('fs');
 (async () => { const out = process.argv[2]; fs.mkdirSync(out, { recursive: true });
 const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
 const pg = await b.newPage({ viewport: { width: 1280, height: 720 } }); const errs = [];
 pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 150)); }); pg.on('response', r => { if (r.status() >= 400) errs.push(r.status() + ' ' + r.url().split('/').pop()); });
 const until = (fn, a, ms = 60000) => pg.waitForFunction(fn, a, { timeout: ms, polling: 120 }).then(() => true, () => false);
-await pg.goto(`http://localhost:8765/?fase=1&q=2&r=t${Date.now()}`); await until(() => window.__tintim && __tintim.R.ready && __tintim.state === 'title', null, 120000);
+await pg.goto(`http://localhost:8765/?fase=${process.env.FASE || 1}&q=2&r=t${Date.now()}`); await until(() => window.__tintim && __tintim.R.ready && __tintim.state === 'title', null, 120000);
 await pg.evaluate(() => TT.start()); await until(() => __tintim.state === 'play' && !__tintim.S.cine, null, 40000);
 const XS = process.argv[3].split(",").map(Number); for (let t = 0; t < XS.length; t++) { const px = XS[t];
   const chao = await pg.evaluate(x => TT.C.grounds.some(([g0, gw]) => x >= g0 && x + 54 <= g0 + gw), px);

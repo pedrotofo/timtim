@@ -45,7 +45,7 @@ const FASE = TT.FASE = C.FASE = (() => { const q = new URLSearchParams(location.
 Object.assign(C, { BOSS: true, FOX: false, GLIDE: false, PREFIGHT: false, SWIRLS: [], blinks: [], fires: [], movers: [], FOXTXT: { egg: 'Ovo cozido! Plana na crina dele!', fruit: 'Ó a fruta-do-lobo, lobão!' }, GOAL_X: C.ARENA_X, MASTRO_X: 0, GIFT_ITEM: 'cookie', NOTES: [], TUB: null, HOOP: null, STAMPEDES: [], GLIDE_TUT: null, EGG: { time: 12, fall: 70, lift: -470 } });
 if (FASE === 2) Object.assign(C, {
   BOSS: false, FOX: true, GLIDE: true, PREFIGHT: true, LEVEL_END: 7900, ARENA_X: 7900 - W0, GOAL_X: 7900 - W0 + 120, MASTRO_X: 7580, START_X: 200, BPM: 97.98,
-  grounds: [[0, 1150], [1670, 700], [3000, 1500], [5880, 280], [6300, 1600]],
+  grounds: [[0, 1150], [1670, 700], [2910, 1590], [5880, 280], [6300, 1600]], // (2.1) o vão da tela 3 tinha 630 px: do chão, planando, o Timtim chegava 50 px antes e escorregava pela parede; agora 540
   plats: [[700, 330, 450], [2150, 322, 200], [3500, 90, 170], [4120, 140, 150]], // (2.0) saiu a tábua alta da primeira tela: o começo é só o palco
   // tábuas da quadrilha: x e y da posição de descanso, ax/ay = quanto vão e voltam, per = período (s: 4 tempos da trilha, a 97,98 BPM), ph = fase do passo
   movers: [{ x: 4580, y: 320, w: 150, ax: 100, ay: 0, per: 240 / 97.98, ph: 0 }, { x: 4950, y: 290, w: 140, ax: 0, ay: 70, per: 240 / 97.98, ph: Math.PI },
@@ -65,7 +65,10 @@ if (FASE === 2) Object.assign(C, {
   checkpoints: [1720, 3060, 5900, 6340],
   // a Zara e o Elvis ajudam jogando ovo cozido, a comida preferida do Timtim: o primeiro, antes da quadrilha, dá o planar
   // turbinado (cai bem devagar e o ar quente sobe mais); o segundo, antes do trecho final, deixa invencível
-  friends: [{ x: 4380, kind: 'chi-pb', power: 'egg' }, { x: 5960, kind: 'chi-br', power: 'mega' }], GIFT_ITEM: 'ovo',
+  // (2.1) o ovo vinha antes da quadrilha e com ele dava para atravessar as tábuas inteiras planando, sem pisar em nenhuma: agora vem depois
+  friends: [{ x: 4380, kind: 'chi-br', power: 'mega' }, { x: 5960, kind: 'chi-pb', power: 'egg' }], GIFT_ITEM: 'ovo',
+  // (2.1) ensaio do chefão na tela 7: a galinha choca dá o bote (aviso, marca no chão, cai, cansa) e o espantalho só cai com a descida planando
+  SCARE: { x: 6770, w: 54, h: 130, loot: 5 },
   hedges: [],
   trails: [{ id: 'sanfona', at: 6610, plats: [[6690, 120, 130], [6555, 10, 120]] }],
   TOY: { id: 'sanfoninha', x: 6615, y: -40 },
@@ -203,7 +206,7 @@ function arraialItems() {
   it.push({ type: 'gold', x: 5505, y: 140, got: false, trail: 'argola' }); // só aparece depois de atravessar a argola
   [[2075, 340], [2100, 300], [2125, 280], [2150, 300], [2175, 340]].forEach(([x, y]) => cookie(x, y, 'pescaria')); // saem do tanque da pescaria
   C.NOTES.forEach((n, i) => it.push({ type: 'bilhete', x: n.x, y: n.y, got: false, idx: i }));
-  [3880, 6820].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false })); // (o de 1950 saiu: lento, o Timtim não atravessava o vão de 2370)
+  [3880, 6900].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false })); // (2.1) o segundo saiu de baixo do espantalho // (o de 1950 saiu: lento, o Timtim não atravessava o vão de 2370)
   it.push({ type: 'toy', id: C.TOY.id, x: C.TOY.x, y: C.TOY.y, got: false, trail: 'sanfona' });
   for (const o of it) for (const [px, py, pw] of C.plats.concat(...C.trails.map(t => t.plats))) if (o.x > px - 20 && o.x < px + pw + 20 && o.y < py && o.y > py - 50) o.y = py - 50;
   return it;
@@ -212,8 +215,9 @@ function makeEnemies() {
   if (FASE === 3) return [[3100, 3000, 3300], [3800, 3600, 4100], [4400, 4300, 4650], [1750, 1520, 2350]] // (o fim do trajeto + a largura do corvo não passa da beirada)
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
   if (FASE === 2) return [[2200, 1900, 2340], // (2.0) a primeira galinha fica mais longe do pouso da aula de planar
-     [3720, 3540, 3900], [6460, 6330, 6560], [6790, 6700, 6900]]
-    .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
+     [3720, 3540, 3900]]
+    .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }))
+    .concat([chocaStart()]); // (2.1) a galinha choca da tela 7 (o bote do lobo-guará em pequeno)
   // fase 1: o primeiro pombo sozinho (tela 3); depois só onde ele se mistura com o resto (tela 7) e os da subida (tela 9).
   // [onde começa, limite esquerdo, limite direito] — todos dentro de um chão só, sem chegar na beirada
   return [[2500, 2280, 2700], [6500, 6330, 6620], [7900, 7760, 7990], [8330, 8210, 8440]]
@@ -222,6 +226,11 @@ function makeEnemies() {
 }
 // o pombo do rasante fica pousado em cima da placa do parquinho, olhando o Timtim chegar
 function swoopStart() { return { x: C.ARENA_X - 60 - 45 - 19, y: GROUND - 145 - 28, dir: -1, st: 'pousado', stT: 0 }; }
+// a galinha choca (Arraial, tela 7): defende o ninho. Parada olhando o Timtim; quando ele chega perto, se arrepia (aviso
+// vermelho), dá um pulo alto na direção dele (a marca no chão mostra onde vai cair) e, depois de cair, fica cansada (brilho
+// dourado). Só machuca a queda do pulo. Pisada cansada, ela desiste e volta para o ninho. É o bote do lobo-guará em pequeno.
+const CHOCA = { x: 6450, warn: 0.75, vy: -780, tired: 1.5, cd: 1.6, near: [90, 380] };
+function chocaStart() { return { choca: true, x: CHOCA.x, y: GROUND - 36, w: 44, h: 36, a: 6330, b: 6600, dir: -1, alive: true, t: 0, dy: 0, st: 'parada', stT: 0, vx: 0, vy: 0, tx: CHOCA.x, cd: 0 }; }
 const LOOT = 3; // biscoitos que saltam de um pombo pisado
 // ---- Furtão, o chefão (no código ainda "boss"/"brute") ----
 // Três corações = três fases, e cada fase traz um ataque novo: investida, latidão (onda no chão) e pisão do terremoto.
@@ -368,7 +377,8 @@ function updateFox(dt, prevBottom, playing) {
   const fromAbove = p.vy > 0 && (prevBottom <= f.y + 30 || p.y + p.h < f.y + f.h * 0.55), low = ['tired', 'bonk', 'eat'].includes(f.state);
   if (fromAbove) {
     if (f.state === 'hurt') { p.vy = -520; p.shrugT = 0.45; return; }
-    if (p.gliding || low) { // acertou a crina!
+    // (2.1) o pulo comum, com ele de lombo baixo, só acerta no 1º coração; depois só a queda planando (antes dava para vencer sem planar)
+    if (p.gliding || (low && (f.hp === 3 || FASE === 3))) { // acertou a crina!
       f.hp--; f.hurt = 0.4; go('hurt'); p.vy = -720; p.shrugT = 0.5; S.hitstop = 0.12; S.trauma = Math.min(1, S.trauma + 0.55);
       emit('stomp', { x: fx, y: f.y, boss: true }); emit('foxHit', { x: fx, y: f.y, hp: f.hp });
       if (f.hp <= 0) { go('flee'); S.mode = 'winning'; S.winT = 0; S.slowT = 0.6; S.fruit = null;
@@ -376,10 +386,11 @@ function updateFox(dt, prevBottom, playing) {
         // as galinhas criam coragem: saem do galinheiro e correm atrás dele até a mata
         if (FASE === 2) for (let i = 0; i < 5; i++) S.runners.push({ kind: 'chaser', x: ARENA_X + 260 - i * 55, y: GROUND - 30, w: 38, h: 30, vx: 470 + i * 12, t: i * 0.7 });
         emit('finalBlow', { x: fx, y: f.y }); emit('foxDefeated', { x: fx, y: f.y }); if (FASE === 2) emit('henRevenge', { x: ARENA_X + 300, y: GROUND - 40 }); }
-    } else { // pulo comum: só bate na canela; ele dá um passo para trás e o Timtim quica
+    } else if (low) { p.vy = -600; p.shrugT = 0.45; emit('foxTough', { x: fx, y: f.y }); } // de lombo baixo, mas já esperto: o pulo comum só quica
+    else { // pulo comum: só bate na canela; ele dá um passo para trás e o Timtim quica
       go('dodge'); f.vy = -380; f.vx = (fx < pcx ? -1 : 1) * 280; p.vy = -600; p.shrugT = 0.45; emit('foxDodge', { x: fx, y: f.y }); }
   } else if ((f.state === 'dash' || (f.state === 'air' && f.vy > 0)) && p.mega <= 0 && !(p.shrugT > 0)) hurt(fx); // só machucam os ataques avisados: a corrida e a queda do bote
-  else if (f.state !== 'hurt' && f.state !== 'dodge' && !(low && p.vy < 0)) { // encostou fora de um ataque: o lobo-guará empurra, sem tirar coração
+  else if (f.state !== 'hurt' && f.state !== 'dodge' && !(low && p.vy < 0) && !(p.shrugT > 0)) { /* (2.1) encurralado na cerca, o empurrão repetia a cada quadro: som e tremida em rajada */ // encostou fora de um ataque: o lobo-guará empurra, sem tirar coração
     const d = Math.sign(pcx - fx) || 1; p.vx = d * 380; p.vy = Math.min(p.vy, -300); p.shrugT = 0.3; emit('foxBump', { x: (pcx + fx) / 2, y: p.y + p.h / 2 }); }
 }
 // ---- galinhas em debandada (Arraial) ----
@@ -470,9 +481,9 @@ function reset() {
     gold: 0, timeScale: 1, slowT: 0, cine: null, checkpoint: -1, bossSeen: false, hpLost: 0, winT: 0, dustT: 0,
     thief: null, prize: null, revealed: {}, toy: false, scent: null, fox: makeFox(), fruit: null, fireOff: 0, notes: 0, runners: [], runDone: {}, warn: null, chaseOn: false, warnedOnce: false, roarSeen: false, fruitSeen: false,
     friends: C.friends.map(f => ({ x: f.x, home: f.x, vx: 0, follow: 0, kind: f.kind, power: f.power, given: false, hop: 0, face: -1, t: 0 })), gifts: [], loot: [], tut: {},
-    tubes: [], splats: [], brush: null, peckSeen: false, vg: FASE === 3 ? { x: C.START_X - 85, mood: 'sad', t: 0, face: 1 } : null,
+    tubes: [], splats: [], brush: null, scare: C.SCARE ? { hit: false, t: 0, wob: 0 } : null, peckSeen: false, vg: FASE === 3 ? { x: C.START_X - 85, mood: 'sad', t: 0, face: 1 } : null,
   });
-  S.totalCookies = S.items.filter(i => i.type === 'cookie').length + C.friends.length * C.GIFT + (FASE === 1 ? S.enemies.length * LOOT : 0);
+  S.totalCookies = S.items.filter(i => i.type === 'cookie').length + C.friends.length * C.GIFT + (FASE === 1 ? S.enemies.length * LOOT : 0) + (C.SCARE ? C.SCARE.loot : 0);
 }
 // para onde o faro aponta: o segredo ainda não achado mais perto (biscoito dourado, moita falsa, caminho de cheiro);
 // se não houver nenhum por perto, o rastro segue o cheiro do Macaco Fedido, para a direita.
@@ -498,6 +509,7 @@ TT.retry = () => {
   if (S.checkpoint < 0) return TT.start();
   const x = C.checkpoints[S.checkpoint];
   S.player = makePlayer(x); S.player.inv = 1.6; S.scent = null; S.boss = makeBoss(); S.fox = makeFox(); S.tubes = []; S.splats = []; S.brush = null; S.fruit = null; S.fireOff = 0; S.runners = []; S.runDone = {}; S.warn = null; S.chaseOn = false; S.ball = null; S.thief = null; S.prize = null; S.waves = []; S.arena = false; S.cine = null; S.timeScale = 1; S.slowT = 0; S.hitstop = 0; S.gifts = []; S.loot = [];
+  for (const e of S.enemies) if (e.choca && e.st !== 'ninho' && e.st !== 'longe') Object.assign(e, chocaStart()); // a choca volta para o lugar
   for (const e of S.enemies) if (e.swoop && e.alive) Object.assign(e, swoopStart()); // o rasante volta a ficar pousado para tentar de novo
   S.cam.x = Math.max(0, x - W * 0.4); S.cam.look = 0; S.mode = 'play';
   emit('start', { retry: true });
@@ -598,7 +610,8 @@ TT.update = (rdt) => {
   // planar (fase 2 em diante): segurando o pulo no ar, depois do topo, a bandana abre como asa-delta e a queda fica lenta;
   // em cima de uma fogueira o ar quente levanta, até o topo da coluna
   const lifted = C.GLIDE && !(S.fireOff > 0) && C.fires.some(f => inColumn(p, f));
-  const gl = C.GLIDE && !p.onGround && !locked && I.jump && p.djT <= 0 && !(p.noGlide > 0) && !(p.hurtT > 0) && (p.vy > -40 || p.gliding);
+  if (p.onGround || pressedNow) p.landLock = false; // (a trava do planar depois de cair solta ao pisar ou ao apertar o pulo de novo)
+  const gl = C.GLIDE && !p.onGround && !locked && I.jump && !p.landLock && p.djT <= 0 && !(p.noGlide > 0) && !(p.hurtT > 0) && (p.vy > -40 || p.gliding);
   if (gl && !p.gliding) emit('glide', { x: p.x + p.w / 2, y: p.y });
   p.gliding = gl;
   // com o ovo cozido (planar turbinado) a queda é mais lenta e o ar quente levanta mais forte
@@ -640,11 +653,16 @@ TT.update = (rdt) => {
   if (p.y > H + 80) {
     if (!playing) { p.y = H + 80; p.vy = 0; }
     else if (C.GLIDE_TUT && !S.tut.learned && p.x + p.w / 2 > C.GLIDE_TUT.edge - 60 && p.x < C.GLIDE_TUT.land + 40) { // aula do planar: volta para a beirada, sem perder coração
-      Object.assign(p, { x: C.GLIDE_TUT.edge - 110, y: 330 - p.h - 40, vx: 0, vy: 0, inv: 0.6, gliding: false }); S.tut.tries = (S.tut.tries || 0) + 1; S.tut.slowed = false; emit('tutorial', { kind: 'glideRetry' }); }
+      Object.assign(p, { x: C.GLIDE_TUT.edge - 110, y: 330 - p.h - 40, vx: 0, vy: 0, inv: 0.6, gliding: false, landLock: true }); S.tut.tries = (S.tut.tries || 0) + 1; S.tut.slowed = false; emit('tutorial', { kind: 'glideRetry' }); }
     else {
       p.hp--; S.hpLost++; S.trauma = 0.6; emit('hurt', { x: p.x, y: H });
       if (p.hp <= 0) { S.mode = 'lose'; emit('lose', stats()); }
-      else Object.assign(p, { x: p.safeX - 40 * p.face, y: GROUND - 160, vx: 0, vy: 0, inv: 1.6 });
+      // (2.1) antes ele reaparecia 110 px acima do chão; quem segurava o pulo (natural, estava planando) saía planando de
+      // volta para o mesmo buraco: três quedas seguidas e a morte. Agora volta de pé no chão firme e só plana depois de pisar.
+      // e com folga da beirada: de pé, inteiro em cima do chão, a 100 px da quina
+      else { const g = C.grounds.find(([g0, gw]) => p.safeX >= g0 - 2 && p.safeX <= g0 + gw + 2) || C.grounds[0]; /* (o pé de trás ainda está no chão) */
+        const bx = Math.max(g[0] + 20, Math.min(g[0] + g[1] - p.w - 100, p.safeX - 40 * p.face));
+        Object.assign(p, { x: bx, y: GROUND - p.h, vx: 0, vy: 0, inv: 1.6, onGround: true, gliding: false, landLock: true }); }
     }
   }
 
@@ -724,13 +742,30 @@ TT.update = (rdt) => {
   for (const e of S.enemies) {
     if (!e.alive) { if (FASE === 3) { e.y -= 300 * dt; e.x -= 180 * dt; } else { e.dy += GRAV * dt; e.y += e.dy * dt; } continue; } // corvo pisado sai voando
     e.t += dt;
-    if (FASE === 2) { const d = (p.x + p.w / 2) - (e.x + e.w / 2), near = playing && Math.abs(d) < 230 && Math.abs(p.y - e.y) < 220;
+    if (FASE === 2 && !e.choca) { const d = (p.x + p.w / 2) - (e.x + e.w / 2), near = playing && Math.abs(d) < 230 && Math.abs(p.y - e.y) < 220;
       e.bolt = Math.max(0, (e.bolt || 0) - dt);
       if (near && !e.bolt) e.dir = d > 0 ? -1 : 1; // foge para longe do Timtim
       if (near && !e.scared) emit('cluck', { x: e.x + e.w / 2, y: e.y });
       e.scared = near || e.bolt > 0; const sp = e.bolt > 0 ? 250 : near ? 185 : 70; e.x += e.dir * sp * dt;
       const hop = e.scared ? Math.abs(Math.sin(e.t * (e.bolt > 0 ? 13 : 10))) * (e.bolt > 0 ? 40 : 22) : 0; e.y = GROUND - 30 - hop; // pulinhos de susto
       if (e.x < e.a || e.x > e.b) { e.x = Math.max(e.a, Math.min(e.b, e.x)); if (near && !e.bolt) { e.bolt = 0.6; e.dir = d > 0 ? 1 : -1; emit('cluck', { x: e.x + e.w / 2, y: e.y }); } else if (!e.bolt) e.dir = e.x <= e.a ? 1 : -1; } // encurralada: dispara passando por ele
+    } else if (e.choca) { // a galinha choca: parada → aviso → pulo (com marca) → cansada
+      e.stT += dt; const ex = e.x + e.w / 2, d = (p.x + p.w / 2) - ex; e.cd = Math.max(0, e.cd - dt);
+      if (e.st === 'parada') { e.dir = d > 0 ? 1 : -1; e.y = GROUND - e.h; if (playing && !S.cine && !e.cd && Math.abs(d) > CHOCA.near[0] && Math.abs(d) < CHOCA.near[1] && Math.abs(p.y + p.h - GROUND) < 160) { e.st = 'aviso'; e.stT = 0; emit('chocaWarn', { x: ex, y: e.y, first: !S.chocaSeen }); S.chocaSeen = true; } }
+      else if (e.st === 'aviso') { e.dir = d > 0 ? 1 : -1; if (e.stT > CHOCA.warn) { e.st = 'pulo'; e.stT = 0; const T = 2 * -CHOCA.vy / GRAV;
+          e.tx = Math.max(e.a, Math.min(e.b, p.x + p.w / 2)); e.vy = CHOCA.vy; e.vx = (e.tx - ex) / T; emit('chocaJump', { x: ex, y: e.y }); } }
+      else if (e.st === 'pulo') { e.vy += GRAV * dt; e.x += e.vx * dt; e.y += e.vy * dt; if (e.vx) e.dir = Math.sign(e.vx);
+        if (e.y + e.h >= GROUND && e.vy > 0) { e.y = GROUND - e.h; e.vy = 0; e.vx = 0; e.st = 'cansada'; e.stT = 0; S.trauma = Math.min(1, S.trauma + 0.2); emit('land', { x: e.x + e.w / 2, y: GROUND }); } }
+      else if (e.st === 'cansada') { if (e.stT > CHOCA.tired) { e.st = 'parada'; e.stT = 0; e.cd = CHOCA.cd; } }
+      else if (e.st === 'ninho') { e.dir = 1; e.x += 160 * dt; e.y = GROUND - e.h - Math.abs(Math.sin(e.t * 12)) * 14; if (e.x > e.b + 60) e.st = 'longe'; continue; } // desistiu: volta para o ninho
+      else continue;
+      if (!playing || !overlap(p, e)) continue;
+      if (p.vy > 0 && (prevBottom <= e.y + 18 || p.y + p.h / 2 < e.y + e.h / 2) && e.st !== 'pulo') { p.vy = -600; S.hitstop = 0.05;
+        emit('cluck', { x: e.x + e.w / 2, y: e.y }); emit('henBounce', { x: e.x + e.w / 2, y: e.y });
+        if (e.st === 'cansada') { e.st = 'ninho'; e.stT = 0; emit('chocaGiveUp', { x: e.x + e.w / 2, y: e.y }); } continue; }
+      if (e.st === 'pulo' && e.vy > 0) { if (!(p.shrugT > 0)) hurt(e.x + e.w / 2); continue; } // só a queda do pulo machuca
+      if (!(p.shrugT > 0)) { const dd = Math.sign(p.x + p.w / 2 - (e.x + e.w / 2)) || -1; p.vx = dd * 330; p.vy = Math.min(p.vy, -260); p.shrugT = 0.3; emit('foxBump', { x: e.x + e.w / 2, y: p.y + p.h / 2 }); } // encostar nela parada só empurra
+      continue;
     } else if (e.swoop) { // o rasante: pousado → aviso (0,7 s, ele se arrepia e arrulha) → desce em curva e passa rente ao chão a 520 px/s
       e.stT += dt; const ex = e.x + e.w / 2, d = ex - (p.x + p.w / 2);
       if (e.st === 'pousado') { if (playing && !S.cine && d > 120 && d < 470) { e.st = 'aviso'; e.stT = 0; emit('swoopWarn', { x: ex, y: e.y }); } }
@@ -752,6 +787,17 @@ TT.update = (rdt) => {
       if (FASE === 1) for (let k = 0; k < LOOT; k++) S.loot.push({ x: e.x + e.w / 2, y: e.y, vx: (k - 1) * 150, vy: -520 - (k % 2) * 90, t: -k * 0.05 }); // o prêmio
     } else hurt(e.x + e.w / 2);
   }
+
+  // o espantalho da festa (Arraial, tela 7): o ensaio da crina. Pulo comum na cabeça só quica; caindo PLANANDO em cima,
+  // ele tomba e solta biscoitos. Encostar de lado só empurra. Depois de tombado, não atrapalha mais.
+  if (S.scare) { const sc = S.scare, K = C.SCARE; sc.t += dt; sc.wob = Math.max(0, sc.wob - dt);
+    const box = { x: K.x - K.w / 2, y: GROUND - K.h, w: K.w, h: K.h };
+    if (playing && !sc.hit && overlap(p, box)) {
+      if (p.vy > 0 && (prevBottom <= box.y + 30 || p.y + p.h < box.y + 40)) {
+        if (p.gliding) { sc.hit = true; sc.t = 0; p.vy = -720; S.hitstop = 0.1; S.trauma = Math.min(1, S.trauma + 0.35); emit('stomp', { x: K.x, y: box.y, boss: false }); emit('scareHit', { x: K.x, y: box.y });
+          for (let k = 0; k < K.loot; k++) S.loot.push({ x: K.x, y: box.y + 10, vx: (k - (K.loot - 1) / 2) * 120, vy: -520 - (k % 2) * 90, t: -k * 0.05 }); }
+        else { p.vy = -600; p.shrugT = 0.35; sc.wob = 0.6; emit('scareBounce', { x: K.x, y: box.y }); } }
+      else if (!(p.shrugT > 0)) { const dd = Math.sign(p.x + p.w / 2 - K.x) || -1; p.vx = dd * 300; p.vy = Math.min(p.vy, -200); p.shrugT = 0.25; sc.wob = 0.5; emit('foxBump', { x: K.x, y: p.y + p.h / 2 }); } } }
 
   // arena
   if (playing && C.BOSS && !S.arena && p.x > ARENA_X + 120) {

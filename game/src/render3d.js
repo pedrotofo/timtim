@@ -197,8 +197,8 @@ function gravaFundura(m, ordem) { const d = new THREE.Mesh(m.geometry, new THREE
   d.position.copy(m.position); d.scale.copy(m.scale); d.renderOrder = ordem; scene.add(d); m.userData.fundura = d; return d; }
 // a laje pintada no lugar de uma plataforma [x, topo, largura]: a superfície pintada fica exatamente no topo da colisão e o trecho
 // pisável da arte cobre a largura da colisão com 8 px de sobra de cada lado (as pontas da arte são arredondadas)
-function platArt(x, top, w, k, tint = 0xffffff) {
-  const q = PLATS[w < 150 ? 0 : 1], uc = (q.uL + q.uR) / 2;
+function platArt(x, top, w, k, tint = 0xffffff, set = PLATS) {
+  const q = set[w < 150 ? 0 : 1], uc = (q.uL + q.uR) / 2;
   const g = new THREE.PlaneGeometry(1, 1).translate(0.5 - uc, q.v - 0.5, 0);           // o meio da superfície de pisar vira a origem
   const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: q.tex, color: tint, transparent: true, alphaTest: 0.05, depthWrite: false, side: THREE.DoubleSide, fog: false }));
   const sw = (w + 16) / (q.uR - q.uL), sh = sw * q.h / q.w;
@@ -206,7 +206,14 @@ function platArt(x, top, w, k, tint = 0xffffff) {
   m.castShadow = true; m.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: q.tex, alphaTest: 0.5, side: THREE.DoubleSide });
   m.userData.base = [m.scale.x, m.scale.y]; add(m, 4); gravaFundura(m, 3); return m;
 }
-const BARRANCOS = ARR ? [] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }].map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
+const BARRANCOS = (VG ? [] : ARR ? [{ n: 'barranco-2a', u: 0.84, v: 0.201 }, { n: 'barranco-2b', u: 0.855, v: 0.178 }] : [{ n: 'barranco-1a', u: 0.785, v: 0.212 }, { n: 'barranco-1b', u: 0.765, v: 0.224 }]).map(b => Object.assign(b, { tex: load('props/' + b.n + '.png') }));
+// Arraial 2.1 (Flow, 26/11/2026): deques de tábua sobre palafitas, a terra batida do caminho, peneira, argola, tanque da pescaria,
+// bandeirinhas, barracas de milho e de quentão, palco da quadrilha, balão do checkpoint, espantalho e a coluna de ar quente.
+// Antes tábuas, peneiras, argola, tanque e bandeirinhas eram desenhados por código e pareciam mesas, discos e baldes.
+const A2 = ARR && !VG ? { deques: [{ n: 'deque-2b', w: 1024, h: 588, v: 0.0347, uL: 0.0063, uR: 0.9906 }, { n: 'deque-2a', w: 1024, h: 398, v: 0.0168, uL: 0.0965, uR: 0.9043 }].map(q => Object.assign(q, { tex: load('props/' + q.n + '.png') })),
+  terra: load('tex/terra-batida.jpg'), peneira: prop('peneira'), argola: prop('argola'), tanque: prop('tanque'), bandeiras: [prop('bandeirinhas-1'), prop('bandeirinhas-2')], bandAR: [5.6626, 5.9826],
+  milho: prop('barraca-milho'), quentao: prop('barraca-quentao'), palco: prop('palco-quadrilha'), balao: prop('balao-checkpoint'), espantalho: prop('espantalho'), ar: load('props/ar-quente.jpg') } : null;
+if (A2) A2.terra.wrapS = THREE.MirroredRepeatWrapping;
 // a beirada rasgada do buraco é a folhagem pintada da FRENTE da fase, virada de cabeça para baixo (uma cópia da textura
 // com a vertical invertida): já é uma franja de raízes e mato, já está na paleta da fase e não precisa de arte nova.
 const texBeira = texFrente.map(t => { const b = t.clone(); b.needsUpdate = true; b.wrapT = THREE.RepeatWrapping; b.repeat.y = -1; b.offset.y = 1; return b; });
@@ -501,9 +508,9 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     const w = x1 - x0, g = boxUV(w, 300, FD, arena ? 420 : 180), topM = new THREE.MeshLambertMaterial({ map: top, color: arena ? 0x8c9cab : 0xffffff }); // (a areia pintada da arena: maior e um pouco apagada, senão vira uma placa clara)
     const m = new THREE.Mesh(g, [side, side, topM, side, side, side]); m.position.set(x0 + w / 2, -150, FZ); m.receiveShadow = true; add(m);
     if (arena) return;
-    if (!ARR) { const pg = new THREE.PlaneGeometry(w, 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / 300);
-    const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: P1 ? P1.caminho : texPath, color: P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
-    grassRow(x0, x1, 0, -86, 30, -7); grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6);
+    if (!ARR || A2) { const pg = new THREE.PlaneGeometry(w, A2 ? 200 : 150), uv = pg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, (x0 + uv.getX(i) * w) / (A2 ? 360 : 300));
+    const p = new THREE.Mesh(pg, new THREE.MeshLambertMaterial({ map: A2 ? A2.terra : P1 ? P1.caminho : texPath, color: A2 ? 0xd8c0a8 : P1 ? 0x8fa6b4 : 0xffffff, transparent: true, depthWrite: !P1 && !A2 })); /* fase 1: pedras pintadas, um pouco apagadas para não brigar com o Timtim */ p.rotation.x = -Math.PI / 2; p.position.set(x0 + w / 2, 0.6, 6); p.receiveShadow = true; add(p, -1); }
+    grassRow(x0, x1, 0, -86, 30, -7); if (!A2) grassRow(x0, x1, 0, 92, 15, 6); grassRow(x0, x1, 0, 210, 22, 6);
     if (ARR) litEdge(x0 + 40, x1, 0, 118);
   };
   // borda acesa: um filete de luz quente na quina de cima do chão e de cada plataforma, como o musgo aceso de Ori
@@ -526,7 +533,11 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   if (!ARR) C.plats.forEach(([x, y, w], k) => { platArt(x, GROUND - y, w, k);
     const gl = add(new THREE.Mesh(planeGeoC, glowMat(PAL.mint, 0.12)), 3); gl.scale.set(w * 1.3, 44, 1); gl.position.set(x + w / 2, GROUND - y - 12, -8);
     pulses.push({ m: gl, base: 0.12, ph: x }); });
-  if (ARR) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
+  if (A2) C.plats.forEach(([x, y, w], k) => { const top = GROUND - y; platArt(x, top, w, k, 0xffffff, A2.deques).material.color.setRGB(1.35, 1.12, 0.9); litEdge(x, x + w, top, 33);
+    // deque muito alto: as palafitas pintadas não chegam ao chão; dois troncos escuros continuam a descida atrás da arte
+    if (top > 220) for (const lx of [x + w * 0.2, x + w * 0.8]) { const H2 = top - 120; const pole = new THREE.Mesh(new THREE.CylinderGeometry(7, 8.5, H2, 10), new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0x6a4a3a }));
+      pole.position.set(lx, H2 / 2, -10); add(pole); } });
+  if (ARR && !A2) for (const [x, y, w] of C.plats) { if (VG && VG_PLAT[x]) continue; // a cama, a cadeira, os toldos e as mesas já são a plataforma
     const top = GROUND - y;
     const m = new THREE.Mesh(boxUV(w, 16, 64, 128), [plankSide, plankSide, plankTop, plankSide, plankSide, plankSide]);
     m.position.set(x + w / 2, top - 8, 0); m.castShadow = m.receiveShadow = true; add(m); litEdge(x, x + w, top, 33);
@@ -594,7 +605,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
         for (const [lx, lado] of [[x0, 1], [x1, -1]]) {
           const k = Math.abs(Math.round(lx / 113)) % BARRANCOS.length, b = BARRANCOS[k], ar = 572 / 1024;
           const g = new THREE.PlaneGeometry(1, 1).translate(0.5 - b.u, b.v - 0.5, 0);   // a quina do barranco vira a origem
-          const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
+          const m = add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: b.tex, transparent: true, alphaTest: 0.02, depthWrite: false, depthTest: false, fog: false })), 4); if (A2) m.material.color.setRGB(1.25, 1.05, 0.88); // por cima do bloco do chão (senão ele esconde a pedra), mas antes do Timtim (ordem 4 < 6)
           // a caixa do Timtim tem 54 px e ele só cai quando ela passa inteira da quina: o centro dele chega a 25 px além dela.
           // A ponta pintada fica a 22 px da quina, então ele nunca aparece de pé no ar e o pulo continua exatamente igual.
           m.scale.set(BW * lado, BW * ar, 1); m.position.set(lx + lado * 22, 3, BZ); gravaFundura(m, 3); }
@@ -657,9 +668,10 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
   add(new THREE.Points(bg, new THREE.PointsMaterial({ map: texSoft, size: 95, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), -3);
   // bandeirinhas de festa junina entre um varal de luz e outro, um pouco mais atrás
-  const buntM = flatMat(texBunting, { alphaTest: 0.4, side: THREE.DoubleSide });
-  if (ARR && !VG) for (let x0 = 530, i = 0; x0 < END - 300; x0 += ARR ? 430 : 760, i++) { const m = add(new THREE.Mesh(planeGeoTop, buntM)); const bw = 520 + (i % 3) * 50;
-    m.scale.set(bw, bw * 0.13, 1); m.position.set(x0 + 280, (ARR ? 330 + (i % 3) * 45 : 360 + (i % 2) * 30), ARR ? -120 - (i % 3) * 90 : -330); buntings.push({ m, ph: i * 1.7 }); }
+  const buntM = flatMat(texBunting, { alphaTest: 0.4, side: THREE.DoubleSide }), buntM2 = A2 && A2.bandeiras.map(t => flatMat(t, { alphaTest: 0.35, side: THREE.DoubleSide }));
+  // (2.1) bandeirinhas pintadas, duas versões, uma fileira a cada ~700 px (antes uma a cada 430: duas fileiras em toda tela poluíam o alto)
+  if (ARR && !VG) for (let x0 = 530, i = 0; x0 < END - 300; x0 += A2 ? 700 + (i % 2) * 120 : 430, i++) { const m = add(new THREE.Mesh(planeGeoTop, A2 ? buntM2[i % 2] : buntM)); const bw = 520 + (i % 3) * 50;
+    m.scale.set(bw * (A2 && i % 4 > 1 ? -1 : 1), A2 ? bw / A2.bandAR[i % 2] : bw * 0.13, 1); m.position.set(x0 + 280, (ARR ? 330 + (i % 3) * 45 : 360 + (i % 2) * 30), ARR ? -120 - (i % 3) * 90 : -330); buntings.push({ m, ph: i * 1.7 }); }
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(line, 3));
   add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x06202b, fog: false })), -4);
   if (C.BOSS) { // placa e parquinho só existem na fase do chefão
@@ -704,13 +716,15 @@ if (ARR && !VG) {
   const tBarraca = prop('barraca'), tPescaria = prop('pescaria'), tFogueira = prop('fogueira'), tMastro = prop('mastro');
   // barracas em fila atrás do terreiro, alternando comidas e pescaria, cada uma com a sua luz quente
   for (let x = 380, i = 0; x < C.LEVEL_END - 300; x += 560 + (i * 173 % 160), i++) {
-    const pesc = i % 2 === 1, tex = pesc ? tPescaria : tBarraca, ar = pesc ? 361 / 420 : 459 / 420, hgt = pesc ? 230 : 240;
+    // (2.1) três trechos com barracas próprias (antes as mesmas duas se repetiam pela fase inteira)
+    const zona = x < 3000 ? 0 : x < 5900 ? 1 : 2, pesc = i % 2 === 1;
+    const [tex, ar, hgt] = zona === 0 ? (pesc ? [tPescaria, 361 / 420, 230] : [tBarraca, 459 / 420, 240]) : zona === 1 ? (pesc ? [A2.palco, 1.1982, 250] : [A2.quentao, 1.7886, 170]) : (pesc ? [A2.quentao, 1.7886, 170] : [A2.milho, 1.2762, 220]);
     const m = add(new THREE.Mesh(planeGeo, flatMat(tex, { alphaTest: 0.4 }))); m.scale.set(hgt * ar * (i % 4 === 2 ? -1 : 1), hgt, 1); m.position.set(x, -14, -150 - (i % 2) * 40); landmarks.push(m);
     const g = add(new THREE.Mesh(planeGeoC, glowMat(0xffb060, 0.35)), -4); g.scale.set(320, 220, 1); g.position.set(x, 120, -140); pulses.push({ m: g, base: 0.35, ph: i * 1.3, slow: true });
   }
   // lanternas de cabaça penduradas por cordas compridas entre as árvores, balançando devagar: a luz âmbar do Arraial
   const lantM = flatMat(prop('lanterna'), { alphaTest: 0.35 });
-  for (let x = 250, i = 0; x < C.LEVEL_END; x += 380 + (i * 131 % 220), i++) { const h = 300 + (i % 3) * 60, z = -40 - (i % 3) * 70;
+  for (let x = 250, i = 0; x < C.LEVEL_END; x += 560 + (i * 131 % 260), i++) { const h = 300 + (i % 3) * 60, z = -40 - (i % 3) * 70;
     const m = add(new THREE.Mesh(planeGeoTop, lantM)); m.scale.set(h * 102 / 480, h, 1); m.position.set(x, 560, z); landmarks.push(m);
     const g = add(new THREE.Mesh(planeGeoC, glowMat(0xffa040, 0.55)), 4); g.scale.set(160, 160, 1); g.position.set(x, 560 - h * 0.78, z + 1);
     lanterns.push({ m, g, h, x, ph: i * 1.7 }); pulses.push({ m: g, base: 0.55, ph: i * 2.1 }); }
@@ -722,7 +736,7 @@ if (ARR && !VG) {
     const m = add(new THREE.Mesh(planeGeo, flatMat(tFogueira, { alphaTest: 0.3 })), 2); m.scale.set(150 * 242 / 360, 150, 1); m.position.set(f.x, -6, -14);
     const g = add(new THREE.Mesh(planeGeoC, glowMat(0xff9a3a, 0.7)), 2); g.scale.set(300, 260, 1); g.position.set(f.x, 70, -12);
     const pool = add(new THREE.Mesh(planeGeoC, glowMat(0xff8a30, 0.35)), 0); pool.rotation.x = -Math.PI / 2; pool.scale.set(520, 300, 1); pool.position.set(f.x, 1.2, 20);
-    const col = add(new THREE.Mesh(planeGeo, addMat(colT, 0xffc070, 0.16)), 7); col.scale.set(C.FIRE.col * 2.2, GROUND - C.FIRE.top - 60, 1); col.position.set(f.x, 60, -10);
+    const col = add(new THREE.Mesh(planeGeo, addMat(A2 ? A2.ar : colT, A2 ? 0xffffff : 0xffc070, 0.16)), 7); col.scale.set(C.FIRE.col * (A2 ? 3.4 : 2.2), GROUND - C.FIRE.top - 60, 1); col.position.set(f.x, A2 ? 40 : 60, -10);
     fireM.push({ f, m, g, col, ph: f.x * 0.01 });
   }
   for (let i = 0; i < 2; i++) { const l = new THREE.PointLight(0xff9a40, 0, 520, 1.6); scene.add(l); fireLights.push(l); }
@@ -733,14 +747,20 @@ if (ARR && !VG) {
   const gal = add(new THREE.Mesh(planeGeo, flatMat(prop('galinheiro'), { alphaTest: 0.35 }))); gal.scale.set(300 * 590 / 520, 300, 1); gal.position.set(ARENA_X + 300, -6, -70); landmarks.push(gal);
   const galG = add(new THREE.Mesh(planeGeoC, glowMat(0xffc070, 0.3)), -4); galG.scale.set(420, 300, 1); galG.position.set(ARENA_X + 300, 150, -66); pulses.push({ m: galG, base: 0.3, ph: 1, slow: true });
   // tanque da pescaria: tina de madeira com água; pular dentro solta os biscoitos escondidos
-  if (C.TUB) { const t = C.TUB, tub = new THREE.Mesh(new THREE.CylinderGeometry(t.w / 2, t.w / 2 * 0.86, 44, 28, 1, true), new THREE.MeshLambertMaterial({ map: texBark, color: 0xc89060, side: THREE.DoubleSide })); tub.scale.z = 0.7; tub.position.set(t.x, 0 + 22, 24); tub.castShadow = tub.receiveShadow = true; add(tub);
+  if (C.TUB && A2) { const t = C.TUB, tw = t.w * 1.6, tm = add(new THREE.Mesh(planeGeo, flatMat(A2.tanque, { alphaTest: 0.3 })), 4); tm.scale.set(tw, tw / 1.3395, 1); tm.position.set(t.x, -4, 24);
+    const tg = add(new THREE.Mesh(planeGeoC, glowMat(0x7fe0ff, 0.25)), 3); tg.scale.set(170, 80, 1); tg.position.set(t.x, tw / 1.3395 * 0.8, 22); R.tub = { water: null, peixes: [], tg, t }; }
+  else if (C.TUB) { const t = C.TUB, tub = new THREE.Mesh(new THREE.CylinderGeometry(t.w / 2, t.w / 2 * 0.86, 44, 28, 1, true), new THREE.MeshLambertMaterial({ map: texBark, color: 0xc89060, side: THREE.DoubleSide })); tub.scale.z = 0.7; tub.position.set(t.x, 0 + 22, 24); tub.castShadow = tub.receiveShadow = true; add(tub);
     const hoopM = new THREE.MeshLambertMaterial({ color: 0x5a3a22 }); [8, 36].forEach(yy => { const r = new THREE.Mesh(new THREE.TorusGeometry(t.w / 2 * (1 - yy / 44 * 0.14) + 1, 2.2, 6, 28), hoopM); r.rotation.x = Math.PI / 2; r.scale.y = 0.7; r.position.set(t.x, 0 + yy, 24); add(r); });
     const water = new THREE.Mesh(new THREE.CircleGeometry(t.w / 2 - 3, 28), new THREE.MeshBasicMaterial({ color: 0x3fa6b8, transparent: true, opacity: 0.85 })); water.rotation.x = -Math.PI / 2; water.scale.y = 0.7; water.position.set(t.x, 0 + 38, 24); add(water);
     const peixes = [0xff7a2a, 0xffd23f, 0xff5a6e].map((c, k) => { const f = add(new THREE.Mesh(new THREE.ConeGeometry(5, 18, 6), new THREE.MeshLambertMaterial({ color: c, emissive: c, emissiveIntensity: 0.25 }))); f.rotation.z = Math.PI / 2; return f; });
     const tg = add(new THREE.Mesh(planeGeoC, glowMat(0x7fe0ff, 0.25)), 3); tg.scale.set(150, 70, 1); tg.position.set(t.x, 0 + 40, 22);
     R.tub = { water, peixes, tg, t }; }
   // argola: um aro de fitas pendurado por uma corda; atravessar planando ou pulando revela o biscoito dourado
-  if (C.HOOP) { const h = C.HOOP, gr = new THREE.Group(); add(gr); gr.position.set(h.x, (GROUND - h.y), 10);
+  if (C.HOOP && A2) { const h = C.HOOP, gr = new THREE.Group(); add(gr); gr.position.set(h.x, (GROUND - h.y), 10);
+    const AW = 180, AH = AW / 0.763, ring = new THREE.Mesh(planeGeoC, flatMat(A2.argola, { alphaTest: 0.3, side: THREE.DoubleSide })); ring.scale.set(AW, AH, 1); ring.position.y = -0.035 * AH; gr.add(ring); // o furo da arte (no meio, 46% de cima) fica no centro da argola do jogo
+    const rope = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 600, 5), new THREE.MeshLambertMaterial({ color: 0x3a2a1c })); rope.position.y = AH * 0.46 + 300; gr.add(rope);
+    const hg = add(new THREE.Mesh(planeGeoC, glowMat(0xffe14d, 0.35)), 4); hg.scale.set(h.r * 3.4, h.r * 3.4, 1); hg.position.set(h.x, (GROUND - h.y), 8); R.hoop = { gr, hg, h }; }
+  else if (C.HOOP) { const h = C.HOOP, gr = new THREE.Group(); add(gr); gr.position.set(h.x, (GROUND - h.y), 10);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(h.r, 4, 8, 40), new THREE.MeshLambertMaterial({ map: texStraw, color: 0xffd27a, emissive: 0x2a1404 })); gr.add(ring);
     const rope = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 600, 5), new THREE.MeshLambertMaterial({ color: 0x3a2a1c })); rope.position.y = h.r + 300; gr.add(rope);
     for (let k = 0; k < 8; k++) { const a = -Math.PI / 2 + (k - 3.5) * 0.22, f = new THREE.Mesh(planeGeoTop, new THREE.MeshBasicMaterial({ color: [0xff7a2a, 0xffd23f, 0x35d68f, 0xff5a6e, 0x5aa2ff][k % 5], side: THREE.DoubleSide, fog: false }));
@@ -750,13 +770,20 @@ if (ARR && !VG) {
   // tábuas da quadrilha: madeira com bandeirinhas penduradas embaixo, que balançam no passo da dança
   const strawM = new THREE.MeshLambertMaterial({ map: texStraw, color: 0xffe0b0, emissive: 0x1a0c02 }), rimM = new THREE.MeshLambertMaterial({ map: texStraw, color: 0xb88a50 });
   const FITAS = [0xff7a2a, 0xffd23f, 0x35d68f, 0xff5a6e, 0x5aa2ff, 0xfff0d6].map(c => new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, fog: false }));
-  for (const s of TT.MOVERS) {
+  if (A2) for (const s of TT.MOVERS) { const pw = s.w * 1.2, ph = pw / 1.6292; // a peneira pintada: o meio do trançado (22% de cima) é onde se pisa
+    const m = add(new THREE.Mesh(planeGeo, flatMat(A2.peneira, { alphaTest: 0.3, side: THREE.DoubleSide })), 4); m.scale.set(pw, ph, 1); m.userData.peneira = ph; m.material.color.setRGB(1.3, 1.12, 0.92);
+    const b = new THREE.Group(); add(b); const g = add(new THREE.Mesh(planeGeoC, glowMat(0xffd27a, 0.18)), 3); g.scale.set(s.w * 1.5, 50, 1); moverM.push({ s, m, b, g }); }
+  else for (const s of TT.MOVERS) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(s.w / 2, s.w / 2 * 0.9, 14, 32), [rimM, strawM, rimM]); m.scale.z = 64 / s.w; m.castShadow = m.receiveShadow = true; add(m); // peneira (o topo é o lado de pisar)
     const b = new THREE.Group(); add(b); // fitas penduradas na borda da frente
     for (let k = 0; k < 7; k++) { const f = new THREE.Mesh(planeGeoTop, FITAS[k % FITAS.length]); f.scale.set(7, 34 + (k * 13 % 22), 1); f.position.set((k / 6 - 0.5) * s.w * 0.86, 0, 0); f.rotation.z = (k - 3) * 0.05; b.add(f); }
     const g = add(new THREE.Mesh(planeGeoC, glowMat(0xffd27a, 0.18)), 3); g.scale.set(s.w * 1.5, 50, 1); moverM.push({ s, m, b, g }); }
 }
 
+// o espantalho da festa (ensaio da crina): balança quando o Timtim quica nele e tomba quando ele desce planando em cima
+const scareR = A2 && C.SCARE ? (() => { const K = C.SCARE, hh = K.h * 1.25, m = add(new THREE.Mesh(planeGeo, flatMat(A2.espantalho, { alphaTest: 0.3, side: THREE.DoubleSide })), 4);
+  m.scale.set(hh * 0.877, hh, 1); m.position.set(K.x, -4, -6); const g = add(new THREE.Mesh(planeGeoC, glowMat(0xffd27a, 0.25)), 3); g.scale.set(180, 120, 1); g.position.set(K.x, hh * 0.85, -8);
+  return { m, g, hh }; })() : null;
 // ---------------- fase 3: o Quadro Encantado (o mundo dos quadros do Van Gogh) ----------------
 // Tudo aqui é arte do Google Flow pintada em pinceladas: o quarto de Arles, girassóis, o vaso, o terraço do café,
 // lampiões, ciprestes, a moldura dourada, os redemoinhos e as estrelas da Noite Estrelada.
@@ -810,9 +837,10 @@ if (VG) {
 // checkpoints: uma lanterna que acende
 const flags = C.checkpoints.map(x => {
   if (VG) { const t = add(new THREE.Mesh(planeGeo, flatMat(prop('vg-lampiao'), { alphaTest: 0.4 }))); t.scale.set(170 * 0.2942, 170, 1); t.position.set(x, -4, -40); }
+  else if (A2) { const t = add(new THREE.Mesh(planeGeo, flatMat(A2.balao, { alphaTest: 0.3 }))); t.scale.set(200 * 0.2236, 200, 1); t.position.set(x, -4, -40); }
   else if (ARR) { const t = add(new THREE.Mesh(planeGeo, flatMat(prop('tocha'), { alphaTest: 0.4 }))); t.scale.set(150 * 84 / 420, 150, 1); t.position.set(x, -4, -40); }
   else { const h = 150, t = add(new THREE.Mesh(planeGeo, flatMat(P1.bandeira, { alphaTest: 0.4 }))); t.scale.set(h * P1.bandeiraAR, h, 1); t.position.set(x, -2, -40); }
-  const lx = ARR || VG ? x : x + (P1.bandeiraLuz[0] - 0.5) * 150 * P1.bandeiraAR, ly = ARR || VG ? 122 : -2 + 150 * (1 - P1.bandeiraLuz[1]); // a lanterna pintada
+  const lx = ARR || VG ? x : x + (P1.bandeiraLuz[0] - 0.5) * 150 * P1.bandeiraAR, ly = A2 ? -4 + 200 * (1 - 0.169) : ARR || VG ? 122 : -2 + 150 * (1 - P1.bandeiraLuz[1]); // a lanterna pintada (no Arraial, o balão)
   const halo = add(new THREE.Mesh(planeGeoC, glowMat(0x8fb6c4, 0.15)), 3); halo.position.set(lx, ly, -38);
   const core = add(new THREE.Mesh(planeGeoC, glowMat(0xffffff, 0.3)), 3); core.position.set(lx, ly, -37);
   return { halo, core, up: 0, on: false };
@@ -932,6 +960,7 @@ const waveM = [0, 1, 2, 3].map(() => { const m = add(new THREE.Mesh(planeGeoC, n
 const foxM = sprite(ARR ? 'guara-anda' : 'cookie', 5, ARR, 0xffffff); foxM.material.color.setRGB(1.32, 1.2, 1.1); foxM.geometry = legGeo(); foxM.userData.ph = 0; foxM.visible = false; // o lobo-guará mais aceso que o cenário (antes ficava apagado no laranja)
 const foxGlow = add(new THREE.Mesh(planeGeoC, glowMat(0xffe14d, 0)), 4), foxWarn = add(new THREE.Mesh(planeGeoC, glowMat(0xff2a55, 0)), 4);
 const foxMark = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSoft, color: 0xff1f44, transparent: true, opacity: 0, depthWrite: false, fog: false })), 4);
+const chocaMark = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSoft, color: 0xff1f44, transparent: true, opacity: 0, depthWrite: false, fog: false })), 4), chocaGold = add(new THREE.Mesh(planeGeoC, glowMat(0xffe14d, 0)), 4);
 const foxStars = [0, 1, 2].map(() => { const s = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texStar, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })), 7); s.scale.set(20, 20, 1); s.visible = false; return s; });
 if (!ARR) [foxGlow, foxWarn, foxMark].forEach(q => { q.visible = false; });
 // galinhas em debandada e as que o lobo-guará caça na arena
@@ -985,7 +1014,7 @@ if (crowRedM) crowRedM.visible = false;
 if (VG) { TT.on('tubeSplat', e => burst(e.x, GROUND - 10, [SPLAT_TINT[e.c], SPLAT_TINT[e.c], 0xffffff], 16, 280)); TT.on('crowRed', e => burst(e.x, e.y + 30, [0xff2a2a, 0xff7a5a, 0xffd0c0], 30, 360));
   TT.on('vgHappy', e => { burst(e.x, e.y, [0xffd23f, 0x3f6cff, 0xffffff, 0xff9a3a], 44, 420, 300); }); }
 const itemM = S.items.map(it => { const m = sprite(it.type === 'gold' ? GOLD : it.type, 5, false, it.type === 'gold' ? (VG ? 0xfff0d0 : 0xffd640) : 0xfff4e0); m.geometry = planeGeoC;
-  m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(it.type === 'choco' ? 0xff3355 : it.type === 'cookie' ? 0xffc76a : it.type === 'toy' ? 0x9dff7a : it.type === 'bilhete' ? 0xff8fb8 : 0xffe14d)), 4);
+  m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(it.type === 'choco' ? 0xff3355 : it.type === 'cookie' ? 0xffc76a : it.type === 'toy' ? 0x9dff7a : it.type === 'bilhete' ? 0xfff0c8 : 0xffe14d)), 4);
   return m; });
 const friendM = S.friends.map(f => { const m = sprite(f.kind, 5, true, 0xfff6ec); m.geometry = legGeo();
   m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(0xffd9a0, 0.3)), 4); return m; });
@@ -1357,7 +1386,7 @@ R.frame = (rdt) => {
     m.visible = C.FOX && !(g.hurt > 0 && Math.floor(time * 30) % 2) && (S.arena || S.cam.x > ARENA_X - W - 200) && g.x < C.LEVEL_END + 400;
     if ((st === 'dash' || st === 'flee' || (st === 'wind' && g.atk === 'dash')) && Math.random() < 0.7) spawn({ x: x - g.dir * 50, y: GROUND - 4, vx: -g.dir * (40 + Math.random() * 60), vy: -30 - Math.random() * 60, g: -40, life: 0.6, r: 4 + Math.random() * 3, grow: 8, color: 0xffd9a0 });
     // leitura: dourado = dá para pisar (cansada ou tonta); vermelho = ataque vindo; marca no chão = onde o bote vai cair
-    const yes = (st === 'tired' || st === 'bonk' || st === 'eat') && m.visible; foxGlow.material.opacity += ((yes ? 0.5 + 0.2 * Math.sin(time * 8) : 0) - foxGlow.material.opacity) * Math.min(1, live * 10);
+    const yes = (st === 'tired' || st === 'bonk' || st === 'eat') && g.hp === 3 && m.visible; // (2.1) do 2º coração em diante o pulo comum não acerta mais: sem brilho dourado foxGlow.material.opacity += ((yes ? 0.5 + 0.2 * Math.sin(time * 8) : 0) - foxGlow.material.opacity) * Math.min(1, live * 10);
     foxGlow.position.set(x, y + 100, 0.5); foxGlow.scale.set(200, 130, 1); foxGlow.visible = m.visible;
     const warn = st === 'wind' && m.visible; foxWarn.material.opacity += ((warn ? 0.6 + 0.3 * Math.sin(time * 20) : 0) - foxWarn.material.opacity) * Math.min(1, live * 12);
     foxWarn.position.set(x, y + 60, 0.4); foxWarn.scale.set(250, 170, 1); foxWarn.visible = m.visible;
@@ -1446,6 +1475,18 @@ R.frame = (rdt) => {
     // perigo à vista: um halo rosado que pulsa atrás de cada pombo, mais forte quando o Timtim chega perto
     { const w = m.userData.warn, near = Math.max(0, 1 - Math.abs(tx - m.position.x) / 420), s = 120 + Math.sin(time * 6 + i) * 14 + near * 30;
       w.visible = e.alive && m.visible; w.position.set(m.position.x, m.position.y + 30, 2); w.scale.set(s * 1.25, s, 1); w.material.opacity = ARR ? 0.18 + near * 0.3 + Math.sin(time * 6 + i) * 0.06 : 0.75 + near * 0.25 + Math.sin(time * 6 + i) * 0.15; }
+    if (e.choca) { const st = e.st, w = m.userData.warn, cx = e.x + e.w / 2; legs(m, 0, 0);
+      const an = (st === 'pulo' || st === 'ninho') && playAnim(m, 'galinha-foge', 86, e.dir > 0, e.t * 1.4); if (!an) setAnim(m, 'galinha', 86, e.dir > 0);
+      m.position.set(cx, Y(e.y + e.h) - 2 - (an ? m.userData.foot : 0), 0); m.rotation.z = 0; m.visible = st !== 'longe';
+      if (st === 'aviso') { const f = Math.sin(time * 40); m.scale.x *= 1.14 + f * 0.05; m.scale.y *= 1.14 - f * 0.05; m.rotation.z = Math.sin(time * 26) * 0.08; } // arrepiada
+      else if (st === 'pulo') m.rotation.z = -e.dir * Math.max(-0.35, Math.min(0.35, e.vy / 2000));
+      else if (st === 'cansada') { m.scale.y *= 1 + Math.sin(time * 14) * 0.05; m.rotation.z = Math.sin(time * 7) * 0.05; } // ofegante
+      w.visible = m.visible && (st === 'aviso' || st === 'pulo'); w.material.opacity = st === 'aviso' ? 0.9 + Math.sin(time * 20) * 0.3 : 0.5; w.position.set(cx, m.position.y + 34, 2); w.scale.set(170, 130, 1);
+      const mk = st === 'pulo'; chocaMark.material.opacity += ((mk ? 0.75 + 0.2 * Math.sin(time * 18) : 0) - chocaMark.material.opacity) * Math.min(1, live * 12);
+      chocaMark.position.set(e.tx, Y(GROUND) + 18, 6); chocaMark.scale.set(110, 34, 1);
+      const gd = st === 'cansada'; chocaGold.material.opacity += ((gd ? 0.5 + 0.2 * Math.sin(time * 8) : 0) - chocaGold.material.opacity) * Math.min(1, live * 10);
+      chocaGold.position.set(cx, m.position.y + 40, 0.5); chocaGold.scale.set(140, 100, 1);
+      return; }
     if (e.swoop && e.alive) { // o rasante: arrepiado no aviso, inclinado de bico para baixo na descida, asas batendo
       const st = e.st, w = m.userData.warn; legs(m, 0, 0); m.position.y = Y(e.y + e.h);
       if (st === 'aviso') { const f = Math.sin(time * 40); m.scale.x *= 1.12 + f * 0.05; m.scale.y *= 1.12 - f * 0.05; m.rotation.z = Math.sin(time * 26) * 0.08; w.material.opacity = 1.6; w.scale.multiplyScalar(1.35); }
@@ -1496,7 +1537,7 @@ R.frame = (rdt) => {
   if (ARR) {
     const off = S.fireOff > 0 ? Math.min(1, S.fireOff * 3) : 0; // o latido do lobo-guará apaga o ar quente por um instante
     for (const q of fireM) { const fl = 1 + Math.sin(time * 13 + q.ph) * 0.03 + Math.sin(time * 21 + q.ph * 2) * 0.02; q.m.scale.y = 150 * fl * (1 - off * 0.35);
-      q.g.material.opacity = (0.6 + Math.sin(time * 9 + q.ph) * 0.12) * (1 - off * 0.8); q.col.material.opacity = (0.12 + Math.sin(time * 2.2 + q.ph) * 0.04) * (1 - off);
+      q.g.material.opacity = (0.6 + Math.sin(time * 9 + q.ph) * 0.12) * (1 - off * 0.8); q.col.material.opacity = (A2 ? 0.55 + Math.sin(time * 2.2 + q.ph) * 0.12 : 0.12 + Math.sin(time * 2.2 + q.ph) * 0.04) * (1 - off); if (A2) q.col.scale.x = C.FIRE.col * 3.4 * (1 + Math.sin(time * 1.7 + q.ph) * 0.06); // (2.1) a fumaça quente bem visível: mostra onde dá para subir
       if (off && Math.random() < live * 10 && Math.abs(q.f.x - fxS) < 900) spawn({ x: q.f.x + (Math.random() - 0.5) * 40, y: GROUND - 80, vx: (Math.random() - 0.5) * 30, vy: -50 - Math.random() * 40, g: -10, life: 1.4, r: 6, grow: 14, color: 0x8a7a6a });
       if (Math.random() < live * 22 && Math.abs(q.f.x - fxS) < 900) spawn({ x: q.f.x + (Math.random() - 0.5) * 50, y: GROUND - 70, vx: (Math.random() - 0.5) * 40, vy: -160 - Math.random() * 220, g: -30, life: 1.4 + Math.random(), r: 1.6 + Math.random() * 1.6, color: Math.random() < 0.5 ? 0xffb050 : 0xffe08a, z: 14 }); }
     const near = fireM.slice().sort((a, b) => Math.abs(a.f.x - fxS) - Math.abs(b.f.x - fxS));
@@ -1505,8 +1546,10 @@ R.frame = (rdt) => {
     if (R.tub) { const q = R.tub, on = !!S.revealed.pescaria; q.peixes.forEach((f, k) => { const a = time * (0.9 + k * 0.3) + k * 2.1; f.visible = !on; f.position.set(q.t.x + Math.cos(a) * q.t.w * 0.3, Y(GROUND) + 39, 24 + Math.sin(a) * q.t.w * 0.2); f.rotation.y = -a; });
       q.tg.material.opacity = on ? 0.08 : 0.2 + 0.08 * Math.sin(time * 3); }
     if (R.hoop) { const q = R.hoop, on = !!S.revealed.argola; q.gr.rotation.z = Math.sin(time * 1.1) * 0.08; q.gr.rotation.y = Math.sin(time * 0.7) * 0.3; q.hg.material.opacity = on ? 0.12 : 0.28 + 0.12 * beat; }
+    if (scareR && S.scare) { const sc = S.scare, k = sc.hit ? Math.min(1, sc.t / 0.5) : 0; scareR.m.rotation.z = sc.hit ? -1.35 * k * k : Math.sin(time * 18) * 0.12 * sc.wob;
+      scareR.g.material.opacity = sc.hit ? 0 : 0.18 + 0.1 * Math.sin(time * 3); }
     for (const q of lanterns) { const a = Math.sin(time * 0.9 + q.ph) * 0.06; q.m.rotation.z = a; q.g.position.x = q.x + Math.sin(a) * q.h * 0.78; }
-    for (const q of moverM) { const s = q.s; q.m.position.set(s.x + s.w / 2, Y(s.y) - 8, 0); q.b.position.set(s.x + s.w / 2, Y(s.y) - 12, 30); q.b.rotation.x = Math.sin(time * 2.6 + s.x) * 0.25 + beat * 0.2; q.b.children.forEach((f, k) => { f.rotation.z = Math.sin(time * 3 + k + s.x * 0.01) * 0.18; });
+    for (const q of moverM) { const s = q.s; if (q.m.userData.peneira) q.m.position.set(s.x + s.w / 2, Y(s.y) - q.m.userData.peneira * 0.64, 0); else q.m.position.set(s.x + s.w / 2, Y(s.y) - 8, 0); q.b.position.set(s.x + s.w / 2, Y(s.y) - 12, 30); q.b.rotation.x = Math.sin(time * 2.6 + s.x) * 0.25 + beat * 0.2; q.b.children.forEach((f, k) => { f.rotation.z = Math.sin(time * 3 + k + s.x * 0.01) * 0.18; });
       q.g.position.set(s.x + s.w / 2, Y(s.y) + 2, 34); q.g.material.opacity = 0.14 + beat * 0.18; q.m.rotation.z = Math.sin(Math.PI * 2 * bt / s.mover.per + s.mover.ph) * 0.03; }
   }
 
