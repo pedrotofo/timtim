@@ -81,6 +81,21 @@ function gameJsMudou() {
   console.log('\n=== evidência (desktop + iphone) ===');
   if (!await rodar('evidencia.js', [OUT])) falhas++;
 
+  // As fases em qualidade cheia (28/11/2026). O evidencia.js fotografa a tela de titulo em
+  // ?q=0 — e q=0 DESLIGA sombra, profundidade de campo, bloom, nevoa e os fachos (setQuality,
+  // render3d.js). Por 50 commits a unica prova visual do projeto foi uma capa com a direcao de
+  // arte desligada, e foi assim que plataforma feia, cena escura e chefe invisivel passaram.
+  // Aqui o jogo e fotografado por dentro, em ?q=2, nos dois viewports obrigatorios, e as 48
+  // capturas viram duas folhas de contato: uma olhada, nao 48 arquivos.
+  console.log('\n=== fases em qualidade cheia (desktop) ===');
+  const FASES = path.join(OUT, 'fases'), FASES_CEL = path.join(OUT, 'fases-celular');
+  if (!await rodar('capturar-fases.js', [FASES])) falhas++;
+  console.log('\n=== fases em qualidade cheia (celular) ===');
+  if (!await rodar('capturar-fases.js', [FASES_CEL, '--mobile'])) falhas++;
+  console.log('\n=== folhas de contato ===');
+  if (!await rodar('folha-contato.js', [FASES, path.join(OUT, 'folha-desktop.png')])) falhas++;
+  if (!await rodar('folha-contato.js', [FASES_CEL, path.join(OUT, 'folha-celular.png')])) falhas++;
+
   if (gameJsMudou()) {
     console.log('\n=== métricas (game.js mudou: a regra dos 70%) ===');
     if (!await rodar('metricas.js', [url])) falhas++; // a URL vai junto: a porta é sorteada, não é mais a 8765
@@ -94,4 +109,7 @@ function gameJsMudou() {
   }
   fs.writeFileSync(RECIBO, new Date().toISOString() + '\n');
   console.log(`\nProva completa. Recibo: ${path.relative(RAIZ, RECIBO)}`);
+  console.log('Olhe antes de dizer pronto:');
+  console.log('  ' + path.join(path.relative(RAIZ, OUT), 'folha-desktop.png'));
+  console.log('  ' + path.join(path.relative(RAIZ, OUT), 'folha-celular.png'));
 })().catch(e => { console.error('provar.js quebrou: ' + e.message); process.exit(2); });

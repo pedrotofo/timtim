@@ -44,6 +44,7 @@ const servidor = () => http.createServer((req, res) => {
     ? (({ viewport: v, ...r }) => ({ ...r, viewport: { width: v.height, height: v.width }, isMobile: true, hasTouch: true }))(devices['iPhone 13'])
     : { viewport: { width: 960, height: 540 } };
 
+  let falhas = 0;
   for (const fase of [1, 2, 3]) {
     const ctx = await navegador.newContext(opcoes);
     const pg = await ctx.newPage();
@@ -58,7 +59,7 @@ const servidor = () => http.createServer((req, res) => {
     await pg.waitForTimeout(900); await pg.keyboard.press('Space').catch(() => {});
     const jogando = await pg.waitForFunction(() => __tintim.state === 'play', null,
       { timeout: 40000, polling: 50 }).then(() => true, () => false);
-    if (!jogando) { console.log(`FALHA fase ${fase}: não entrou em jogo`); await ctx.close(); continue; }
+    if (!jogando) { console.log(`FALHA fase ${fase}: não entrou em jogo`); falhas++; await ctx.close(); continue; }
     // deixa o cartão de abertura passar
     await pg.waitForFunction(() => !__tintim.S.cine, null, { timeout: 40000, polling: 50 }).catch(() => {});
 
@@ -75,7 +76,7 @@ const servidor = () => http.createServer((req, res) => {
       await pg.screenshot({ path: arq });
       process.stdout.write(`fase ${fase}  ponto ${i + 1}/${PONTOS}  x=${String(x).padStart(5)}  ${path.basename(arq)}\n`);
     }
-    if (erros.length) console.log(`  ! fase ${fase}: ${erros.length} erro(s) no console: ${erros[0].slice(0, 90)}`);
+    if (erros.length) { console.log(`  ! fase ${fase}: ${erros.length} erro(s) no console: ${erros[0].slice(0, 90)}`); falhas++; }
     await ctx.close();
   }
 
@@ -83,4 +84,9 @@ const servidor = () => http.createServer((req, res) => {
   srv.close();
   const n = fs.readdirSync(SAIDA).filter(f => f.endsWith('.png')).length;
   console.log(`\n${n} capturas em ${path.relative(RAIZ, SAIDA)}`);
+  // 28/11/2026: este script passou a ser parte do gate (provar.js), e um gate que nunca reprova
+  // nao e gate. Faltar fase, ou console com erro, reprova.
+  const esperado = 3 * PONTOS;
+  if (n < esperado) { console.log(`faltam capturas: ${n} de ${esperado}`); falhas++; }
+  if (falhas) { console.log(`${falhas} problema(s) na captura das fases.`); process.exit(1); }
 })().catch(e => { console.error('capturar-fases.js quebrou: ' + e.message); process.exit(2); });

@@ -164,6 +164,16 @@ const SWAMP_AR = [309 / 260, 284 / 320, 434 / 240, 279 / 220]; // proporções d
 // versão 3.0: tudo o que era desenhado por código no cenário virou arte quase realista (Google Flow), no estilo dos personagens
 const texSoil = load(VG ? 'tex/vg-chao.jpg' : 'tex/terra.jpg'), texWood = load(VG ? 'tex/vg-madeira.jpg' : 'tex/tabuas.jpg'), texDirt = texSoil;
 const texBark = ARR ? load('tex/casca.jpg') : null, texStraw = ARR ? load('tex/palha.jpg') : null, texTroncos = ARR ? load('props/troncos.png') : null;
+// fase 1: a camada que se PISA tambem passa a ser arte pintada (28/11/2026).
+// Ate aqui o chao, as lajes e a parede dos buracos da fase 1 eram canvas desenhado por codigo,
+// enquanto a fase 2 e a 3 ja usavam arte pintada desde 24/11 (a "versao 3.0" da linha acima).
+// Eram duas fidelidades na mesma tela — fundo pintado, plataforma de placeholder — e era isso
+// que dava a cara de colagem, nao a cor nem a luz. Mesma regra das outras: arte quase realista
+// graduada para a cor da fase (design.md, 24/11/2026).
+const texF1Pedra = ARR ? null : load('tex/pedra-azul.jpg'),   // parede dos buracos e lateral do chao
+      texF1Musgo = ARR ? null : load('tex/musgo.jpg'),        // topo das lajes: pedra com musgo aceso
+      texF1Grama = ARR ? null : load('tex/grama-noite.jpg');  // topo do chao
+[texF1Pedra, texF1Musgo, texF1Grama].forEach(t => { if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 [texSoil, texWood, texBark, texStraw].forEach(t => { if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 const prop = n => load('props/' + n + '.png');
 const texCapim = prop('capim');
@@ -257,10 +267,6 @@ const texPlankSide = canvasTex(256, 256, (x, w, h) => { const r = rng(37);
 const texRope = canvasTex(16, 256, (x, w, h) => { x.fillStyle = '#8a6a44'; x.fillRect(3, 0, 10, h);
   for (let y = -8; y < h; y += 8) { x.strokeStyle = '#4a3420'; x.lineWidth = 2; x.beginPath(); x.moveTo(3, y); x.lineTo(13, y + 7); x.stroke(); }
   x.fillStyle = 'rgba(255,230,190,.25)'; x.fillRect(5, 0, 2, h); }, true);
-const texIvy = canvasTex(256, 64, (x, w, h) => { const r = rng(41); // hera e capim pendurados na borda da tábua
-  for (let i = 0; i < 46; i++) { const bx = r() * w, len = 8 + r() * (h - 12), lean = (r() - 0.5) * 10;
-    x.strokeStyle = i % 4 ? '#1f5a2c' : '#2f7a3a'; x.lineWidth = 1.4; x.beginPath(); x.moveTo(bx, 0); x.quadraticCurveTo(bx + lean, len * 0.5, bx + lean * 0.6, len); x.stroke();
-    for (let k = 6; k < len; k += 7) { x.fillStyle = (i + k) % 3 ? '#2d7a3c' : '#4f9e4a'; x.beginPath(); x.ellipse(bx + lean * (k / len) * 0.8 + (k % 2 ? 3 : -3), k, 3.2, 2, k % 2 ? 0.6 : -0.6, 0, 7); x.fill(); } } });
 // franja de capim e raízes caindo na borda dos buracos (antes a borda era uma cunha preta)
 const texFringe = canvasTex(512, 64, (x, w, h) => { const r = rng(43);
   x.fillStyle = '#0f3a30'; x.fillRect(0, 0, w, 6);
@@ -410,7 +416,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const pit = new THREE.Mesh(planeGeoC, dark); pit.scale.set(16000, 700, 1); pit.rotation.x = -Math.PI / 2; pit.position.set(5000, -300, 180); add(pit);
   const found = new THREE.Mesh(planeGeoC, dark); found.scale.set(16000, 300, 1); found.position.set(5000, -150, -100); add(found);
   // chão: cada trecho é um bloco de pedra coberto de grama; os buracos são vãos de verdade
-  const side = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texRockBlue });
+  const side = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texF1Pedra });
   const grassM = flatMat(ARR ? texCapim : texGrass, { alphaTest: ARR ? 0.4 : 0.35, side: THREE.DoubleSide }); if (ARR) dayMats.push(grassM);
   const grassRow = (x0, x1, y, z, hgt, order) => { const w = x1 - x0, g = new THREE.PlaneGeometry(w, hgt).translate(0, hgt / 2, 0), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / (hgt * (ARR ? AR2.capim : 8)) + z * 0.013);
@@ -447,14 +453,15 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const spans = [];
   C.grounds.forEach(([x, w], i) => {
     const x0 = i === 0 ? -1600 : x, x1 = x + w;
-    if (C.BOSS && x1 > ARENA_X) { mk(x0, ARENA_X, texTurf); mk(ARENA_X, ARENA_X + 2400, texSand, true); spans.push([x0, ARENA_X]); } else { mk(x0, x1, ARR ? texDirt : texTurf); spans.push([x0, x1]); }
+    if (C.BOSS && x1 > ARENA_X) { mk(x0, ARENA_X, texF1Grama); mk(ARENA_X, ARENA_X + 2400, texSand, true); spans.push([x0, ARENA_X]); } else { mk(x0, x1, ARR ? texDirt : texF1Grama); spans.push([x0, x1]); }
   });
   if (C.BOSS) { const curb = new THREE.Mesh(boxUV(14, 10, FD, 60), side); curb.position.set(ARENA_X, 4, FZ); curb.receiveShadow = true; add(curb); }
   // plataformas: tábuas de balanço penduradas nas figueiras por duas cordas, com hera caindo da borda
   // (antes eram lajes de pedra flutuando, sem motivo para estar no ar)
   const plankTop = new THREE.MeshLambertMaterial({ map: texWood, color: 0xcbb8a8, emissive: 0x0e0804 }), plankSide = new THREE.MeshLambertMaterial({ map: texWood, color: 0xb89878, emissive: 0x0e0602 });
   const poleM = new THREE.MeshLambertMaterial({ map: texBark || texWood, color: 0xd8c0a8 }), tieM = new THREE.MeshLambertMaterial({ map: texRope, color: 0xc8a070 });
-  const moss = new THREE.MeshLambertMaterial({ map: texMoss, emissive: 0x0d4a40 }), rootM = flatMat(texRoots, { alphaTest: 0.3 });
+  const moss = new THREE.MeshLambertMaterial({ map: texF1Musgo, emissive: 0x06302a }), rootM = flatMat(texRoots, { alphaTest: 0.3 }); // emissivo menor: o musgo ja vem aceso na arte pintada
+
   if (!ARR) for (const [x, y, w] of C.plats) { // fase 1: lajes de pedra com musgo luminoso e raízes penduradas (como antes)
     const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [side, side, moss, side, side, side]);
     m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = m.receiveShadow = true; add(m);
@@ -502,13 +509,21 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
     r(); r(); // (mantém a mesma sequência de sorteios do cenário)
   }
   // postes com luz quente, e a poça de luz que eles fazem no chão
-  const lampM = flatMat(VG ? prop('vg-lampiao') : ARR ? prop('tocha') : texLamp, { alphaTest: 0.4 }), benchM = flatMat(texBench, { alphaTest: 0.4 });
+  // O poste e o banco da fase 1 voltam a ser a arte pintada (28/11/2026). Eles existiam
+  // (props/poste.png e props/banco.png, do Google Flow) e foram apagados em 24/11 junto com o
+  // commit que deu elementos proprios ao Arraial — a fase 2 parou de usa-los e levou os arquivos
+  // junto, mas a fase 1 nunca os usou: ela ficou com o desenho por codigo. O design.md lista
+  // "postes" e "varais" como elementos da fase 1 desde 24/11, entao isto e fidelidade, nao
+  // decisao nova. Tinta fria porque a fase 1 e azul e a arte veio em luz de dia.
+  const AR_POSTE = 70 / 460, AR_BANCO = 491 / 260, F1_FRIO = 0x8fb4c8;
+  const lampM = flatMat(VG ? prop('vg-lampiao') : ARR ? prop('tocha') : prop('poste'), { alphaTest: 0.4, color: ARR ? 0xffffff : F1_FRIO });
+  const benchM = flatMat(ARR ? texBench : prop('banco'), { alphaTest: 0.4, color: ARR ? 0xffffff : F1_FRIO });
   for (let x = 260, i = 0; x < END - 100; x += 880, i++) {
     if (!spans.some(([a, b]) => x > a + 40 && x < b - 40)) x += 170;
-    const m = add(new THREE.Mesh(planeGeo, lampM)); if (ARR) { m.scale.set(190 * 84 / 420, 190, 1); m.position.set(x, -4, -72); } else { m.scale.set(66, 220, 1); m.position.set(x, 0, -72); }
-    const g = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.6)), -4); g.scale.set(ARR ? 210 : 230, ARR ? 210 : 230, 1); g.position.set(x, ARR ? 172 : 187, -70); pulses.push({ m: g, base: 0.6, ph: i * 2.2, slow: true });
+    const m = add(new THREE.Mesh(planeGeo, lampM)); if (ARR) { m.scale.set(190 * 84 / 420, 190, 1); m.position.set(x, -4, -72); } else { m.scale.set(240 * AR_POSTE, 240, 1); m.position.set(x, 0, -72); }
+    const g = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.6)), -4); g.scale.set(ARR ? 210 : 200, ARR ? 210 : 200, 1); g.position.set(x, ARR ? 172 : 212, -70); // 212: a lanterna do poste pintado fica mais alta que a do desenho antigo pulses.push({ m: g, base: 0.6, ph: i * 2.2, slow: true });
     const pool = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.2)), 0); pool.rotation.x = -Math.PI / 2; pool.scale.set(420, 230, 1); pool.position.set(x, 1.2, -10);
-    if (!ARR && i % 2 === 0 && spans.some(([a, b]) => x + 150 > a + 60 && x + 150 < b - 60)) { const b = add(new THREE.Mesh(planeGeo, benchM)); b.scale.set(112, 56, 1); b.position.set(x + 150, 0, -78); }
+    if (!ARR && i % 2 === 0 && spans.some(([a, b]) => x + 150 > a + 60 && x + 150 < b - 60)) { const b = add(new THREE.Mesh(planeGeo, benchM)); b.scale.set(60 * AR_BANCO, 60, 1); b.position.set(x + 150, 0, -78); }
   }
   // varal de luzinhas nas cores da bandana do Timtim
   const cols = [0xff7a2a, 0xffd23f, 0x35d68f, 0xff5a6e, 0x5aa2ff, 0xfff0d6].map(c => new THREE.Color(c));
@@ -684,7 +699,7 @@ const hedgeM = C.hedges.map(hd => { const m = add(new THREE.Mesh(planeGeo, new T
   m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(0x7dff6a, 0)), 9); m.userData.glow.scale.set(hd.w + 120, 190, 1); m.userData.glow.position.set(hd.x + hd.w / 2, 80, 50);
   return m; });
 // caminho de cheiro: lajes que só aparecem depois de farejadas; crescem do nada com uma luz verde
-const scentMoss = new THREE.MeshLambertMaterial({ map: texMoss, emissive: 0x0e4a2a, color: 0x9fdcc0 });
+const scentMoss = new THREE.MeshLambertMaterial({ map: VG || ARR ? texMoss : texF1Musgo, emissive: 0x0e4a2a, color: 0x9fdcc0 });
 const trailM = C.trails.map(t => t.plats.map(([x, y, w], k) => { const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [scentMoss, scentMoss, scentMoss, scentMoss, scentMoss, scentMoss]);
   m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = true; m.visible = false; add(m);
   const gl = add(new THREE.Mesh(planeGeoC, glowMat(0x7dff6a, 0)), 3); gl.scale.set(w * 1.7, 60, 1); gl.position.set(x + w / 2, GROUND - y, 34);
