@@ -14,6 +14,25 @@ Na dúvida, abra. Não espere o pedido citar a skill.
 As skills de jogo foram escritas para Godot e Unity. O Timtim é three.js no navegador, então use as regras de sensação e
 de desenho de fase e traduza a parte de código para o jeito do projeto (`game/src/game.js`, `render3d.js`, `ui.js`, `main.js`).
 
+## Fontes de verdade — leia antes de mexer em qualquer coisa
+
+@game/docs/design.md
+@docs/ritmo-das-fases.md
+
+Decisões de arte e de jogo vivem datadas no `design.md`; medidas e rota de fase, no
+`ritmo-das-fases.md`. **Nunca re-decida o que já está datado nesses arquivos** — se discorda de
+uma decisão datada, diga, não refaça. (28/11/2026: estes dois arquivos existiam aqui mas o
+`CLAUDE.md` não apontava para eles, então uma sessão nova não os lia sozinha.)
+
+O que cada documento manda:
+
+| Arquivo | Manda em |
+|---|---|
+| `game/docs/design.md` | pilares, cor e sentimento de cada fase, direção de arte datada |
+| `docs/ritmo-das-fases.md` | medidas do pulo, rota de cada buraco, regra dos 70%, ritmo por trecho |
+| `docs/fluxo-de-polimento.md` | **como trabalhar**: os 9 passos, créditos, sons, publicação |
+| `docs/guia-novas-fases.md` | o que o Pedro já reprovou e as receitas que deram certo |
+
 ## Como trabalhar
 Leia antes `docs/fluxo-de-polimento.md`: o fluxo aprovado (jogar com o jogador automático, analisar com fotos, propor em
 pontos numerados, fazer, testar, publicar como artefato) e as regras de créditos, sons, cor por fase e publicação.

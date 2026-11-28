@@ -9,8 +9,18 @@ const { chromium } = require('playwright');
   const errs = []; pg.on('pageerror', e => errs.push(e.message)); pg.on('console', m => m.type() === 'error' && errs.push(m.text()));
   pg.on('requestfailed', r => errs.push('falhou: ' + r.url()));
   const ev = (f, a) => pg.evaluate(f, a);
-  const until = (f, ms = 20000) => pg.waitForFunction(f, null, { timeout: ms, polling: 50 }).then(() => true, () => false);
+  const until = (f, ms = 20000) => pg.waitForFunction(f, null, { timeout: Math.min(120000, ms * F), polling: 50 }).then(() => true, () => false);
   const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg); if (!ok) process.exitCode = 1; };
+  // RITMO (28/11/2026): este teste media em tempo de PAREDE coisas que andam em tempo de JOGO.
+  // Sem placa de video o jogo anda a ~0,4 s de jogo por segundo de parede, entao waitForTimeout(700)
+  // dava ~280 ms de jogo, e esperar 6000 ms por uma cena de 3,2 s de jogo (~8 s de parede) estourava.
+  // Mede-se o ritmo uma vez e todas as esperas passam a sair dele. Numa maquina rapida F fica 1.
+  let F = 1;
+  const mede = async () => { const a = await ev(() => __tintim.S.clock); await pg.waitForTimeout(1000);
+    const b = await ev(() => __tintim.S.clock); F = Math.min(12, Math.max(1, 1 / Math.max(0.08, b - a))); return F; };
+  // espera N segundos de JOGO (nao de parede)
+  const esperaJogo = async (seg, capMs = 60000) => { const alvo = await ev(() => __tintim.S.clock) + seg;
+    return pg.waitForFunction(a => __tintim.S.clock >= a, alvo, { timeout: capMs, polling: 20 }).then(() => true, () => false); };
   const put = (x, y, extra) => ev(([x, y, extra]) => { const p = __tintim.player; Object.assign(p, { x, y, vx: 0, vy: 0, onGround: false, inv: 0, hp: 3, orbit: null, swirlCd: 0, launchT: 0 }, extra || {}); }, [x, y, extra]);
   await pg.goto(url);
   check(await until(() => window.__tintim && __tintim.R.ready && __tintim.state === 'title'), 'abre o título na fase 3');
@@ -19,8 +29,9 @@ const { chromium } = require('playwright');
   check(await until(() => TT.mapa.isOpen() && document.querySelector('#mapa canvas'), 4000), 'Jogar abre o mapa das fases');
   await pg.waitForTimeout(400); await pg.keyboard.press('Enter');
   check(await until(() => __tintim.storyScene === 2 && document.getElementById('storyLine').textContent.includes('pincel do Van Gogh'), 4000), 'antes da fase, o card do Van Gogh triste com o corvo');
-  await pg.waitForTimeout(900); await pg.keyboard.press('Space');
+  await esperaJogo(0.9); await pg.keyboard.press('Space');
   check(await until(() => __tintim.state === 'play' && __tintim.S.cine && __tintim.S.cine.type === 'arraial', 5000), 'depois do card, a fase começa com o cartão dela');
+  console.log(`     (ritmo da maquina: ${(await mede()).toFixed(1)}x de folga nos prazos)`);
   check(await ev(() => document.body.innerText.includes('QUADRO ENCANTADO')), 'o cartão anuncia "O Quadro Encantado"');
   check(await until(() => !__tintim.S.cine, 6000), 'depois do cartão, o controle é liberado (o card já contou a história; o Van Gogh não repete)');
   check(await ev(() => { const m = __tintim.R.dbg.vg(); return m.visible && m.userData.name === 'vangogh-triste'; }), 'o Van Gogh aparece triste no começo');
@@ -132,7 +143,7 @@ const { chromium } = require('playwright');
   check(await ev(() => document.getElementById('btnNext').textContent === 'Ver o mapa'), 'na última fase pronta, o botão leva ao mapa');
   await pg.click('#btnNext');
   check(await until(() => TT.mapa.isOpen() && TT.mapa.state().fase === 3, 3000), 'o mapa abre com o Timtim na fase 3');
-  await pg.waitForTimeout(700); await ev(() => TT.mapa.walk(4)); await pg.waitForTimeout(300);
+  await esperaJogo(0.7); await ev(() => TT.mapa.walk(4)); await pg.waitForTimeout(300);
   check(await ev(() => TT.mapa.state().fase === 3 && !TT.mapa.state().walking && TT.mapa.state().sign.includes('QUINTAL')), 'a fase 4 está trancada: o Timtim não anda até ela e a placa mostra o nome (em breve)');
   check(await ev(() => JSON.parse(localStorage.getItem('tintim-fases') || '{}')[3] === true), 'fase 3 fica marcada como vencida');
   check(errs.length === 0, 'sem erros no console' + (errs.length ? ': ' + errs.slice(0, 3).join(' | ') : ''));
