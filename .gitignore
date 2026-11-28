@@ -7,3 +7,9 @@ site/
 .env*
 !.env.example
 site-v2/
+
+# evidência do gate: prints e recibo gerados por game/tests/provar.js e capturar-fases.js.
+# São 88 MB que se refazem a cada prova — não entram no git (o branch do estúdio já os ignorava).
+production/evidencia/
+production/fases/
+production/fases-celular/
