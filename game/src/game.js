@@ -41,7 +41,10 @@ if (FASE === 2) Object.assign(C, {
   grounds: [[0, 1150], [1670, 700], [3000, 1500], [5880, 280], [6300, 1600]],
   plats: [[430, 250, 120], [700, 330, 450], [2150, 322, 200], [3500, 90, 170], [4120, 140, 150]],
   // tábuas da quadrilha: x e y da posição de descanso, ax/ay = quanto vão e voltam, per = período (s: 4 tempos da trilha, a 97,98 BPM), ph = fase do passo
-  movers: [{ x: 4580, y: 320, w: 150, ax: 100, ay: 0, per: 240 / 97.98, ph: 0 }, { x: 4950, y: 290, w: 140, ax: 0, ay: 70, per: 240 / 97.98, ph: Math.PI },
+  // A de 4200 é a ESTREIA: fica sobre o chão de 3000–4500, então errar custa tempo e nunca coração.
+  // Até 28/11/2026 a mecânica estreava em 4580, dentro do vão de 1380 px: estreava cobrando.
+  movers: [{ x: 4200, y: 320, w: 150, ax: 100, ay: 0, per: 240 / 97.98, ph: 0 },
+           { x: 4580, y: 320, w: 150, ax: 100, ay: 0, per: 240 / 97.98, ph: 0 }, { x: 4950, y: 290, w: 140, ax: 0, ay: 70, per: 240 / 97.98, ph: Math.PI },
            { x: 5280, y: 320, w: 150, ax: 110, ay: 0, per: 240 / 97.98, ph: Math.PI / 2 }, { x: 5600, y: 280, w: 140, ax: 0, ay: 80, per: 240 / 97.98, ph: 0 }],
   fires: [{ x: 3410 }, { x: 4040 }, { x: 6610 }, { x: 7040 }, { x: 7810 }], // as duas últimas ficam nos cantos da arena do lobo-guará
   // brincadeiras juninas: cair dentro do tanque da pescaria solta biscoitos; atravessar a argola revela um biscoito dourado
@@ -55,7 +58,9 @@ if (FASE === 2) Object.assign(C, {
     { x: 2700, y: 170, text: 'Para o Furtão: devolve os brinquedos ou ninguém dança quadrilha com você. Ass.: a Zara.' },
     { x: 3650, y: 20, text: 'Para a Zara: achei o melhor lugar do arraial pra enterrar osso: atrás da barraca de pamonha. Não conta pro Timtim. Ass.: o Elvis.' },
     { x: 6040, y: 300, text: 'Para o Lobo-guará: galinha não é brinquedo! Vai comer fruta-do-lobo. Ass.: todos os cães da vila.' }],
-  checkpoints: [1720, 3060, 5900, 6340],
+  // 4420: a bandeira que faltava antes do vão de 1380 px. Sem ela, morrer na quadrilha custava
+  // 2820 px de repetição — o pior da fase, no pico da fase. Agora custa 1460.
+  checkpoints: [1720, 3060, 4420, 5900, 6340],
   // a Zara e o Elvis ajudam jogando ovo cozido, a comida preferida do Timtim: o primeiro, antes da quadrilha, dá o planar
   // turbinado (cai bem devagar e o ar quente sobe mais); o segundo, antes do trecho final, deixa invencível
   friends: [{ x: 4380, kind: 'chi-pb', power: 'egg' }, { x: 5960, kind: 'chi-br', power: 'mega' }], GIFT_ITEM: 'ovo',
@@ -95,7 +100,10 @@ if (FASE === 3) Object.assign(C, {
   TOY: { id: 'girassol', x: 6175, y: -130 }, // o escondido da fase (o presente do Van Gogh, a bolinha mordedora, vem no fim)
   FOXTXT: { egg: 'Tinta amarela! Pula nas costas quando ele bicar!', fruit: 'Pega a tampinha, corvão!' } // planar não dá altura: o dorso dele fica a 110 px e o pulo cheio sobe 162,
 });
-C.SWIRL = { w: Math.PI * 2 / 1.3, speed: 820 }; // uma volta a cada 1,3 s; a soltura sai a 820 px/s
+// Uma volta a cada 1,8 s; a soltura sai a 820 px/s. Era 1,3 s até 28/11/2026, e aí uma janela útil de
+// ±10° dava 72 ms — abaixo dos 100 ms de tolerância de borda que o próprio jogo dá (decisão 12 do
+// level-design-document: nada pede mais precisão do que a menor tolerância que o jogo oferece).
+C.SWIRL = { w: Math.PI * 2 / 1.8, speed: 820 };
 C.FIRE = { w: 64, h: 62, col: 64, top: -70, lift: -380 }; // a chama não machuca; a coluna de ar quente sobe até y = top
 const { W, H, GROUND, GRAV, JUMP_V, RUN, FAST, LEVEL_END, ARENA_X } = C; // (já com o trecho novo e a fase escolhida)
 // ---- segredos (em coordenadas finais) ----
@@ -662,12 +670,15 @@ TT.update = (rdt) => {
     // pulou o vão sem planar: o tempo desacelera um instante e a dica volta, para dar tempo de segurar o pulo
     if (GT && !S.tut.learned && !S.tut.slowed && !p.onGround && !p.gliding && p.vy > 60 && p.x > GT.edge - 20 && p.x < GT.land - 80) { S.tut.slowed = true; S.slowT = 0.9; emit('tutorial', { kind: 'glideHold' }); }
     if (GT && !S.tut.learned && p.onGround && p.x > GT.land) { S.tut.learned = true; emit('tutorial', { kind: 'glideOk' }); }
-    if (FASE === 2 && !S.tut.fire && p.x > 3130) { S.tut.fire = true; emit('tutorial', { kind: 'fire' }); }
-    if (FASE === 2 && !S.tut.dance && p.x > 4380) { S.tut.dance = true; emit('tutorial', { kind: 'dance' }); }
+    // Os cinco gatilhos recuaram em 28/11/2026 (decisão 7 do level-design-document): o aviso chega
+    // 840 px antes do x em que a mecânica passa a custar coração, e na estreia segura antes de ela
+    // entrar na tela. Antes chegavam de 120 a 320 px antes — a pessoa lia o texto enquanto caía.
+    if (FASE === 2 && !S.tut.fire && p.x > 3060) { S.tut.fire = true; emit('tutorial', { kind: 'fire' }); }
+    if (FASE === 2 && !S.tut.dance && p.x > 3620) { S.tut.dance = true; emit('tutorial', { kind: 'dance' }); }
     // fase 3: as três coisas novas, cada uma na hora em que aparece pela primeira vez
-    if (FASE === 3 && !S.tut.swirl && p.x > 560) { S.tut.swirl = true; emit('tutorial', { kind: 'swirl' }); }
-    if (FASE === 3 && !S.tut.bounce && p.x > 4880) { S.tut.bounce = true; emit('tutorial', { kind: 'bounce' }); }
-    if (FASE === 3 && !S.tut.blink && p.x > 6260) { S.tut.blink = true; emit('tutorial', { kind: 'blink' }); }
+    if (FASE === 3 && !S.tut.swirl && p.x > 260) { S.tut.swirl = true; emit('tutorial', { kind: 'swirl' }); }
+    if (FASE === 3 && !S.tut.bounce && p.x > 4160) { S.tut.bounce = true; emit('tutorial', { kind: 'bounce' }); }
+    if (FASE === 3 && !S.tut.blink && p.x > 5580) { S.tut.blink = true; emit('tutorial', { kind: 'blink' }); }
     if (C.HOOP && !S.revealed.argola && Math.hypot(p.x + p.w / 2 - C.HOOP.x, p.y + p.h / 2 - C.HOOP.y) < C.HOOP.r) { S.revealed.argola = true; emit('hoop', C.HOOP); emit('banner', { text: FASE === 3 ? 'Tubo dourado!' : 'Biscoito dourado!' }); }
     // chegada: o mastro de São João (só sem chefe; no Arraial a vitória é derrotar o lobo-guará)
     if (!C.FOX && p.x + p.w / 2 > C.GOAL_X) { S.mode = 'winning'; S.winT = 0; p.gliding = false; emit('goal', { x: C.MASTRO_X });

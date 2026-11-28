@@ -115,15 +115,21 @@ direita.
 
 **A regra, tirada do pior caso da fase 1:**
 
-> Nenhum ponto de uma fase fica a mais de **2300 px** da bandeira anterior. **No pico da fase, no
-> máximo 1200 px.**
+> Nenhum ponto de uma fase fica a mais de **2300 px** da bandeira anterior (o pior caso da fase 1).
+> **No pico da fase, no máximo 1800 px** — que é o que o pico da própria fase 1 mede (vão de
+> 8120–8280, bandeira em 6480).
+
+> Os 1800 px são medidos, não escolhidos. A primeira versão deste documento dizia 1200, que eu tinha
+> arredondado “para baixo porque pico é pico” — e nenhuma das três fases cumpria, nem a régua. Uma
+> regra que reprova a fase que ninguém reclamou está errada.
 
 A segunda metade é o que falta hoje: a fase 2 tem 2820 px exatamente no pico. Quanto mais difícil o
 trecho, mais perto a bandeira — e a fase 2 faz o inverso (2840 px no trecho mais duro, 440 px no
 mais fácil).
 
 **O que muda:** uma bandeira nova na fase 2 logo antes do vão de 1380 px (item 20). Com ela o pior
-caso da fase 2 cai de 2820 para cerca de 1400 px.
+caso da fase 2 cai de 2820 para **1460 px** — melhor que o próprio pico da fase 1. Mais perto que
+isso não dá: bandeira não fica de pé dentro de um buraco de 1380 px.
 
 ## 6 · Onde mora o conteúdo opcional
 
@@ -139,7 +145,12 @@ Hoje a carta de 4060 da fase 3 fica dentro do pico (x=4000, a revoada de 4 corvo
 **A conta:** o banner segura **2700 ms**, e o Timtim corre a **310 px/s**. Ler o aviso enquanto
 corre custa **837 px**.
 
-> **O gatilho de uma mecânica nova fica pelo menos 840 px antes dela.** Nunca menos de 600 px.
+> **O gatilho fica 840 px antes do x em que a mecânica passa a custar coração.** Na estreia segura
+> basta chegar antes de a mecânica entrar na tela — a tela tem 960 px e a câmera olha à frente.
+
+A distinção importa porque errar a estreia não custa nada: ali o aviso explica o que a pessoa está
+vendo, e não precisa de tempo de reação. Sem ela, a fase 2 fica impossível de arrumar: são 1500 px
+de chão sólido (3000–4500) para ensinar duas coisas, e dois avisos de 840 px não cabem.
 
 | Aviso | Gatilho | Mecânica | Antecedência | |
 |---|---|---|---|---|
@@ -250,6 +261,6 @@ vão de 3350–3550.
 Duas regras viraram número conferível e entram no `metricas.js`:
 
 - **45–70%**: pelo menos dois saltos do caminho principal na faixa (decisão 4).
-- **2300 / 1200 px**: repetição máxima, e no pico (decisão 5).
+- **2300 / 1800 px**: repetição máxima, e no pico (decisão 5).
 
 Sem isso elas viram conselho, e conselho é o que o laudo mostrou que não funciona aqui.
