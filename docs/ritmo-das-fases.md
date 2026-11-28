@@ -83,3 +83,22 @@ Jogue do começo ao chefão sem ajuda e anote:
 2. Qual salto errou mais de 3 vezes? (diga a fase e o que tinha perto)
 3. Qual trecho ficou chato ou comprido demais?
 4. Quanto tempo levou cada fase?
+
+## Achados de 28/11/2026 (medidos por `metricas.js` e `alcance-fase1.js`)
+
+Três coisas que este documento ainda não registrava. Nenhuma foi mexida: medida e rota de fase são
+decisão do Pedro.
+
+1. **A tábua de 8040 (fase 1) fica a menos de 20 px do topo do pulo.** É exatamente o "quase" que
+   a regra desta página proíbe: num computador mais lento ela some do alcance. As tábuas de 5220,
+   6300, 7260 e 8160 já desceram por isso em 25/11; a de 8040 passou.
+2. **O buraco de 8000–8200 da fase 1 (200 px) exige 78% do alcance se pulado direto** (o pulo
+   simples corre 257 px), acima dos 70% desta página. Pela tábua de 7880 o salto é trivial, e é a
+   rota prevista — mas quem tentar direto está no fio da navalha. É a causa da falha intermitente
+   de `alcance-fase1.js` ("buraco 8000-8200, pulo simples"): o teste ia e voltava porque o salto
+   é marginal de verdade, não porque o teste é instável.
+3. **A fase 3 mudou e esta página não acompanhou.** Aqui ainda está escrito "nenhum salto passa de
+   27%", de 25/11. Em 27/11 o vão do trigal foi alargado para 2400–3400 (1000 px) de propósito,
+   para só se atravessar saindo do redemoinho (`docs/fluxo-de-polimento.md`). O `metricas.js` mede
+   80% do alcance ali porque não conhece a rota do redemoinho — a medida está certa, a rota é que
+   é outra. O teste é que precisa aprender o redemoinho, não a fase que precisa encolher.

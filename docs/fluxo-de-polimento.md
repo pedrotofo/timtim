@@ -237,3 +237,29 @@ A fase 1 é a única fora do lugar: este documento registra, em 26/11, "vence na
 no percurso, perdendo 2 corações no chefão". O percurso continua limpo; a luta do Furtão é que
 passou de 2 para 11 corações. Os dois pontos onde ele apanha são a entrada da arena (9440) e a
 parede do fim (10400): ele apanha encurralado nas duas pontas.
+
+## A luta do Furtão: de 11 corações para 2 (28/11/2026)
+
+O jogador automático vencia a fase 1 com 3 mortes e 11 corações, contra os 2 corações registrados
+aqui em 26/11. O percurso (telas 1 a 9) seguia sem tirar um coração sequer: era tudo na arena.
+
+Instrumentado, **100% dos corações eram esbarrão no corpo do Furtão, nenhum era onda de choque**.
+Três de quatro aconteciam com ele em `jump`/`land` e o Timtim a 59–90 px do centro do corpo —
+ou seja, **dentro** dele, no ar.
+
+A causa é o ataque `pound`: ele salta **para onde o Timtim está** (`b.tx = pcx`, em `updateBoss`).
+O alvo é fixado no começo do salto, então quem se move não escapa, e na descida o corpo cobre
+quem estiver ali. O perigo desse ataque deveria ser as **duas ondas** que ele solta ao pousar —
+essas se leem e se pulam.
+
+**Conserto:** `jump` e `land` entraram na lista de estados em que encostar no corpo não tira
+coração (junto de `chew`, `hurt` e `bonk`). Os 0,55 s de `land` são a janela para sair de baixo.
+As ondas continuam tirando. Regressão: `game/tests/furtao-pound.js` — foi visto falhar antes.
+
+**Medido depois, duas corridas:** 4 corações / 1 morte e **2 corações / 0 morte**. E a natureza do
+dano mudou: o `pound` agora machuca pela onda, não pelo corpo.
+
+**Fica aberto:** a dificuldade da luta ainda é sorteada. O ataque sai de
+`pick[Math.floor(Math.random() * pick.length)]`, então duas partidas iguais custam 2 ou 4 corações
+conforme quantos `pound` caírem. Não mexi nisso: mudar como o chefão escolhe já foi reprovado duas
+vezes (o lobo-guará em 26/11 e o Corvo-Borrão em 27/11), e é decisão do Pedro.

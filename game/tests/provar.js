@@ -75,7 +75,7 @@ function gameJsMudou() {
   // chefoes, o mapa e a capa).
   const TESTES = ['smoke.js', 'smoke-arraial.js', 'smoke-quadro.js', 'inicio.js', 'correcoes.js',
     'alcance-fase1.js', 'rasante-fase1.js', 'corvo-sem-papel.js', 'ensaio-arraial.js',
-    'ensaio-quadro.js', 'mapa-capa.js'];
+    'ensaio-quadro.js', 'mapa-capa.js', 'furtao-pound.js'];
   for (const t of TESTES) {
     console.log(`\n=== ${t} ===`);
     if (!await rodar(t, [url])) falhas++;

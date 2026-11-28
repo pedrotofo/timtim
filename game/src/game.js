@@ -985,6 +985,18 @@ function updateBoss(dt, prevBottom, playing) {
       }
     } else { p.vy = -720; p.vx = (pcx < bx ? -1 : 1) * 280; p.dj = true; p.shrugT = 0.45; emit('shrug', { x: bx, y: b.y }); } // ele sacode o Timtim para o alto
   // depois da sacudida o Timtim ainda passa por dentro do corpo dele subindo: isso não é esbarrão, não tira coração
-  } else if (!['chew', 'hurt', 'bonk'].includes(b.state) && p.mega <= 0 && !(p.shrugT > 0)) hurt();
+  // 'jump' entra na lista em 28/11/2026: o ataque 'pound' salta PARA ONDE O TIMTIM ESTÁ
+  // (b.tx = pcx, acima), então quem se move não escapa — o alvo é fixado no começo do salto e, na
+  // descida, o corpo dele cobre quem estiver ali. Medido com o jogador automático: 100% dos
+  // corações perdidos na arena eram esbarrão no corpo, nenhum era onda, e três de quatro com ele
+  // em 'jump' e o Timtim DENTRO do corpo dele, no ar. O perigo deste ataque são as duas ondas que
+  // ele solta ao pousar: essas se leem e se pulam. O corpo caindo não dá janela de leitura.
+  // 'land' entra junto: medido, o coração caía no INSTANTE do pouso, com o Timtim a 0 px do
+  // centro do corpo. Excluir só o 'jump' não resolvia — a troca de estado acontece no mesmo
+  // quadro em que ele encosta no chão. Os 0,55 s de 'land' são a janela para sair de baixo; as
+  // duas ondas nascem a 80 px de cada lado e correm para fora, então quem ficou embaixo tem de
+  // correr, mas não leva dano por ter sido esmagado.
+  // Regressão: game/tests/furtao-pound.js.
+  } else if (!['chew', 'hurt', 'bonk', 'jump', 'land'].includes(b.state) && p.mega <= 0 && !(p.shrugT > 0)) hurt();
 }
 })();
