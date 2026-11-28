@@ -174,6 +174,12 @@ const texF1Pedra = ARR ? null : load('tex/pedra-azul.jpg'),   // parede dos bura
       texF1Musgo = ARR ? null : load('tex/musgo.jpg'),        // topo das lajes: pedra com musgo aceso
       texF1Grama = ARR ? null : load('tex/grama-noite.jpg');  // topo do chao
 [texF1Pedra, texF1Musgo, texF1Grama].forEach(t => { if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; });
+// A face da frente da laje tem 18 unidades de altura e o bloco usa tile 120 (boxUV abaixo): ela
+// mostrava 15% da altura da textura, um recorte liso demais para ler como pedra. Uma copia com
+// o dobro e meio da frequencia vertical faz a mesma arte render no fio da laje. O topo segue na
+// copia original, com a escala grande: eles tem materiais separados no array da caixa.
+const texF1PedraFio = texF1Pedra ? texF1Pedra.clone() : null;
+if (texF1PedraFio) { texF1PedraFio.needsUpdate = true; texF1PedraFio.repeat.set(1, 3.5); }
 [texSoil, texWood, texBark, texStraw].forEach(t => { if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 const prop = n => load('props/' + n + '.png');
 const texCapim = prop('capim');
@@ -416,7 +422,8 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const pit = new THREE.Mesh(planeGeoC, dark); pit.scale.set(16000, 700, 1); pit.rotation.x = -Math.PI / 2; pit.position.set(5000, -300, 180); add(pit);
   const found = new THREE.Mesh(planeGeoC, dark); found.scale.set(16000, 300, 1); found.position.set(5000, -150, -100); add(found);
   // chão: cada trecho é um bloco de pedra coberto de grama; os buracos são vãos de verdade
-  const side = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texF1Pedra });
+  const side = new THREE.MeshLambertMaterial({ map: ARR ? texSoil : texF1Pedra, emissive: ARR ? 0x000000 : 0x0a1c24 }); // o emissivo so na fase 1: sem ele a pedra pintada esmaga no preto e o chao vira uma faixa chapada
+  const platSide = ARR ? side : new THREE.MeshLambertMaterial({ map: texF1PedraFio, emissive: 0x0c2029 });
   const grassM = flatMat(ARR ? texCapim : texGrass, { alphaTest: ARR ? 0.4 : 0.35, side: THREE.DoubleSide }); if (ARR) dayMats.push(grassM);
   const grassRow = (x0, x1, y, z, hgt, order) => { const w = x1 - x0, g = new THREE.PlaneGeometry(w, hgt).translate(0, hgt / 2, 0), uv = g.attributes.uv;
     for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * w / (hgt * (ARR ? AR2.capim : 8)) + z * 0.013);
@@ -463,7 +470,7 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   const moss = new THREE.MeshLambertMaterial({ map: texF1Musgo, emissive: 0x06302a }), rootM = flatMat(texRoots, { alphaTest: 0.3 }); // emissivo menor: o musgo ja vem aceso na arte pintada
 
   if (!ARR) for (const [x, y, w] of C.plats) { // fase 1: lajes de pedra com musgo luminoso e raízes penduradas (como antes)
-    const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [side, side, moss, side, side, side]);
+    const m = new THREE.Mesh(boxUV(w, 18, 70, 120), [platSide, platSide, moss, platSide, platSide, platSide]);
     m.position.set(x + w / 2, GROUND - y - 9, 0); m.castShadow = m.receiveShadow = true; add(m);
     const rt = add(new THREE.Mesh(planeGeoTop, rootM)); rt.scale.set(w * 0.96, 54 + (x % 40), 1); rt.position.set(x + w / 2, GROUND - y - 16, -30); // as raízes ficam atrás do Timtim (na frente, cobriam ele quando pulava por baixo)
     // a borda acesa, no lugar do halo antigo: aquele tinha 1,5x a largura da própria laje e, por

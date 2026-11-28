@@ -6,6 +6,15 @@ e a extensão Claude in Chrome conectada): gere cada peça abaixo no `flow.googl
 
 Numa sessão na nuvem não há como gerar: ver a regra de geração de arte no `CLAUDE.md`.
 
+**Método (tirado da sessão de 24-27/11, que gerou os fundos, props e móveis):** gerar no Flow com
+**Nano Banana 2.1**, pedindo **fundo magenta liso** (não "transparent background": o Flow entrega
+melhor assim), e recortar depois com o `recorta_obj.py`. Os originais ficam em `arte-flow/`, fora
+do git. Custo: 0 créditos.
+
+> `docs/guia-novas-fases.md` e `tools/recorta_obj.py` têm o passo a passo e o recorte, **existem
+> só no clone local do Pedro** — não estão em nenhum commit deste repositório. Vale commitar os
+> dois na próxima sessão no PC.
+
 ## Por que estas peças
 
 Em 24/11/2026 a passada "versão 3.0" trocou cenário desenhado por código por arte pintada —
@@ -40,10 +49,11 @@ franja de capim desenhada em código.
 > toward the bottom. A thin rim of cold cyan moonlight catches the top edge and the nearest
 > roots; everything deeper is near-black. Palette strictly deep blue-teal (#1b3f4a to #07161d)
 > with cyan-mint moss accents. Stylised painterly game art in the visual language of Ori and the
-> Blind Forest. **Transparent background**, no ground plane behind it, no characters, no text,
-> no frame. Vertical composition.
+> Blind Forest. **Flat solid magenta background (#FF00FF)** for cutout, no ground plane behind
+> it, no characters, no text, no frame. Vertical composition.
 
-- **Formato:** PNG com alfa, retrato, por volta de 512×768.
+- **Formato:** gerar com fundo magenta, recortar com `recorta_obj.py` e salvar PNG com alfa,
+  retrato, por volta de 512×768.
 - **Aceite:** a borda de cima tem de ser uma linha reta — se vier arredondada ou em cunha, não
   serve: ela é a informação de onde se pisa. As raízes podem passar da linha para baixo, nunca
   para cima.
@@ -60,10 +70,11 @@ chapada. Uma laje pintada como peça resolve de vez.
 > glowing cyan moss cling to the top edge and spill a little over the front face; a few thin
 > roots and tendrils hang from the underside. Palette strictly deep blue-teal (#1b3f4a to
 > #07161d) with cyan-mint moss. Stylised painterly game art in the visual language of Ori and the
-> Blind Forest. **Transparent background**, no characters, no text, no frame, no cast shadow.
-> Wide horizontal composition.
+> Blind Forest. **Flat solid magenta background (#FF00FF)** for cutout, no characters, no text,
+> no frame, no cast shadow. Wide horizontal composition.
 
-- **Formato:** PNG com alfa, paisagem, por volta de 768×256.
+- **Formato:** gerar com fundo magenta, recortar com `recorta_obj.py` e salvar PNG com alfa,
+  paisagem, por volta de 768×256.
 - **Aceite:** o topo reto e horizontal; a peça tem de funcionar esticada em larguras diferentes
   (as lajes do jogo vão de ~130 a ~260 px), então nada de detalhe forte no meio que denuncie o
   esticão — detalhe nas pontas e na aresta de cima.
