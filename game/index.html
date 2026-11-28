@@ -191,6 +191,10 @@
   .screen.on .card { transform: none; }
   .card h2 { margin: 0; font-family: var(--display); font-weight: 400; font-size: 4.4cqw; letter-spacing: .3cqw; line-height: 1.1; color: #fff; text-shadow: 0 0 1.4cqw rgba(255, 214, 160, .9), 0 0 4cqw rgba(255, 130, 90, .6); }
   .card p { margin: 1.2cqw 0 2.2cqw; font-size: 1.8cqw; font-weight: 500; color: var(--dim); }
+  /* fecho: a última fala da aventura, só na fase 3. Antes, vencida a última fase o jogador caía
+     no mapa entre duas faixas "EM BREVE", sem nada dizer que aquilo era um fim. */
+  #fecho { margin: 1.1cqw 0 0; font-size: max(12px, 1.55cqw); font-weight: 600; font-style: italic; color: var(--text);
+    border-top: 1px solid rgba(255, 255, 255, .14); padding-top: .9cqw; text-shadow: 0 0 1.2cqw rgba(255, 210, 63, .25); }
   .winMonkey { display: block; width: 9cqw; margin: -6cqw auto .4cqw; filter: drop-shadow(0 0 1.6cqw rgba(255, 200, 110, .7)); animation: float 1.6s ease-in-out infinite; }
   .stars { display: flex; justify-content: center; gap: 1.4cqw; margin: 1.8cqw 0 .6cqw; }
   .star { width: 7cqw; height: 7cqw; opacity: .22; transform: scale(.8); }
@@ -369,6 +373,7 @@
       <div class="stat" id="stNotes" style="display:none"><b>0/4</b>Bilhetes da turma</div>
       <div class="stat" id="stTime"><b>0s</b>Tempo</div>
     </div>
+    <p id="fecho" hidden></p>
     <div class="row"><button class="btn" id="btnNext">Próxima fase: O Arraial</button><button class="btn ghost" id="btnAgain">Jogar de novo</button></div>
   </div></section>
 

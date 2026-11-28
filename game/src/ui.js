@@ -87,10 +87,13 @@ function irisOpenFromBlack() { iris.style.transition = 'none'; irisTo(true, { x:
 function begin(fn) { TT.audioInit(); TT.sfx('ui'); irisTo(true, { x: 0.5, y: 0.5 }); setTimeout(() => { fn(); }, 520); }
 // card de introdução: antes de cada fase, um quadro pintado (src/intro.js) com zoom lento e a frase escrita no pergaminho.
 // Se existir a narração da fase (assets/voice/intro-faseN.mp3), ela toca junto. Um toque (ou Enter/Espaço) começa a fase.
+// Os três cards contam UMA história, não três. Até 28/11/2026 só o primeiro falava do Furtão, e as
+// fases 2 e 3 pareciam aventuras soltas — embora o bilhete do arraial já dissesse "Para o Furtão:
+// devolve os brinquedos" e a fase 5 se chame O Covil do Furtão (item 26 do laudo).
 const titleEl = $('title'), STORY = [
   'O Furtão roubou o Macaco Fedido! Ajude Timtim, Zara e Elvis a trazê-lo de volta.',
-  'Alguém está assustando as galinhas do arraial. Descubra quem e ajude o galinheiro.',
-  'O corvo do quadro fugiu com o pincel do Van Gogh! Vamos recuperá-lo?'];
+  'As galinhas do arraial estão assustadas, e o rastro do Furtão leva até lá. Ajude o galinheiro.',
+  'Seguindo o Furtão, a turma entrou num quadro: o corvo fugiu com o pincel do Van Gogh!'];
 const DUR = (TT.intro && TT.intro.durations) || [7, 7, 7];
 let storyTimer = null, vozTimer = null, storyAt = 0, storyI = -1;
 // a frase vai desenhada no pergaminho (canvas); #storyLine guarda o mesmo texto para leitores de tela
@@ -337,7 +340,11 @@ TT.on('win', st => {
   $('btnNext').classList.add('on'); if (FASE >= FASES.length) $('btnNext').textContent = 'Ver o mapa'; // na última fase pronta, o botão leva ao mapa (com as próximas em breve)
   if (FASE < FASES.length) { let n = 8; const lab = 'Próxima fase: ' + FASES[FASE]; $('btnNext').textContent = `${lab} (${n})`; clearInterval(nextT);
     setTimeout(() => { if (S.mode !== 'win') return; clearInterval(nextT); nextT = setInterval(() => { n--; $('btnNext').textContent = `${lab} (${n})`; if (n <= 0) { clearInterval(nextT); $('btnNext').click(); } }, 1000); }, 1900); }
-  if (FASE === 3) { document.querySelector('.winMonkey').src = 'assets/sprites/premio-bolinha.png'; $('winTitle').textContent = 'O pincel voltou!'; $('winText').textContent = 'Timtim pulou nas costas do Corvo-Borrão e devolveu o pincel do Van Gogh. De presente, ganhou uma bolinha mordedora colorida, roxa e verde!'; $('stMain').textContent = 'Pincel de volta';
+  // fecho: só a fase 3 tem. É o fim do que existe, e precisa soar como fim — antes o jogador vencia a
+  // última fase e caía no mapa entre duas faixas "EM BREVE", sem nada dizer que aquilo era um fim.
+  $('fecho').hidden = FASE !== 3;
+  if (FASE === 3) $('fecho').textContent = 'Três brinquedos de volta. O resto ainda está com o Furtão — e a turma já sabe o caminho do covil.';
+  if (FASE === 3) { document.querySelector('.winMonkey').src = 'assets/sprites/premio-bolinha.png'; $('winTitle').textContent = 'O pincel voltou!'; $('winText').textContent = 'Timtim devolveu o pincel do Van Gogh e ganhou uma bolinha mordedora roxa e verde.'; // uma linha só: com o fecho embaixo, duas cortavam a bolinha no alto do card no iPhone deitado $('stMain').textContent = 'Pincel de volta';
     document.querySelector('.winMonkey').style.width = '8cqw'; $('stNotes').lastChild.textContent = 'Cartas ao Theo';
     $('stNotes').style.display = ''; $('stNotes').firstElementChild.textContent = `${st.notes}/${st.notesTotal}`; $('stNotes').classList.toggle('ok', st.notes >= st.notesTotal); }
   else if (FASE === 2) { document.querySelector('.winMonkey').src = 'assets/sprites/premio-chinela.png'; document.querySelector('.winMonkey').style.width = '8.5cqw'; $('winTitle').textContent = 'Galinheiro salvo!'; $('winText').textContent = 'As galinhas expulsaram o lobo-guará para a mata e, de presente, deram ao Timtim uma chinela amarela mordedora!'; $('stMain').textContent = 'Galinheiro salvo';

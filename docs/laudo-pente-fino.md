@@ -444,8 +444,9 @@ Aplicado e empurrado nos dois branches:
 | **B** | item 13: o Furtão marrom (a crina ficou aberta, ver abaixo) | `1262177` |
 | **E** | itens 20, 21, 22 (`aa56b4a`) e 23 (`2f5109a`) | |
 
-**Falta do laudo:** do Grupo **E**, os itens **24 a 26** (separação na tela, zona de leitura, fio do Furtão e
-fecho). Os itens 20 a 23 estão feitos e o `docs/level-design-document.md` existe.
+**Falta do laudo:** do Grupo **E**, os itens **24 e 25** (separação na tela e zona de leitura), e os dois
+são decisão de direção de arte — ver o que foi medido abaixo. Os itens 20 a 23 e 26 estão feitos e o
+`docs/level-design-document.md` existe.
 
 **Aberto, com o número medido:** o pico da fase 3 continua no meio da fase (4000 de 6740) e o chefe
 vem na descida. Alargar os vãos não moveu — o que move é conteúdo no último terço, e isso é desenho
@@ -514,6 +515,39 @@ do preto e ficou na cor do card, mas não é o ponto mais claro do bicho — iss
 animal, decisão de direção de arte, não de conserto. Vale notar que o aviso de **janela** já existe e
 funciona: `foxGlow` (`render3d.js:1199`) acende um brilho dourado em cima do lombo em `tired`, `bonk`
 e `eat`. Com a crina fora do preto, o brilho agora cai sobre uma forma que se enxerga.
+
+### O que o item 26 fechou, e o que os itens 24 e 25 revelaram (28/11/2026)
+
+**Item 26, feito.** Os três cards de história contavam três aventuras soltas: só o primeiro falava do
+Furtão, embora o bilhete do arraial já dissesse *"Para o Furtão: devolve os brinquedos"* e a fase 5
+se chame O Covil do Furtão. Agora os três carregam o fio. E a fase 3 ganhou **fecho**: uma última
+linha no card de vitória — três brinquedos de volta, o resto ainda com o Furtão, e a turma já sabe o
+caminho do covil — em vez de despejar o jogador no mapa entre duas faixas "EM BREVE".
+
+> O fecho estourou o card no iPhone deitado na primeira versão: 399 px de card num viewport de 390,
+> com os botões (a única saída) cortados. Encurtar o texto da vitória para uma linha resolveu: o card
+> com fecho mede 359 px, contra 352 do card sem fecho antes.
+
+**Item 24 — não é conserto, é direção de arte.** Os três pares (`hurt`/`bonk`, `wind`/`tired`,
+`dodge`/bote) de fato **compartilham a pose**: `guara-tonta` para os dois primeiros, `guara-agacha`
+para os dois seguintes, `guara-bote` para os dois últimos. O que os separa hoje é **cor e aviso**, não
+forma: brilho dourado em `tired`/`bonk`/`eat`, vermelho pulsando em `wind`, marca no chão em `air`,
+pisca-pisca de invencibilidade em `hurt`.
+
+> **Tentativa minha, revertida.** Eu li o item como problema de cor e mudei a janela de pisão dos três
+> chefes de âmbar para o menta que o Grupo B fixou como "pode pisar aqui" — porque âmbar é também a
+> cor do biscoito, do tubo dourado e da argola, e aí "pise nele" e "pegue isto" são a mesma cor.
+> **Na fase 1 o aviso sumiu:** menta é a cor da própria noite azul, e o halo desapareceu dentro do
+> cenário. Revertido. A lição: a cor do aviso precisa contrastar com a fase, e "uma cor só para
+> informação" briga com "uma cor por fase" quando a informação é um halo largo e não um filete fino.
+> Quem decide é o `art-director`.
+
+**Item 25 — medido, e é real.** O art bible (Seção 1.2 e "Densidade de prop") manda densidade
+**zero** na faixa onde o Timtim corre e pula. Nas capturas desta sessão, atravessando a zona de
+leitura: na fase 2, a barraca, a fogueira e o tanque da pescaria ficam na altura de corrida; na fase
+3, um girassão gigante cobre a plataforma de 2250. São props do plano do jogo que precisam ir para o
+primeiro plano ou para o fundo — mexer neles é `render3d.js` com julgamento de arte junto, e a
+troca errada esconde o Timtim no iPhone. Fica para o `art-director` com o `technical-artist`.
 
 ### Achadas durante o Grupo B: uma feita, duas ainda abertas
 
