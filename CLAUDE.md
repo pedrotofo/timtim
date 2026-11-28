@@ -93,6 +93,22 @@ mas não rodam o jogo nem tiram print. Quem produz a evidência para eles é o `
 No máximo **3 agentes em paralelo**, e só em arquivos diferentes. `ui.js` foi tocado em 31 dos
 50 commits: é gargalo compartilhado e nunca entra em paralelo com outra tarefa.
 
+## Geração de arte — regra de ferramenta (obrigatória)
+
+Esta regra foi escrita em 21/11/2026 (`c4fe1e9`, junto de `docs/workflow-video-ia.md`) e **foi
+perdida** quando o `CLAUDE.md` do estúdio de agentes substituiu o anterior em 25/11 (`4db45dd`).
+Em 28/11 ela foi quebrada: 270 créditos do Artlist gastos sem perguntar. Está de volta aqui.
+
+- **Imagem = Nano Banana Pro no Google Flow.** É a ferramenta principal e **não gasta crédito**.
+  Toda imagem do jogo (fundo, prop, textura, ficha, card, capa) sai de lá.
+- **Nunca gaste crédito pago (Artlist, OpenArt, Higgsfield, Adobe) para gerar imagem sem o Pedro
+  pedir.** Mostre o custo e espere o "pode" — não basta ele ter pedido a arte.
+- O MCP do Flow está **no PC do Pedro**, não na nuvem:
+  - Sessão rodando no PC (Claude Desktop ou `claude remote-control`): use o MCP do Flow direto.
+  - **Sessão na nuvem** (é o caso quando `list_computer_folders` não oferece pasta): escreva os
+    prompts, o Pedro gera no Flow e salva; só então encaixe e confira.
+- Vídeo gasta crédito em qualquer caminho: sempre mostrar o custo e esperar aprovação.
+
 ## Modo
 
 `project.yaml` é a configuração: `review_mode: lean`, `automation: guided`,
