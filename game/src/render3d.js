@@ -69,7 +69,8 @@ if (C.FASE === 2) { const more = { 'guara-anda': 313 / 320, 'guara-agacha': 601 
 // fase 3: o Corvo-Borrão usa as mesmas poses do lobo-guará (mesmos nomes), os corvos entram no lugar das galinhas,
 // a carta ao Theo no lugar do bilhete, a tampinha no lugar da fruta, o tubo de tinta no lugar do ovo e a mancha de tinta no lugar do chocolate
 if (C.FASE === 3) { const vg = { 'guara-anda': 0.9062, 'guara-agacha': 1.6, 'guara-bote': 0.9656, 'guara-corre': 1.7031, 'guara-tonta': 0.8906, 'guara-uiva': 0.9906,
-    galinha: ['corvo', 1.2478], 'corvo-voa': 0.8696, bilhete: ['carta', 1.285], fruta: ['tampinha', 1.06], tubo: 0.465, 'vangogh-triste': 0.45, 'vangogh-feliz': 0.5575, pincel: 0.6423 };
+    galinha: ['corvo', 1.2478], 'corvo-voa': 0.8696, bilhete: ['carta', 1.285], fruta: ['tampinha', 1.06], tubo: 0.465, 'vangogh-triste': 0.45, 'vangogh-feliz': 0.5575, pincel: 0.6423,
+    cookie: 1.6758 }; /* (27/11) o biscoito do Quadro é pintado em pinceladas, ocre e creme com contorno azul-violeta: o laranja vivo das outras fases gritava no trigal e na noite estrelada */
   for (const k in vg) { const [f, ar] = Array.isArray(vg[k]) ? vg[k] : [k, vg[k]]; AR[k] = ar; TEX[k] = load('sprites/vg/' + f + '.png'); }
   TEX['bandana-asa'] = load('sprites/bandana-asa.png'); }
 // tiras de quadros desenhados: corrida do Timtim (8), corrida dos chihuahuas e andar do pombo (4 cada)
@@ -169,9 +170,12 @@ const texSoil = load(VG ? 'tex/vg-chao.jpg' : 'tex/terra.jpg'), texWood = load(V
 const texBark = ARR ? load('tex/casca.jpg') : null, texStraw = ARR ? load('tex/palha.jpg') : null, texTroncos = ARR ? load('props/troncos.png') : null;
 [texSoil, texWood, texBark, texStraw].forEach(t => { if (t) t.wrapS = t.wrapT = THREE.RepeatWrapping; });
 const prop = n => load('props/' + n + '.png');
-const texCapim = prop('capim');
+/* (27/11) o capim da borda do chão: no Arraial é a grama verde de verdade; no Quadro Encantado era a MESMA, e aquele verde
+   de gramado (matiz 100°, saturação 55%) era a única coisa da fase fora da paleta do Van Gogh — e ainda atravessava todos os
+   vãos numa linha reta. Agora a fase 3 tem a sua faixa: trigo seco e mato em pinceladas, ocre e azul-violeta. */
+const texCapim = prop(VG ? 'capim-vg' : 'capim');
 texCapim.wrapS = THREE.MirroredRepeatWrapping;
-const AR2 = { sebe: 716 / 260, capim: 513 / 120, hera: 426 / 200, folhagem: 593 / 300, banco: 491 / 260 };
+const AR2 = { sebe: 716 / 260, capim: VG ? 445 / 160 : 513 / 120, hera: 426 / 200, folhagem: 593 / 300, banco: 491 / 260 };
 const PLANTS2 = [['samambaia', 302 / 260], ['flores', 328 / 220], ['agapanto', 275 / 300], ['tropical', 337 / 300]].map(([n, ar]) => ({ tex: prop(n), ar }));
 const texFigs = load('bg/figs.png');
 // fase 1, a viagem (Flow, 26/11/2026): o caminho passa por três trechos de floresta. Até a Zara, as figueiras com varais de lanternas;
@@ -699,8 +703,8 @@ sky.scale.set(4700, 2700, 1); sky.position.set(0, 300, -3000);
   }
   // postes com luz quente, e a poça de luz que eles fazem no chão
   const lampM = flatMat(VG ? prop('vg-lampiao') : ARR ? prop('tocha') : P1.poste, { alphaTest: 0.4 }), benchM = flatMat(P1 ? P1.banco : texBench, { alphaTest: 0.4 });
-  for (let x0 = 260, i = 0; x0 < END - 100; x0 += 880, i++) { const x = naChao(x0, 50); // (27/11) o poste/tocha nunca fica em pé em cima de um buraco (antes só andava 170 px e às vezes continuava no vão)
-    const m = add(new THREE.Mesh(planeGeo, lampM)); if (ARR) { m.scale.set(190 * 84 / 420, 190, 1); m.position.set(x, -4, -72); } else { m.scale.set(236 * P1.posteAR, 236, 1); m.position.set(x, -2, -72); }
+  for (let x0 = 260, i = 0; x0 < END - 100; x0 += (VG ? 1560 : 880), i++) { const x = naChao(x0, 50); /* (27/11) no Quadro os lampiões da fileira se somavam aos três fixos do terraço: quatro ou cinco na mesma tela */ // (27/11) o poste/tocha nunca fica em pé em cima de um buraco (antes só andava 170 px e às vezes continuava no vão)
+    const m = add(new THREE.Mesh(planeGeo, lampM)); if (ARR) { m.scale.set(190 * (VG ? VG_AR['vg-lampiao'] : 84 / 420), 190, 1); m.position.set(x, -4, -72); } /* (27/11) o lampião do Quadro usava a proporção da tocha do Arraial (0,20) e saía 32% estreito; agora usa a dele (0,2942) */ else { m.scale.set(236 * P1.posteAR, 236, 1); m.position.set(x, -2, -72); }
     const g = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.6)), -4); g.scale.set(ARR ? 210 : 230, ARR ? 210 : 230, 1); g.position.set(ARR ? x : x + (P1.posteLuz[0] - 0.5) * 236 * P1.posteAR, ARR ? 172 : -2 + 236 * (1 - P1.posteLuz[1]), -70); /* o brilho na lanterna pintada */ pulses.push({ m: g, base: 0.6, ph: i * 2.2, slow: true });
     const pool = add(new THREE.Mesh(planeGeoC, glowMat(PAL.warm, 0.2)), 0); pool.rotation.x = -Math.PI / 2; pool.scale.set(420, 230, 1); pool.position.set(x, 1.2, -10);
     if (!ARR && i % 2 === 0 && spans.some(([a, b]) => x + 150 > a + 60 && x + 150 < b - 60)) { const b = add(new THREE.Mesh(planeGeo, benchM)); b.scale.set(66 * P1.bancoAR, 66, 1); b.position.set(x + 150, -2, -78); }
@@ -866,7 +870,9 @@ if (VG) {
   // a Noite Estrelada: ciprestes, estrelas grandes no céu, e o cipreste do morro do chefão
   { const fm = flatMat(A3.feno, { alphaTest: 0.3 }); for (const [x, h, z, fl] of [[ARENA_X + 520, 190, -130, false], [ARENA_X + 90, 150, -170, true]]) { const m = add(new THREE.Mesh(planeGeo, fm)); m.scale.set(h * 1.7178 * (fl ? -1 : 1), h, 1); m.position.set(x, -8, z); landmarks.push(m); } }
   place('vg-cipreste', 6330, 500, -110); place('vg-cipreste', ARENA_X + 300, 600, -80); place('vg-cipreste', ARENA_X + 820, 420, -120, -6, true);
-  const starTex = load('sprites/vg-estrela.png'), swirlTex = load('sprites/vg-redemoinho.png');
+  /* (27/11) a estrela era outra espiral, igual à do redemoinho: na mesma tela havia quatro círculos iguais e só um dava para
+     entrar. Agora a espiral é só do redemoinho (o que se joga) e a estrela é a da Noite Estrelada, um núcleo aceso com raios. */
+  const starTex = load('sprites/vg/estrela.png'), swirlTex = load('sprites/vg-redemoinho.png');
   const softM = (tex, op) => new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: op, depthWrite: false, fog: false });
   for (const [x, y, s] of [[6150, 560, 140], [6500, 640, 110], [6800, 520, 160], [7150, 640, 120], [7500, 560, 150], [4300, 640, 90], [5200, 600, 110], [5700, 660, 90]]) {
     const m = add(new THREE.Mesh(planeGeoC, softM(starTex, 0.9)), -6); m.scale.set(s, s, 1); m.position.set(x, y, -300); pulses.push({ m, base: 0.9, ph: x * 0.013 }); }
@@ -895,6 +901,8 @@ if (VG) {
   // a moldura dourada no lugar da argola: atravessar revela um tubo de tinta dourado
   if (C.HOOP) { const h = C.HOOP, gr = new THREE.Group(); add(gr); gr.position.set(h.x, GROUND - h.y, 10); const fh = h.r * 2.3;
     const fm = new THREE.Mesh(planeGeoC, mat('vg-moldura')); fm.scale.set(fh * VG_AR['vg-moldura'], fh, 1); gr.add(fm); landmarks.push(fm);
+    /* (27/11) a moldura pairava no céu sem nada segurando: agora pende de um fio escuro, como a argola do Arraial */
+    const fio = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 1.2, 600, 5), new THREE.MeshLambertMaterial({ color: 0x241e3a })); fio.position.y = fh / 2 + 300; gr.add(fio);
     const hg = add(new THREE.Mesh(planeGeoC, glowMat(0xffe14d, 0.35)), 4); hg.scale.set(h.r * 3.4, h.r * 3.4, 1); hg.position.set(h.x, GROUND - h.y, 8); R.hoop = { gr, hg, h }; }
   TT.on('bounce', e => { const q = VGR.toldos.find(q => e.x > q.x - 20 && e.x < q.x + q.w + 20); if (q) q.bt = 0.35; });
 }
@@ -946,7 +954,9 @@ const DRIFT = [], BOKEH = [];
 { const texLeaf = canvasTex(64, 64, x => { const g = x.createLinearGradient(8, 32, 56, 32); g.addColorStop(0, 'rgba(255,255,255,.55)'); g.addColorStop(0.5, '#fff'); g.addColorStop(1, 'rgba(255,255,255,.8)');
     x.fillStyle = g; x.beginPath(); x.moveTo(6, 32); x.quadraticCurveTo(30, 6, 58, 32); x.quadraticCurveTo(30, 54, 6, 32); x.fill();
     x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 2; x.beginPath(); x.moveTo(8, 32); x.lineTo(56, 32); x.stroke(); });
-  const texDab = canvasTex(64, 32, x => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(4, 8, 56, 16, 8); x.fill(); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(8, 18, 48, 3); });
+  /* (27/11) as pinceladas soltas no ar eram um retângulo de cantos arredondados desenhado em código: de perto pareciam
+     adesivos de plástico. Agora é uma pincelada de tinta de verdade, pintada no Flow, quase branca para receber a cor. */
+  const texDab = VG ? load('sprites/vg/pincelada.png') : canvasTex(64, 32, x => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(4, 8, 56, 16, 8); x.fill(); x.fillStyle = 'rgba(0,0,0,.14)'; x.fillRect(8, 18, 48, 3); });
   const cols = VG ? [0xffd23f, 0x4f7cff, 0xfff2c0, 0xff9a3a, 0x2f58c8] : ARR ? [0xffb060, 0xffe0a0, 0xff7a30] : [0x2fb8a0, 0x7de8d8, 0x1f7f86, 0xc9a8ff, 0x9dffe6];
   const r = rng(77), n = MOBILE ? 16 : 28, ember = ARR && !VG;
   for (let i = 0; i < n; i++) { const mat = ember ? glowMat(cols[i % cols.length], 0.9) : new THREE.MeshBasicMaterial({ map: VG ? texDab : texLeaf, color: cols[i % cols.length], transparent: true, opacity: VG ? 0.8 : 0.88, depthWrite: false, side: THREE.DoubleSide, fog: false });
@@ -1067,8 +1077,9 @@ const GOLD = VG ? 'tubo' : 'cookie'; // no quadro, os dourados são tubos de tin
 // fase 3: os tubos de tinta que o Corvo-Borrão derruba (e a marca de onde cada um cai), as manchas que ficam no chão,
 // o pincel do Van Gogh, o próprio Van Gogh e o vermelho de raiva do corvo (uma cópia da silhueta pintada de vermelho por cima)
 const TUBE_TINT = [0xfff4d0, 0x9cc0ff, 0xff9a8a], SPLAT_TINT = [0xffd23f, 0x3f6cff, 0xe8283c];
-const texSplat = canvasTex(128, 48, x => { x.fillStyle = '#fff'; x.beginPath(); x.ellipse(64, 30, 50, 15, 0, 0, 7); x.fill();
-  [[22, 26, 9], [104, 28, 10], [40, 16, 8], [88, 15, 9], [12, 36, 5], [118, 38, 5], [64, 12, 7]].forEach(([cx, cy, r]) => { x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }); });
+/* (27/11) a mancha que fica no chão era uma elipse com sete bolinhas, desenhada em código. Agora é um respingo de tinta a
+   óleo pintado no Flow (quase branco, tingido com a cor do tubo que caiu). */
+const texSplat = VG ? load('sprites/vg/respingo.png') : null;
 const tubeM = VG ? Array.from({ length: 10 }, () => { const m = sprite('tubo', 7, false); m.geometry = planeGeoC; m.visible = false; return m; }) : [];
 const tubeMarkM = VG ? Array.from({ length: 10 }, () => { const m = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSoft, color: 0xff1f44, transparent: true, opacity: 0, depthWrite: false, fog: false })), 4); m.visible = false; return m; }) : [];
 const splatM = VG ? Array.from({ length: 10 }, () => { const m = add(new THREE.Mesh(planeGeoC, new THREE.MeshBasicMaterial({ map: texSplat, transparent: true, depthWrite: false, fog: false })), 5); m.visible = false; return m; }) : [];
@@ -1159,7 +1170,8 @@ TT.on('foxDash', e => dustPuff(e.x, e.y, 12, 360));
 TT.on('foxDodge', e => burst(e.x, e.y + 30, [0xffd9a0, 0xffffff], 10, 220));
 TT.on('foxHit', e => burst(e.x, e.y + 20, [0xff7a2a, 0xfff2dc, 0xffffff], 20, 320));
 TT.on('foxDefeated', e => { confettiT = 5; burst(e.x, GROUND - 260, [0xff7a2a, 0xffd23f, 0x35d68f, 0xff5a6e, 0x5aa2ff, 0xffffff], 50, 420, 300); });
-TT.on('goal', e => { R.flash = 0.35; confettiT = 5; burst(e.x, GROUND - 260, [0xff7a2a, 0xffd23f, 0x35d68f, 0xff5a6e, 0x5aa2ff, 0xffffff], 50, 420, 300); });
+/* (27/11) o confete do fim sai nas cores da fase: no Quadro, tinta dourada, azul cobalto e creme (antes as cores de festa junina da bandana, em todas as fases) */
+TT.on('goal', e => { R.flash = 0.35; confettiT = 5; burst(e.x, GROUND - 260, VG ? [0xffd23f, 0x3f6cff, 0xfff2c0, 0xff9a3a, 0x2f58c8, 0xffffff] : [0xff7a2a, 0xffd23f, 0x35d68f, 0xff5a6e, 0x5aa2ff, 0xffffff], 50, 420, 300); });
 
 // ---------------- pós-processamento ----------------
 const VERT = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
@@ -1335,7 +1347,8 @@ R.frame = (rdt) => {
     const jump = f.hop > 0 ? Math.abs(Math.sin(f.hop * Math.PI / 0.3)) * 28 * Math.min(1, f.hop * 2.5) : party && !run ? Math.abs(Math.sin(f.t * 8 + i * 1.3)) * 24 : 0;
     const hop = jump + (run ? Math.abs(Math.sin(gal)) * 9 : near ? Math.abs(Math.sin(f.t * 7)) * 5 : 0);
     const who = f.kind === 'chi-pb' ? 'zara' : 'elvis', // a Zara é a chihuahua preta e branca (chi-pb); o Elvis é o branco (chi-br)
-      fa = run ? [who + '-corre', 56, f.t * Math.abs(f.vx) / 230] : jump > 2 || near ? [who + '-pula', 62, f.t] : [who + '-parado', 62, f.t + i * 0.7];
+      /* (27/11) a animação de pulo só quando ele pula de verdade: com o Timtim por perto, a Zara e o Elvis tocavam o salto filmado sem sair do chão, e no quadro do ar o cachorro ficava esticado, parecendo outro bicho */
+      fa = run ? [who + '-corre', 56, f.t * Math.abs(f.vx) / 230] : jump > 2 ? [who + '-pula', 62, f.t] : [who + '-parado', 62, f.t + i * 0.7];
     const fAnim = playAnim(m, fa[0], fa[1], f.face < 0, fa[2]); if (!fAnim) setAnim(m, run ? f.kind + '-run' : f.kind, run ? 56 : 62, f.face < 0, Math.floor(gal * 2 / Math.PI), run ? 4 : 1);
     // galope: estica no ar e achata no chão; parado, respira; no pulo de alegria, estica
     const br = run ? 1 + Math.sin(gal * 2) * 0.07 : jump > 2 ? 1.1 : 1 + Math.sin(f.t * 3 + i) * 0.025; m.scale.x *= 2 - br; m.scale.y *= br;
@@ -1524,7 +1537,7 @@ R.frame = (rdt) => {
       q.material.color.setHex(TUBE_TINT[t.c]); q.position.set(t.x, Y(t.y), 7); q.scale.set(74 * AR.tubo, 74, 1); q.rotation.z = t.rot;
       mk2.position.set(t.tx, Y(GROUND) + 22, 6); mk2.scale.set(110, 36, 1); mk2.material.opacity = 0.6 + 0.25 * Math.sin(time * 18); });
     splatM.forEach((q, i) => { const s = S.splats[i]; q.visible = !!s; if (!s) return; const k = Math.min(1, s.t / 0.12);
-      q.material.color.setHex(SPLAT_TINT[s.c]); q.position.set(s.x, Y(GROUND) + 12, 6.5); q.scale.set(120 * (0.5 + 0.5 * k), 40 * (0.5 + 0.5 * k), 1); q.material.opacity = Math.min(1, (1.4 - s.t) * 2); });
+      q.material.color.setHex(SPLAT_TINT[s.c]); q.position.set(s.x, Y(GROUND) + 12, 6.5); q.scale.set(120 * (0.5 + 0.5 * k), 120 / 2.4379 * (0.5 + 0.5 * k), 1); /* (27/11) a altura segue a proporção do respingo pintado */ q.material.opacity = Math.min(1, (1.4 - s.t) * 2); });
     // o pincel caindo e o Van Gogh
     { const b = S.brush; brushM.visible = brushG.visible = !!b; if (b) { brushM.position.set(b.x, Y(b.y) + (b.rest ? 6 + Math.sin(time * 5) * 3 : 0), 7); brushM.rotation.z = b.rest ? 0.9 : b.rot; brushM.scale.set(84 * AR.pincel, 84, 1);
       brushG.position.set(b.x, Y(b.y) + 8, 6); const s = 110 + Math.sin(time * 6) * 10; brushG.scale.set(s, s, 1); } }
@@ -1753,7 +1766,7 @@ const tmpC = new THREE.Color();
 function dayLight(cx) {
   const k = ARR ? 0 : 1; // a cor é da fase inteira: não muda ao longo do caminho
   vilaMat.uniforms.k.value = VG ? ease(Math.max(0, Math.min(1, (cx - 4300) / 1300))) : 0; // no quadro: o dia dos girassóis vira noite estrelada no terraço do café (uma passagem curta, sem as duas pinturas misturadas por muito tempo)
-  if (VG) { vilaMat.uniforms.tint.value.setRGB(0.7, 0.68, 0.73); vilaMat.uniforms.hazeK.value = 0.16; vilaMat.uniforms.flow.value = 0.006; vilaMat.uniforms.t.value = time; } // mais apagado, para o que está na frente se destacar else if (ARR) { vilaMat.uniforms.tint.value.setRGB(0.74, 0.6, 0.52); vilaMat.uniforms.hazeK.value = 0.32; } else vilaMat.uniforms.tint.value.setScalar(0.9); // o fundo do Arraial recua: mais escuro, para o que se mexe aparecer
+  if (VG) { vilaMat.uniforms.tint.value.setRGB(0.7, 0.68, 0.73); vilaMat.uniforms.hazeK.value = 0.16; vilaMat.uniforms.flow.value = 0.006; vilaMat.uniforms.t.value = time; } /* mais apagado, para o que está na frente se destacar */ else if (ARR) { vilaMat.uniforms.tint.value.setRGB(0.74, 0.6, 0.52); vilaMat.uniforms.hazeK.value = 0.32; } else vilaMat.uniforms.tint.value.setScalar(0.9); // o fundo do Arraial recua: mais escuro, para o que se mexe aparecer
   scene.background.copy(DUSK.bg).lerp(NIGHT_.bg, k);
   for (const m of figMats) m.color.copy(m.userData.plano ? DUSK.figF : DUSK.figB).lerp(m.userData.plano ? NIGHT_.figF : NIGHT_.figB, k);
   for (const q of mists) q.m.material.color.copy(DUSK.mist).lerp(q.night, k);

@@ -165,6 +165,39 @@ O Pedro aprovou as fases 2 e 3 e pediu o mapa e a tela inicial juntos. Escolheu 
 - **Corvo-Borrão:** voo, virada, mergulho e pouso em vídeos do Flow (a decolagem é o pouso de trás para a frente), e nenhum
   efeito de papel (teste `corvo-sem-papel.js`).
 
+## Revisão de identidade visual da fase 3 (27/11/2026)
+
+O Pedro pediu para conferir se **tudo** na fase 3 tem a cara do Van Gogh e refazer o que fosse desenho de código ou tivesse
+ficado esquisito. Joguei a fase inteira em 15 telas (`fotos_x.js` com `FASE=3`) e rastreei cada peça no `render3d.js`.
+
+O que sobrava de código ou vinha do Arraial, e o que foi feito:
+
+- **A faixa de capim da borda do chão** era a grama verde de foto do Arraial (`capim.png`), em todas as telas e atravessando
+  todos os vãos numa linha reta. Medido: 28% a 70% daquela faixa em verde puro (matiz 86° a 106°, saturação ~55%), enquanto a
+  terra da fase está em 39°. Agora a fase 3 tem `props/capim-vg.png`: trigo seco e mato em pinceladas, ocre e azul-violeta.
+- **As pinceladas soltas no ar** (`texDab`) eram um retângulo de cantos arredondados de código, com sombra reta: de perto
+  pareciam adesivos de plástico. Agora é `sprites/vg/pincelada.png`, pintada no Flow, quase branca para receber a cor.
+- **A mancha de tinta no chão** (`texSplat`), na luta do chefão, era uma elipse com sete bolinhas. Agora é
+  `sprites/vg/respingo.png`, um respingo de tinta a óleo, com a altura seguindo a proporção da arte.
+- **A estrela do céu era outra espiral**, igual à do redemoinho jogável e à das plataformas que piscam: na tela do ensaio do
+  chefão havia quatro círculos iguais e só um dava para entrar. Agora a espiral é só do redemoinho e a estrela é a da Noite
+  Estrelada (`sprites/vg/estrela.png`): núcleo aceso com raios.
+- **O biscoito** era o mesmo ossinho laranja das outras fases e gritava no trigal e na noite estrelada. A fase 3 tem o seu,
+  pintado (`sprites/vg/cookie.png`), ocre e creme com contorno azul-violeta.
+- **O lampião da fileira** usava a proporção da tocha do Arraial (0,20 em vez de 0,2942) e saía 32% estreito ao lado de outro
+  com a proporção certa. Corrigido, e a fileira passou de 880 para 1560 px (antes dava quatro ou cinco lampiões na mesma tela).
+- **O confete do fim da fase** saía nas cores de festa junina da bandana em todas as fases; no Quadro sai em tinta dourada,
+  azul cobalto e creme.
+- **A moldura dourada** pairava no céu sem nada segurando; agora pende de um fio escuro, como a argola do Arraial.
+- **A Zara e o Elvis** tocavam o salto filmado sem sair do chão quando o Timtim chegava perto, e no quadro do ar o cachorro
+  ficava esticado, parecendo outro bicho. A animação de pulo agora só toca quando eles pulam de verdade.
+- **Defeito antigo fora da fase 3:** um comentário `//` no meio da linha do `dayLight` engolia o `else if (ARR)` seguinte, e a
+  **fase 2 estava sem o recuo do fundo** (o fundo do Arraial devia ficar mais escuro e apagado). Virou `/* */`; o Arraial
+  recupera o recuo que já estava escrito.
+
+Lição: `fotos_x.js` em 15 pontos é o jeito de achar isso. O que não aparece numa tela parada (a mancha do chefão, o confete)
+sai do código: procurar `canvasTex` e geometrias primitivas (`CylinderGeometry`, `TorusGeometry`) ainda em uso na fase.
+
 ## Situação em 27/11/2026
 
 Aprovados: fase 1, fase 2, fase 3, mapa e capa. **Próxima etapa: os cards de introdução.** Depois: fases 4 e 5, seguindo
