@@ -173,8 +173,13 @@ descanso — uma bandeira — antes da arena.
 - Fase 2: pico em 4000–5880 de 6740. Último terço. ok
 - Fase 3: **pico em 4000 de 6740 — no meio**, e o chefe vem na descida.
 
-**O que muda:** com os dois vãos alargados do item 4 (4700–4900 e 5800–6050), o pico da fase 3 anda
-sozinho para o último quarto. É o mesmo conserto.
+**O que muda: nada ainda, e a previsão desta seção estava errada.** A primeira versão dizia que
+alargar dois vãos moveria o pico da fase 3 sozinho. Alarguei **2400 e 4400** (e não 4700 e 5800, que
+tinham colateral demais: três plataformas, um amigo e uma bandeira em cima de buraco), e a conta de
+tensão corrigida mostra o pico **ainda em 4000**, com 4800 como o trecho mais vazio da fase.
+
+O que empurra um pico para o fim é **conteúdo no último terço**, e a fase 3 não tem. Isso é desenho
+novo, não conserto de medida: **fica aberto**, com o número na mão (`node game/tests/fases.js`).
 
 ## 9 · O chefe exige a mecânica da fase?
 

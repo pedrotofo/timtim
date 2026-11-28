@@ -75,11 +75,15 @@ if (FASE === 2) Object.assign(C, {
 // → a Noite Estrelada (estrelas que piscam, o cipreste) → o morro do Corvo-Borrão (o mesmo motor da luta do lobo-guará).
 if (FASE === 3) Object.assign(C, {
   BOSS: false, FOX: true, GLIDE: true, LEVEL_END: 7900, ARENA_X: 7900 - W0, GOAL_X: 7900 - W0 + 120, MASTRO_X: 7900 - W0 + 300, START_X: 200, BPM: 84,
-  grounds: [[0, 1300], [1500, 900], [2650, 700], [3550, 1150], [4900, 900], [6050, 350], [6600, 1300]],
+  // Dois vãos alargados em 28/11/2026 (item 22 do laudo): 2400–2900 e 4400–4900, de 500 px cada.
+  // Antes os seis vãos mediam 200 a 250 px — variação de 50 px na fase inteira — e se atravessavam
+  // com o repertório da fase 1. A fase ensinava cinco coisas e não exigia nenhuma. 500 px passa do
+  // pulo duplo (399) e pede pulo duplo + planar, a 56% do alcance.
+  grounds: [[0, 1300], [1500, 900], [2900, 450], [3550, 850], [4900, 900], [6050, 350], [6600, 1300]],
   // [x, y, largura, quica]: a cama, a cadeira e a estante do quarto; tábuas pintadas; os toldos do café quicam; as mesas
   // (a cama e a cadeira pisam na altura do cobertor e do assento desenhados; as mesas, no tampo)
-  plats: [[380, 372, 230], [718, 312, 84], [1000, 150, 160], [2250, 322, 140], [2750, 330, 150], [3000, 320, 160], [3250, 250, 150],
-          [3750, 320, 170], [4000, 240, 150], [4300, 320, 160], [5000, 340, 200, 1], [5280, 378, 80], [5500, 340, 200, 1], [5730, 378, 80], [6150, 322, 120]],
+  plats: [[380, 372, 230], [718, 312, 84], [1000, 150, 160], [2000, 330, 150], [2250, 322, 140], [3000, 320, 160], [3250, 250, 150],
+          [3750, 320, 170], [4000, 240, 150], [4240, 320, 160], [5000, 340, 200, 1], [5280, 378, 80], [5500, 340, 200, 1], [5730, 378, 80], [6150, 322, 120]],
   // cabeças de girassol que sobem e descem devagar
   movers: [{ x: 1650, y: 330, w: 120, ax: 0, ay: 50, per: 2.6, ph: 0 }, { x: 1900, y: 270, w: 120, ax: 0, ay: 60, per: 2.6, ph: 2 }, { x: 2150, y: 320, w: 120, ax: 0, ay: 50, per: 2.6, ph: 4 }],
   // redemoinhos: pegam o Timtim no ar e giram com ele; apertar o pulo solta na direção em que ele está indo (d = sentido do giro)
@@ -88,13 +92,13 @@ if (FASE === 3) Object.assign(C, {
   // estrelas que piscam: só seguram enquanto estão acesas
   blinks: [{ x: 6420, y: 260, w: 100, per: 2.4, ph: 0 }, { x: 6520, y: 180, w: 100, per: 2.4, ph: 1.2 }],
   fires: [], GLIDE_TUT: null, TUB: null, HOOP: { x: 4150, y: 120, r: 46 },
-  STAMPEDES: [{ at: 3600, n: 3 }, { at: 4320, n: 4 }], // revoadas de corvos rasantes
+  STAMPEDES: [{ at: 3600, n: 3 }, { at: 4320, n: 4 }], // revoadas de corvos rasantes (3600 e 4320 ficam sobre chão)
   NOTES: [{ x: 1060, y: 100, text: 'Para o Theo, o gato do museu: entramos no quadro! Se o Furtão perguntar, a gente não está aqui. Ass.: a Zara.' },
     { x: 2210, y: 240, text: 'Theo, este trigo faz cócegas na barriga. Já mordi três girassóis achando que eram biscoito. Ass.: o Elvis.' },
     { x: 4060, y: 180, text: 'Theo, o céu daqui gira mais que o Timtim correndo atrás do rabo. Ass.: a Zara (tonta).' },
     { x: 5560, y: 150, text: 'Para o Corvo-Borrão: devolve o pincel do Van Gogh! Sem ele não sai nem um girassol. Ass.: a Zara e o Elvis.' }],
   checkpoints: [1560, 3600, 4950, 6080],
-  friends: [{ x: 2800, kind: 'chi-pb', power: 'egg' }, { x: 5150, kind: 'chi-br', power: 'mega' }], GIFT_ITEM: 'tubo',
+  friends: [{ x: 2300, kind: 'chi-pb', power: 'egg' }, { x: 5150, kind: 'chi-br', power: 'mega' }], GIFT_ITEM: 'tubo', // a Zara saiu de 2800: virou buraco
   hedges: [],
   trails: [{ id: 'girassol', at: 6200, plats: [[6260, 20, 110], [6120, -80, 110]] }],
   TOY: { id: 'girassol', x: 6175, y: -130 }, // o escondido da fase (o presente do Van Gogh, a bolinha mordedora, vem no fim)
@@ -172,10 +176,10 @@ function quadroItems() {
   [300, 360].forEach(x => cookie(x, G)); [430, 490, 550].forEach(x => cookie(x, 300)); cookie(740, 280); [1030, 1090].forEach(x => cookie(x, 100));
   [[780, 200], [880, 140], [980, 200]].forEach(([x, y]) => cookie(x, y)); // em volta do primeiro redemoinho
   [1600, 1660].forEach(x => cookie(x, G)); [1710, 1960, 2210].forEach(x => cookie(x, 180)); [2300, 2350].forEach(x => cookie(x, 272));
-  [[2460, 180], [2520, 160], [2580, 180]].forEach(([x, y]) => cookie(x, y)); [2700, 2760].forEach(x => cookie(x, G)); [2800, 2860].forEach(x => cookie(x, 280));
+  [[2460, 180], [2520, 160], [2580, 180]].forEach(([x, y]) => cookie(x, y)); [2950, 3010].forEach(x => cookie(x, G)); [2800, 2860].forEach(x => cookie(x, 280)); // (2700/2760 saíram: o chão ali virou buraco)
   [3050, 3110].forEach(x => cookie(x, 270)); [3300, 3360].forEach(x => cookie(x, 200)); [[3400, 160], [3450, 140], [3500, 160]].forEach(([x, y]) => cookie(x, y));
   for (let x = 3600; x <= 3720; x += 60) cookie(x, G); [3800, 3860, 4050, 4110, 4350, 4410].forEach((x, i) => cookie(x, i < 2 ? 270 : i < 4 ? 190 : 270));
-  [4550, 4610].forEach(x => cookie(x, G)); [[4750, 170], [4800, 150], [4850, 170]].forEach(([x, y]) => cookie(x, y));
+  [4950, 5010].forEach(x => cookie(x, G)); // (4550/4610 saíram: o chão ali virou buraco) [[4750, 170], [4800, 150], [4850, 170]].forEach(([x, y]) => cookie(x, y));
   [5060, 5120].forEach(x => cookie(x, 170)); [5560, 5620].forEach(x => cookie(x, 170)); [5300, 5750].forEach(x => cookie(x, 320));
   [[5880, 170], [5930, 150], [5980, 170]].forEach(([x, y]) => cookie(x, y)); [6120, 6180].forEach(x => cookie(x, 272));
   [6440, 6540].forEach((x, i) => cookie(x, i ? 130 : 210)); [6700, 6760, 6820].forEach(x => cookie(x, G));
@@ -183,7 +187,8 @@ function quadroItems() {
   [[1060, 60], [3300, 170], [5520, 60]].forEach(([x, y]) => it.push({ type: 'gold', x, y, got: false })); // os três tubos de tinta dourados
   it.push({ type: 'gold', x: 4150, y: 60, got: false, trail: 'argola' }); // a moldura dourada revela mais um
   C.NOTES.forEach((n, i) => it.push({ type: 'bilhete', x: n.x, y: n.y, got: false, idx: i })); // cartas ao Theo
-  [3900, 5150, 5650].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false })); // manchas de tinta preta: deixam o Timtim lento
+  // a de 3900 recuou para 3300: ficava 500 px antes do vão novo de 4400, e lento o Timtim não atravessa
+  [3300, 5150, 5650].forEach(x => it.push({ type: 'choco', x, y: GROUND - 34, got: false })); // manchas de tinta preta: deixam o Timtim lento
   it.push({ type: 'toy', id: C.TOY.id, x: C.TOY.x, y: C.TOY.y, got: false, trail: 'girassol' });
   for (const o of it) for (const [px, py, pw] of C.plats.concat(...C.trails.map(t => t.plats))) if (o.x > px - 20 && o.x < px + pw + 20 && o.y < py && o.y > py - 50) o.y = py - 50;
   return it;
@@ -209,7 +214,7 @@ function arraialItems() {
   return it;
 }
 function makeEnemies() {
-  if (FASE === 3) return [[3100, 3000, 3300], [3800, 3600, 4100], [4400, 4300, 4650], [1750, 1520, 2350]] // (o fim do trajeto + a largura do corvo não passa da beirada)
+  if (FASE === 3) return [[3100, 3000, 3300], [3800, 3600, 4100], [4150, 4000, 4300], [1750, 1520, 2350]] // (o fim do trajeto + a largura do corvo não passa da beirada; o de 4400 recuou: 4400–4900 virou buraco)
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));
   if (FASE === 2) return [[2050, 1760, 2340], [3720, 3540, 3900], [6460, 6330, 6560], [6790, 6700, 6900]]
     .map(([x, a, b]) => ({ x, y: GROUND - 30, w: 38, h: 30, a, b, dir: -1, alive: true, t: Math.random() * 6, dy: 0 }));

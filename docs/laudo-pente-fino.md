@@ -442,8 +442,16 @@ Aplicado e empurrado nos dois branches:
 | **B** | borda, névoa e nível de emergência (itens 9 a 12) | `e89468a` |
 | **D** | o relógio do áudio (item 19) | *este commit* |
 | **B** | item 13: o Furtão marrom e a crina do lobo-guará clareada | *este commit* |
+| **E** | itens 20, 21 e 22, depois do `level-design-document` | *este commit* |
 
-**Falta do laudo:** só o Grupo **E** (itens 20 a 26, depois do `level-design-document`).
+**Falta do laudo:** do Grupo **E**, os itens **23 a 26** (ataque do lobo-guará, separação na tela,
+zona de leitura, fio do Furtão e fecho) — nenhum deles depende de desenho de fase. Os itens 20, 21 e
+22 estão feitos, e o `docs/level-design-document.md` existe.
+
+**Aberto, com o número medido:** o pico da fase 3 continua no meio da fase (4000 de 6740) e o chefe
+vem na descida. Alargar os vãos não moveu — o que move é conteúdo no último terço, e isso é desenho
+novo. E a decisão 9 do documento (o Corvo-Borrão exigir a frase da fase 3, ou a frase mudar) é do
+Pedro.
 
 ### O que o Grupo D fechou (28/11/2026)
 
