@@ -12,6 +12,35 @@ obrigatório da matriz de dispositivos.
 
 ---
 
+## Também dá para jogar sem instalar nada
+
+O jogo foi publicado como artefato privado do Pedro em 28/11/2026:
+
+**https://claude.ai/artifact/HoJw7KKy3FZRpF1mwYtpXq**
+
+São 211 arquivos e 55,6 MB — o jogo inteiro, menos os testes, os documentos e as duas fichas de
+referência, que não rodam. Três coisas a saber:
+
+- **O publicador embrulha a página num esqueleto próprio**, então o `index.html` (que é um documento
+  completo) vira um documento dentro do outro. Conferido medindo o arquivo publicado servido no
+  lugar do original: canvas, fundo e safe-area **idênticos** nos dois viewports, sem erro de página.
+  A única perda real é o `user-scalable=no` do viewport do jogo — **no celular um toque duplo pode
+  dar zoom na página**.
+- **É privado.** Compartilhar o link distribui junto a trilha e a locução geradas por IA, que são as
+  três linhas ⚠️ em aberto do `assets/CREDITOS.md`.
+- **Não tem miniatura** (arquivos demais para a captura automática). Dá para pôr uma pelo menu
+  Compartilhar.
+
+Para atualizar o artefato numa próxima sessão, publique passando essa URL — sem ela, sai um artefato
+novo em outro endereço.
+
+## Os controles
+
+Setas ou A/D andam, **Espaço** pula (segurar no ar plana, nas fases 2 e 3), **↓** fareja.
+**Esc** ou **P** pausa, e o botão ❙❙ no canto também. O jogo **pausa sozinho** ao perder o foco da
+janela ou ao trocar de aba (`blur` e `visibilitychange`), então clicar fora dele já para o jogo.
+O ♪ ao lado tira o som.
+
 ## As dez coisas que mudaram, e onde olhar
 
 | # | Onde | O que você deve ver | Se estiver errado |

@@ -580,3 +580,17 @@ troca errada esconde o Timtim no iPhone. Fica para o `art-director` com o `techn
 - **Os testes rodam com `q=0`**, então mudança no nível 0 do render muda o tempo dos testes.
 - **O relógio do jogo corre a cerca de metade do tempo de parede** nesta máquina (WebGL por
   software). Orçamento de espera para cinemática é `CINE`, nunca um número à mão.
+- **Um teste pode ficar verde medindo a coisa errada.** Duas vezes em 28/11/2026: a montagem do
+  `chefes.js` prendia o Timtim a uma distância fixa do chefe, o jogo o empurrava para o colo dele, e
+  a "distância de 493 px" valia 39; e o cronômetro do aviso só contava os avisos vindos de `idle`,
+  então não via a emenda do 3º coração, que vem de `air`. Os dois passavam. **Rodar contra o código
+  sem o conserto é o que pega isso** — e por isso a regra existe.
+- **O `metricas.js` tem um passo intermitente.** O teste do pulo a 30 quadros por segundo estourou
+  um `waitForFunction` de 60 s uma vez em oito rodadas, e passou nas outras sete. Não foi desligado
+  nem marcado para pular. Se falhar, rode de novo antes de procurar causa no jogo.
+- **Cor de aviso não se escolhe pela regra, se escolhe pela fase.** Mudar a janela de pisão do chefe
+  para o menta de "pode pisar aqui" **apagou o aviso na fase 1**: menta é a cor da própria noite azul.
+  Um filete fino aguenta uma cor só nas três fases; um halo largo não.
+- **O que a tela mostra não é o que o arquivo tem.** A crina do lobo-guará lê violeta na fase 2
+  mesmo no sprite original preto: quem pinta de roxo é o `shade` do composite. Antes de graduar um
+  sprite, ponha o **original** na cena e olhe — pode não ser o arquivo.
