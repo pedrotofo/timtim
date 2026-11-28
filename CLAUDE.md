@@ -103,10 +103,16 @@ Em 28/11 ela foi quebrada: 270 créditos do Artlist gastos sem perguntar. Está 
   Toda imagem do jogo (fundo, prop, textura, ficha, card, capa) sai de lá.
 - **Nunca gaste crédito pago (Artlist, OpenArt, Higgsfield, Adobe) para gerar imagem sem o Pedro
   pedir.** Mostre o custo e espere o "pode" — não basta ele ter pedido a arte.
-- O MCP do Flow está **no PC do Pedro**, não na nuvem:
-  - Sessão rodando no PC (Claude Desktop ou `claude remote-control`): use o MCP do Flow direto.
-  - **Sessão na nuvem** (é o caso quando `list_computer_folders` não oferece pasta): escreva os
-    prompts, o Pedro gera no Flow e salva; só então encaixe e confira.
+- O Flow **não é MCP**: é a extensão **Claude in Chrome**, no `flow.google.com` do PC do Pedro
+  (corrigido em 21/11/2026, `1052110` — a versão anterior desta regra dizia "MCP" e estava errada).
+  Quem alcança o Chrome é o Claude que roda **na mesma máquina** que o Chrome.
+  - **Sessão no PC** (Claude Desktop, ou `claude remote-control` no DESKTOP-PM29PCV): as
+    ferramentas `mcp__claude-in-chrome__*` aparecem e dá para gerar no Flow direto, sem o Pedro.
+  - **Sessão na nuvem**: não alcança. O teste de uma linha é procurar
+    `mcp__claude-in-chrome__*` ou `enable__mcp__claude-in-chrome` nas ferramentas: se não
+    existirem, não há Flow nesta sessão, e `list_computer_folders` não resolve — anexar pasta dá
+    shell e arquivos, não a extensão do Chrome. Nesse caso: escreva os prompts e peça ao Pedro,
+    ou peça para ele tocar a parte de arte numa sessão no PC.
 - Vídeo gasta crédito em qualquer caminho: sempre mostrar o custo e esperar aprovação.
 
 ## Modo
