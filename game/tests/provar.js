@@ -74,6 +74,10 @@ function gameJsMudou() {
   console.log('\n=== relogio.js (a física não depende do áudio) ===');
   if (!await rodar('relogio.js', [url])) falhas++;
 
+  // regressão do chefe (item 23 do laudo): ataque por estado e distância, nunca por sorteio puro
+  console.log('\n=== chefes.js (o lobo-guará escolhe, não sorteia) ===');
+  if (!await rodar('chefes.js', [url])) falhas++;
+
   console.log('\n=== evidência (desktop + iphone) ===');
   if (!await rodar('evidencia.js', [OUT])) falhas++;
 

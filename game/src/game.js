@@ -240,8 +240,9 @@ const BOSS = { ballEvery: [5, 6, 7], chew: [3.0, 2.5, 2.1], charge: [520, 590, 6
 // A Zara e o Elvis se revezam: ovo cozido para o Timtim (planar turbinado) e fruta-do-lobo no chão da arena (ele para
 // para comer). No terceiro golpe, as galinhas criam coragem, saem do galinheiro e expulsam o lobo-guará para a mata.
 const FOXC = { prowl: [100, 130, 160], wind: [0.75, 0.6, 0.48], dash: [560, 640, 720], sniff: [1.5, 1.25, 1.0], bonk: [1.3, 1.1, 0.9], eat: [2.3, 2.0, 1.7],
-  roarWind: 0.7, roarOff: 2.0, throwEvery: 7 };
-function makeFox() { return { x: ARENA_X + 640, y: GROUND - 110, w: 120, h: 110, vx: 0, vy: 0, dir: -1, hp: 3, state: FASE === 3 ? 'perch' : 'idle', t: 0, cd: 1.6, atk: '', tx: 0, egg: 5, hurt: 0, roarCd: 0, throws: 0, drops: 0, red: false }; }
+  roarWind: 0.7, roarOff: 2.0, throwEvery: 7,
+  dashMin: 260, pounceMax: 620 }; // de onde cada ataque faz sentido: corrida só com pista, bote só ao alcance
+function makeFox() { return { x: ARENA_X + 640, y: GROUND - 110, w: 120, h: 110, vx: 0, vy: 0, dir: -1, hp: 3, state: FASE === 3 ? 'perch' : 'idle', t: 0, cd: 1.6, atk: '', last: '', tx: 0, egg: 5, hurt: 0, roarCd: 0, throws: 0, drops: 0, red: false }; }
 // ---- o Corvo-Borrão, chefão do Quadro Encantado (usa o mesmo objeto S.fox; desenhado com as poses 'guara-*' da pasta vg) ----
 // O Van Gogh pintou um corvo tão bem feito que ele ganhou vida, se rebelou e fugiu com o pincel favorito do pintor.
 // Rodada: ele voa pelo alto do morro derrubando tubos de tinta (uma marca vermelha no chão mostra onde cada um cai);
@@ -330,12 +331,23 @@ function updateFox(dt, prevBottom, playing) {
     case 'idle': { if (fr && fr.rest && onGround) { go('toFruit'); break; }
       const d = Math.sign(pcx - fx) || f.dir; f.dir = d; f.vx += (d * FOXC.prowl[ph] - f.vx) * Math.min(1, dt * 3);
       f.cd -= dt; if (f.cd <= 0 && onGround) {
-        f.atk = ph >= 1 && !f.roarCd && Math.random() < 0.35 ? 'roar' : Math.random() < 0.55 ? 'pounce' : 'dash'; go('wind'); }
+        // Escolha por ESTADO e DISTÂNCIA, não por sorteio puro. Até 28/11/2026 era um Math.random()
+        // sem anti-repetição e sem olhar a distância — saíam quatro corridas seguidas, e corrida de
+        // 150 px atropela antes de dar para ler o aviso. O Furtão da fase 1 já filtrava o último
+        // ataque: o padrão certo existia no projeto, numa fase só.
+        const dist = Math.abs(pcx - fx), pool = [];
+        // latido: só do 2º coração em diante. Ele derruba quem está planando, então pesa mais quando o Timtim está no ar
+        if (ph >= 1 && !f.roarCd) { pool.push('roar'); if (!p.onGround || p.gliding) pool.push('roar', 'roar'); }
+        if (dist > FOXC.dashMin) pool.push('dash');       // corrida precisa de pista
+        if (dist < FOXC.pounceMax) pool.push('pounce');   // bote pousa onde o Timtim está; longe demais não alcança
+        if (!pool.length) pool.push('pounce');
+        const sem = pool.filter(a => a !== f.last), esc = sem.length ? sem : pool;
+        f.atk = f.last = esc[Math.floor(Math.random() * esc.length)]; go('wind'); }
       break; }
     case 'toFruit': { if (!fr) { go('idle'); f.cd = 0.6; break; } const d = Math.sign(fr.x - fx) || f.dir; f.dir = d; f.vx = d * 330;
       if (Math.abs(fr.x - fx) < 26) { S.fruit = null; f.vx = 0; go('eat'); emit('foxEat', { x: fx, y: GROUND - 40 }); } break; }
     case 'wind': { f.vx *= 0.8; f.dir = Math.sign(pcx - fx) || f.dir; // aviso: agacha (bote), cava o chão (corrida) ou enche o peito (latido)
-      const w = f.atk === 'roar' ? FOXC.roarWind : f.combo ? 0.3 : FOXC.wind[ph];
+      const w = f.atk === 'roar' ? FOXC.roarWind : FOXC.wind[ph]; // (a emenda usava 0,30 s aqui: aviso curto demais para reagir)
       if (f.t >= w) { f.combo = false;
         if (f.atk === 'pounce') { go('air'); f.tx = Math.max(ARENA_X + 80, Math.min(ARENA_X + W - 80, pcx)); f.vy = -900; f.vx = (f.tx - fx) / (2 * 900 / GRAV); emit('foxPounce', { x: fx, y: GROUND }); }
         else if (f.atk === 'roar') { go('roar'); f.roarCd = 6; S.fireOff = FOXC.roarOff; emit('foxRoar', { x: fx - f.dir * 40, y: f.y + 20, first: !S.roarSeen }); S.roarSeen = true;
@@ -343,7 +355,9 @@ function updateFox(dt, prevBottom, playing) {
         else { go('dash'); f.vx = f.dir * FOXC.dash[ph]; emit('foxDash', { x: fx, y: GROUND }); } }
       break; }
     case 'air': if (onGround && f.t > 0.2) { f.vx = 0; S.trauma = Math.min(1, S.trauma + 0.35); emit('land', { x: fx, y: GROUND });
-      if (ph === 2 && Math.random() < 0.45) { f.atk = 'dash'; f.combo = true; go('wind'); } else { go('tired'); emit('foxSniff', { x: fx, y: GROUND }); } } break; // no 3º coração, às vezes emenda o bote com a corrida
+      // no 3º coração, às vezes emenda: pula a janela do 'tired', mas o ataque seguinte é escolhido
+      // pela distância e com o aviso normal. Antes era 'dash' forçado com 0,30 s de aviso, pousando onde o jogador estava.
+      if (ph === 2 && Math.random() < 0.45) { f.combo = true; go('idle'); f.cd = 0; } else { go('tired'); emit('foxSniff', { x: fx, y: GROUND }); } } break;
     case 'dash': if ((f.dir < 0 && f.x <= ARENA_X + 14) || (f.dir > 0 && f.x + f.w >= ARENA_X + W - 14)) { f.vx = 0; go('bonk'); S.trauma = Math.min(1, S.trauma + 0.4); emit('bonk', { x: f.dir < 0 ? f.x : f.x + f.w, y: GROUND - 50 }); } break;
     case 'tired': f.vx *= 0.8; if (f.t > FOXC.sniff[ph]) { go('idle'); f.cd = 1.1 - ph * 0.2; } break; // fuçando o chão, de lombo baixo
     case 'bonk': f.vx *= 0.8; if (f.t > FOXC.bonk[ph]) { go('idle'); f.cd = 1.0; } break;
