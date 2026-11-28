@@ -36,8 +36,13 @@ O que **não** entra na fase 1: bandeirinhas, cenário colorido ou "feliz", vila
 - **O Furtão é marrom**, como na abertura pintada (antes o jogo o deixava cinza-azulado).
   Virou verdade em 28/11/2026: as folhas dele foram **graduadas** para o marrom da abertura
   (R/B 2,05, o mesmo da arte pintada), e não regeradas — são 149 quadros tirados de vídeo. A coleira
-  de espinhos **fica**: a abertura pintada tem coleira. Na mesma passada, a crina do lobo-guará saiu
-  do preto chapado para o marrom quente do card da fase 2, que é onde ela devia estar.
+  de espinhos **fica**: a abertura pintada tem coleira.
+- **A crina do lobo-guará segue preta, e isso é uma decisão em aberto.** Clareá-la foi tentado em
+  28/11/2026 e abandonado: o violeta que aparece na crista não vem do sprite, vem da regra 3 do
+  contraste à moda de Ori — no Arraial laranja as sombras puxam para o roxo. A crina preta absorve
+  esse roxo; qualquer crina de tom médio lê magenta na tela (três graduações testadas). O sprite
+  original, preto, também lê violeta-ardósia na mesma cena. Para a crina ser "o único ponto claro
+  nele", como o art bible pede, ou muda o `shade` da fase 2 ou muda o desenho do bicho.
 - **Interface discreta.** Vidro escuro, contornos finos de luz, letras serifadas que brilham. Nada de contorno grosso.
 
 ## 2.5D

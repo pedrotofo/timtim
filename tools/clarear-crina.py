@@ -1,5 +1,29 @@
 #!/usr/bin/env python3
-"""clarear-crina.py — tira a crina do lobo-guará de preto chapado e a põe no marrom da arte pintada.
+"""clarear-crina.py — NÃO ESTÁ APLICADO. Guardado pelo que ele ensinou, não pelo que ele faz.
+
+TENTATIVA ABANDONADA em 28/11/2026, depois de três ajustes. O que ela ensinou, para ninguém
+gastar as mesmas três horas:
+
+  A crina lê VIOLETA na tela, e o violeta não vem do arquivo — vem do composite da fase 2.
+  O `design.md` (Contraste à moda de Ori, regra 3, 25/11/2026) manda as sombras do Arraial
+  laranja puxarem para o roxo (`shade`). A crina preta original absorve esse roxo e segue
+  lendo como preta. Qualquer crina de tom médio o mostra: aos 0,66 de saturação a crista
+  ficou magenta; mais escura e mais quente (0,74), magenta; com piso de saturação em 0,72,
+  magenta. O corpo não vira roxo porque está em 0,75 de saturação e v 0,54 — uma crina
+  nesse patamar não é mais uma crina escura, é outro bicho.
+
+  Medido com o sprite ORIGINAL na mesma cena: a crina preta também lê violeta-ardósia. O
+  problema é do grade da cena, não do sprite.
+
+Ou seja: clarear a crina por graduação briga com uma decisão datada. Sai do escopo de conserto
+e vira decisão de direção de arte — mudar o `shade` da fase 2, ou redesenhar o bicho com a crina
+clara que o art bible pede ("o único ponto claro nele"). As duas coisas são do Pedro.
+
+O que o item 13 do laudo entregou de verdade foi o Furtão marrom (tools/grade-furtao.py), que é
+o fato não-negociável.
+
+O código abaixo continua funcionando e é o ponto de partida de quem for tentar de novo:
+tira a crina do preto chapado e a põe no marrom do card pintado da fase 2.
 
 Item 13 do laudo do pente fino. A crina é o PONTO FRACO da luta da fase 2 e, pelo art bible, devia
 ser o ponto claro do vilão — no sprite ela era a parte MAIS ESCURA, invisível como alvo.
@@ -22,7 +46,7 @@ Para refazer do original:  git checkout game/assets/anim/guara-*.webp game/asset
 from PIL import Image
 import numpy as np, pathlib, json, sys
 
-HUE, LIFT, SAT, BANDA = 24 / 360.0, 1.6, 0.66, 0.55
+HUE, LIFT, SAT, BANDA = 22 / 360.0, 1.15, 0.72, 0.55
 
 def _hsv(rgb):
     r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
@@ -51,7 +75,10 @@ def clarear(a):
         fr = (np.arange(a.shape[0])[:, None] - y0) / max(y1 - y0, 1)
         w = w * np.clip((BANDA - fr) / 0.12, 0, 1)   # só a metade de cima: as patas pretas ficam
     v2 = v ** (1 / (1 + LIFT * w))          # curva, não soma: o preto chapado é que precisa subir
-    s2 = np.clip(s + (SAT - s) * w * 0.9, 0, 0.78)
+    # piso de saturação, não mistura: misturando, a crina chegava a 0,37 e a sombra ROXA do Arraial
+    # (design.md, regra 3 do contraste) dominava o tom médio e a crista lia magenta na tela. O corpo
+    # não vira roxo porque está em 0,75 — a crina precisa chegar perto disso para ficar quente.
+    s2 = np.clip(np.maximum(s, SAT * w), 0, 0.80)
     dh = (HUE - h + 0.5) % 1 - 0.5
     out = np.clip(_rgb((h + dh * w) % 1, s2, np.clip(v2, 0, 1)), 0, 1)
     return np.concatenate([out * 255, A[..., None]], -1)

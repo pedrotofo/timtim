@@ -441,12 +441,11 @@ Aplicado e empurrado nos dois branches:
 | **C** | interface no celular (itens 14 a 18) | `4def2f8` |
 | **B** | borda, névoa e nível de emergência (itens 9 a 12) | `e89468a` |
 | **D** | o relógio do áudio (item 19) | *este commit* |
-| **B** | item 13: o Furtão marrom e a crina do lobo-guará clareada | *este commit* |
-| **E** | itens 20, 21 e 22, depois do `level-design-document` | *este commit* |
+| **B** | item 13: o Furtão marrom (a crina ficou aberta, ver abaixo) | `1262177` |
+| **E** | itens 20, 21, 22 (`aa56b4a`) e 23 (`2f5109a`) | |
 
-**Falta do laudo:** do Grupo **E**, os itens **23 a 26** (ataque do lobo-guará, separação na tela,
-zona de leitura, fio do Furtão e fecho) — nenhum deles depende de desenho de fase. Os itens 20, 21 e
-22 estão feitos, e o `docs/level-design-document.md` existe.
+**Falta do laudo:** do Grupo **E**, os itens **24 a 26** (separação na tela, zona de leitura, fio do Furtão e
+fecho). Os itens 20 a 23 estão feitos e o `docs/level-design-document.md` existe.
 
 **Aberto, com o número medido:** o pico da fase 3 continua no meio da fase (4000 de 6740) e o chefe
 vem na descida. Alargar os vãos não moveu — o que move é conteúdo no último terço, e isso é desenho
@@ -487,14 +486,22 @@ isso vira cinza — a conta era de saturação e matiz. O alvo saiu da própria 
 arquivo, senão o Furtão ia de R/B 2,01 a 2,58 conforme a pose e mudava de tom ao trocar de pose. As
 onze poses ficaram em **2,05**.
 
-**A crina do lobo-guará** (`tools/clarear-crina.py`, 6 tiras + 6 poses paradas). O card pintado da
-fase 2 tem a crina **marrom-escura e quente** (v 0,46 contra 0,58 do corpo), não preta; o sprite tinha
-0,25 contra 0,54. Sobe por curva, não por soma, porque o que precisa subir é o preto chapado. O que a
-saturação não separa são as **patas**, também pretas — daí a banda vertical: só os 55% de cima da
-caixa opaca **de cada quadro** entram, quadro a quadro dentro da grade. Pata preta é do bicho e fica.
+**A crina do lobo-guará: tentado, e ABANDONADO.** Fica registrado porque custou três graduações e
+porque a causa não é óbvia.
 
-> Na primeira passada a crina ficou lavada e leu como **lilás** contra o laranja do Arraial (saturação
-> 0,34 contra 0,72 do card). Corrigido subindo a saturação de chegada para 0,66.
+O violeta que a crina mostra na tela **não vem do sprite**: vem do composite da fase 2. O `design.md`
+(Contraste à moda de Ori, regra 3, 25/11/2026) manda as sombras do Arraial laranja puxarem para o
+roxo. A crina preta original **absorve** esse roxo e segue lendo preta; qualquer crina de tom médio o
+mostra. Medido: a 0,66 de saturação a crista ficou magenta; mais escura e mais quente, magenta; com
+piso de saturação em 0,72, magenta. E o sprite **original**, preto, posto na mesma cena, também lê
+violeta-ardósia — é o teste que fecha a questão.
+
+Clarear a crina por graduação briga com uma decisão datada. Para ela ser "o único ponto claro nele",
+ou muda o `shade` da fase 2 ou muda o desenho do bicho: **as duas são do Pedro.** O
+`tools/clarear-crina.py` ficou no repositório marcado como não aplicado, com o achado no cabeçalho.
+
+> **Erro meu, corrigido:** a versão anterior deste laudo dizia que a crina tinha sido clareada e
+> estava feita. Estava no repositório e estava errada. O que o item 13 entregou foi o Furtão marrom.
 
 **A coleira de espinhos ficou, de propósito.** O item 13 dizia "sem coleira de espinhos", mas a
 abertura pintada — que é a referência que o `design.md` manda seguir para a cor dele — tem o Furtão
