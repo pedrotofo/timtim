@@ -203,3 +203,37 @@ sai do código: procurar `canvasTex` e geometrias primitivas (`CylinderGeometry`
 Aprovados: fase 1, fase 2, fase 3, mapa e capa. **Próxima etapa: os cards de introdução.** Depois: fases 4 e 5, seguindo
 `docs/guia-novas-fases.md`.
 
+
+## Medida em tempo de jogo, nunca de parede (28/11/2026)
+
+Os testes mediam em tempo de **parede** (`waitForTimeout`, prazos em ms) coisas que andam em tempo
+de **jogo** (`S.clock`, passo fixo de 1/240 s). Numa máquina sem placa de vídeo o jogo anda a
+~0,4 s de jogo por segundo de parede, então:
+
+- esperar 6000 ms pela apresentação do lobo-guará (3,2 s de jogo, ~8 s de parede) estourava;
+- medir a planada depois de `waitForTimeout(700)` media com ~280 ms de jogo, antes de a planada
+  assentar;
+- o amostrador de quadros rodava 2500 ms de parede e exigia mais de 30 quadros, mas o
+  `requestAnimationFrame` saía a ~12 por segundo.
+
+Eram essas as duas falhas que este documento listava como "antiga e instável conhecida", e também
+as que só apareciam **na bateria** (a bateria deixa a máquina mais lenta). Não eram instáveis:
+eram medidas erradas.
+
+**Regra:** em teste, esperar por condição ou por `esperaJogo(segundos)` (tempo de `S.clock`).
+`waitForTimeout` fica só para interface (abrir menu, trocar de tela), e abaixo de 500 ms.
+`smoke-arraial.js` e `smoke-quadro.js` medem o ritmo da máquina uma vez com `mede()` e escalam os
+prazos; numa máquina rápida o fator é 1 e nada muda.
+
+## Jogador automático: o retrato de 28/11/2026, no branch da arte
+
+| Fase | Fim | Mortes | Corações | Biscoitos | Onde doeu |
+|---|---|---|---|---|---|
+| 1 · O Parque | venceu | **3** | **11** | 72/91 | **todos na arena do Furtão** (x 9444 e 10342); percurso sem dano |
+| 2 · O Arraial | venceu | 0 | 0 | 25/57 | — |
+| 3 · O Quadro | venceu | 0 | 1 | 27/60 | — |
+
+A fase 1 é a única fora do lugar: este documento registra, em 26/11, "vence na 1ª vida, sem dano
+no percurso, perdendo 2 corações no chefão". O percurso continua limpo; a luta do Furtão é que
+passou de 2 para 11 corações. Os dois pontos onde ele apanha são a entrada da arena (9440) e a
+parede do fim (10400): ele apanha encurralado nas duas pontas.
