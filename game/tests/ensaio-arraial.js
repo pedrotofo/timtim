@@ -35,12 +35,22 @@ const { chromium } = require('playwright');
   await novo();
   await ev(() => { const p = __tintim.player; Object.assign(p, { x: 2250, y: TT.C.GROUND - p.h, vx: 310, vy: 0, hp: 3, inv: 0 }); __tintim.S.enemies.forEach(e => e.alive = e.choca); });
   await I({ right: true, jump: false });
-  await ate(() => __tintim.player.x + 54 >= 2366, 4000);
-  await I({ jumpPressed: true, jump: true });
+  // 29/11/2026: o pulo agora e apertado DENTRO da pagina, num ponto fixo depois da beirada.
+  // Antes o teste esperava a beirada na pagina e so entao mandava o aperto do Node: a ida e volta
+  // fazia o aperto chegar alguns pixels adiante, as vezes o bastante para passar e as vezes nao —
+  // a falha 1 em 4, sem mudanca nenhuma no jogo. O vao tem 540 px de proposito (decisao de 25/11)
+  // e ali o pulo simples passa de raspao: apertando exatamente na beirada (pe em 2366) faltam
+  // 20 px; 24 px depois passa com 20 px de sobra. O teste cobra essa rota, a de raspao, no mesmo
+  // ponto toda vez. A rota folgada e o pulo duplo + planar (54% do alcance).
+  await ev(() => { window.__u0 = TT.update; window.__pulou = false;
+    TT.update = dt => { const p = __tintim.player;
+      if (!window.__pulou && p.x + 54 >= 2390) { Object.assign(TT.input, { jumpPressed: true, jump: true }); window.__pulou = true; }
+      window.__u0(dt); }; });
   await ate(() => (__tintim.player.onGround && __tintim.player.x > 2400) || __tintim.S.hpLost > 0, 6000);
+  await ev(() => { if (window.__u0) { TT.update = window.__u0; window.__u0 = null; } });
   const r2 = await ev(() => ({ x: Math.round(__tintim.player.x), perdeu: __tintim.S.hpLost }));
   await I({ right: false, jump: false });
-  conf(r2.perdeu === 0 && r2.x > 2850, `do chão, pulando e planando, atravessa o vão da tela 3 (pousou em ${r2.x})`);
+  conf(r2.perdeu === 0 && r2.x > 2850, `do chão, pulando e planando 24 px depois da beirada, atravessa o vão da tela 3 (pousou em ${r2.x})`);
 
   // 3) a dica da quadrilha e a ordem dos amigos
   await ev(() => TT.emit('tutorial', { kind: 'dance' })); // (as dicas importantes entram na fila: espera a vez dela)

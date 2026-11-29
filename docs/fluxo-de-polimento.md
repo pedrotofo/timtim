@@ -71,6 +71,7 @@ Rodar com `PATH` incluindo `/c/Program Files/nodejs` e `/c/Program Files/Python3
 | `joga_fase2.js <pasta> [checkpoint] [x0,x1]` | jogador automático do Arraial: pula beiradas segurando o pulo para planar, faz a pirueta quando não alcança, pula galinhas, debandada, espantalho e chocolate; na arena foge do bote, pula a corrida e ataca planando do ar quente. `LIMITE=60` limita o tempo; o 3º argumento grava o rastro do Timtim entre dois x |
 | `joga_fase3.js <pasta>` | jogador automático do Quadro Encantado: além do que o do Arraial faz, solta do redemoinho quando o giro aponta para a frente; na arena sai de baixo das marcas, pula nas costas do corvo bicando e, do 2º coração em diante, sobe pelo redemoinho do canto e cai nas costas dele voando |
 | `sonda_chefao.js` | começa no último checkpoint com o chefão quase derrotado |
+| `fotos_intro.js <pasta> [--mobile]` | fotografa os três cards de introdução pelo caminho de verdade (o do mapa), em quatro momentos, e mede a duração do card, quando a última palavra aparece e se o toque pula |
 | `telas.js <pasta>` | foto de cada uma das 10 telas da fase 1 em 1280×720 (demora ~7 min sem placa de vídeo) |
 | `fotos_x.js <pasta> 8650,9950` | fotos com o Timtim em pontos exatos (`FASE=2` ou `FASE=3` para as outras fases) |
 | `recorta_obj.py ent sai maxW maxH [luz]` | tira o fundo magenta, corta justo e mede onde fica a lanterna |

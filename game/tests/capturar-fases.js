@@ -59,12 +59,32 @@ const servidor = () => http.createServer((req, res) => {
     // de teclas nao continua, entao as 3 fases falhavam com "nao entrou em jogo". A captura e de
     // arte: ela nao deve depender do caminho de menu.
     await pg.waitForTimeout(400);
-    await pg.evaluate(() => { TT.start(); const S = __tintim.S; S.cine = null; S.mode = 'play'; }).catch(() => {});
+    // 29/11/2026: antes era `TT.start(); S.cine = null; S.mode = 'play'`. O cartao de abertura das
+    // fases 2 e 3 NAO e desenhado pelo jogo: e HTML (#bossCard, ui.js), e quem o tira da tela e o
+    // evento `cineEnd`, que o jogo so emite quando o relogio termina os 3,6 s de S.cine
+    // (game.js). Zerando S.cine a mao, `cineEnd` nunca saia e o cartao ficava GRUDADO por cima das
+    // 8 fotos da fase 2 e das 8 da fase 3 — a arte era conferida atraves de um cartao. A fase 1
+    // saia limpa porque esse cartao so existe de FASE >= 2. Agora a abertura corre sozinha.
+    await pg.evaluate(() => { TT.start(); }).catch(() => {});
     const jogando = await pg.waitForFunction(() => __tintim.S && __tintim.S.mode === 'play', null,
       { timeout: 40000, polling: 50 }).then(() => true, () => false);
     if (!jogando) { console.log(`FALHA fase ${fase}: não entrou em jogo`); falhas++; await ctx.close(); continue; }
-    // deixa o cartão de abertura passar
-    await pg.waitForFunction(() => !__tintim.S.cine, null, { timeout: 40000, polling: 50 }).catch(() => {});
+    // deixa o cartão de abertura passar POR INTEIRO: espera o jogo soltar o S.cine (ele emite
+    // `cineEnd`, que remove o cartão do HTML) e depois espera o cartão sair mesmo da tela.
+    await pg.waitForFunction(() => !__tintim.S.cine, null, { timeout: 60000, polling: 50 }).catch(() => {});
+    const cartaoFora = () => pg.evaluate(() => {
+      const c = document.getElementById('bossCard');
+      return !c || !(c.classList.contains('show') || getComputedStyle(c).opacity > 0.02);
+    }).catch(() => false);
+    await pg.waitForFunction(() => { const c = document.getElementById('bossCard');
+      return !c || !(c.classList.contains('show') || getComputedStyle(c).opacity > 0.02); },
+      null, { timeout: 15000, polling: 100 }).catch(() => {});
+    // Gate de verdade: se o cartão ainda estiver na tela, a folha de contato desta fase não serve
+    // para julgar arte. Reprova em vez de fotografar através dele.
+    if (!await cartaoFora()) {
+      console.log(`FALHA fase ${fase}: o cartão de abertura ainda está na tela na hora de fotografar`);
+      falhas++; await ctx.close(); continue;
+    }
 
     const { inicio, fim } = await pg.evaluate(() => ({ inicio: TT.C.START_X || 200, fim: TT.C.ARENA_X }));
     for (let i = 0; i < PONTOS; i++) {

@@ -135,7 +135,7 @@ escrito depois de cada um.
    820 para 430 px/s, ele acusa "CAIU no buraco".
    A linha da rota da fase 3, no meio desta página, foi reescrita com esses números.
 
-## Achado novo de 28/11/2026, ainda em aberto — decisão do Pedro
+## O vão da tela 3 da fase 2: 540 px é de raspão, de propósito (decidido em 29/11/2026)
 
 **O vão da tela 3 da fase 2 (2370–2910, 540 px) só se atravessa do chão se o pulo for apertado
 DEPOIS da beirada.** Medido varrendo o momento do aperto, com o Timtim correndo a 310 px/s:
@@ -159,14 +159,21 @@ faz o aperto chegar alguns pixels depois da beirada — às vezes o bastante par
 Reproduzido 1 vez em 4 no `game.js` sem mudança nenhuma. **O teste está certo: ele está sentindo
 uma marginalidade de verdade.**
 
-Isto **não foi mexido**, porque é medida de fase e porque a largura de 540 px é uma decisão datada:
-em 25/11 este vão desceu de 630 para 540 px exatamente porque "do chão, pulando e planando, faltavam
-50 px". Ou seja, 540 foi escolhido para passar raspando. O que o Pedro decide:
+**Decisão do Pedro, 29/11/2026: fica a saída (b).** A largura **continua 540 px**, e isso passa a
+estar escrito como intencional: em 25/11 este vão desceu de 630 para 540 exatamente porque "do chão,
+pulando e planando, faltavam 50 px" — 540 foi escolhido para passar raspando. Aqui o pulo simples +
+planar é a rota **de raspão**, o "agora sem rede" do planar, e a rota folgada é o **pulo duplo +
+planar** (54% do alcance). É a única exceção escrita à regra dos 70% desta página, e vale só para
+este vão. Quem apertar exatamente na beirada cai: isso é o ensinamento do lugar, não um defeito.
+A saída (a), estreitar para ~430 px, foi descartada: desfaria uma decisão datada de 25/11.
 
-- **(a)** estreitar o vão para cerca de 430 px, que põe o pulo simples + planar nos 70% e faz o
-  aperto na beirada passar com folga;
-- **(b)** deixar como está, assumindo por escrito que ali o pulo simples é "de raspão" de propósito
-  (é o "agora sem rede" do planar) e que a rota folgada é o pulo duplo + planar — e então mudar o
-  teste para apertar o pulo dentro da página, num ponto fixo depois da beirada, para parar de
-  depender da demora da rede;
-- **(c)** deixar tudo como está, teste intermitente incluído.
+**O que mudou foi o teste, não a fase.** O `tests/ensaio-arraial.js` agora aperta o pulo **dentro da
+página**, num ponto fixo 24 px depois da beirada (pé do Timtim em 2390), por um gancho no
+`TT.update`. Antes ele esperava a beirada na página e mandava o aperto do Node: a ida e volta fazia
+o aperto chegar alguns pixels adiante — às vezes o bastante para passar, às vezes não, e era essa a
+falha 1 em 4. Agora o pouso cai sempre entre x 2879 e 2889: **seis corridas seguidas, seis vezes
+passou**, contra as três em quatro de antes.
+
+**Lição de método:** teste que vai e volta não é teste instável — é teste medindo com régua errada,
+igual às duas falhas "antigas e instáveis" de 28/11, que eram tempo de parede. Quando o jogo cobra
+precisão de pixel, o comando tem de nascer dentro da página.
