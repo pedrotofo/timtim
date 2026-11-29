@@ -9,7 +9,7 @@
 //
 // Uso: node game/tests/provar.js        (ou: npm run provar)
 const http = require('http'), fs = require('fs'), path = require('path');
-const { spawn, execFileSync } = require('child_process');
+const { spawn } = require('child_process');
 
 const RAIZ = path.join(__dirname, '..', '..');         // a raiz do repositório
 const GAME = path.join(RAIZ, 'game');
@@ -40,16 +40,6 @@ function rodar(arquivo, args = []) {
   });
 }
 
-// game.js mudou? então as métricas entram (a regra dos 70%). Sem git, não arrisca: não roda.
-function gameJsMudou() {
-  try {
-    execFileSync('git', ['diff', '--quiet', 'HEAD', '--', 'game/src/game.js'],
-      { cwd: RAIZ, stdio: 'ignore' });
-    return false;                       // saiu 0: sem mudança
-  } catch (e) {
-    return e.status === 1;              // saiu 1: mudou. Outro código: git indisponível
-  }
-}
 
 (async () => {
   fs.mkdirSync(OUT, { recursive: true });
@@ -75,7 +65,13 @@ function gameJsMudou() {
   // chefoes, o mapa e a capa).
   const TESTES = ['smoke.js', 'smoke-arraial.js', 'smoke-quadro.js', 'inicio.js', 'correcoes.js',
     'alcance-fase1.js', 'rasante-fase1.js', 'corvo-sem-papel.js', 'ensaio-arraial.js',
-    'ensaio-quadro.js', 'mapa-capa.js', 'furtao-pound.js'];
+    'ensaio-quadro.js', 'mapa-capa.js', 'furtao-pound.js', 'furtao-saquinho.js', 'metricas.js'];
+  // (28/11/2026) o metricas.js entrou na prova: ele é o instrumento das regras do
+  // docs/ritmo-das-fases.md (nenhum salto acima de 70% do alcance, nenhuma tábua a menos de 20 px
+  // do topo do pulo, rota do redemoinho). Rodado só à mão, ninguém percebeu que a tábua de 8040 da
+  // fase 1 estava no "quase" por 50 commits. Como portão, não passa mais.
+  // Ele rodava aqui por um gancho "se o game.js mudou desde o HEAD" — que, depois do commit,
+  // volta a ser "não roda". É o mesmo buraco por onde a tábua passou. Agora é teste da lista.
   for (const t of TESTES) {
     console.log(`\n=== ${t} ===`);
     if (!await rodar(t, [url])) falhas++;
@@ -99,10 +95,6 @@ function gameJsMudou() {
   if (!await rodar('folha-contato.js', [FASES, path.join(OUT, 'folha-desktop.png')])) falhas++;
   if (!await rodar('folha-contato.js', [FASES_CEL, path.join(OUT, 'folha-celular.png')])) falhas++;
 
-  if (gameJsMudou()) {
-    console.log('\n=== métricas (game.js mudou: a regra dos 70%) ===');
-    if (!await rodar('metricas.js', [url])) falhas++; // a URL vai junto: a porta é sorteada, não é mais a 8765
-  }
 
   srv.close();
 

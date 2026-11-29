@@ -3,11 +3,18 @@
 //   1. O pulo é medido no jogo (passos fixos de 1/240 s): altura e tempo no ar do pulo cheio, do toque curto e do pulo duplo.
 //   2. Para cada buraco do chão, procura a rota mais fácil (chão, tábuas, tábuas móveis, estrelas) e mede cada salto
 //      contra o alcance do movimento: no caminho principal, nenhum salto pode passar de 70% do alcance.
+//   2b. Buraco com REDEMOINHO dentro (fase 3): a rota prevista não é pular, é entrar no redemoinho e sair dele para a
+//      frente. Até 28/11/2026 este teste não conhecia essa rota: media o vão do trigal (2400–3400, alargado de propósito
+//      em 27/11 para 1000 px) como se fosse para pular das tábuas, dava 80% e acusava falha numa fase aprovada. Agora,
+//      quando há redemoinho no buraco, o teste JOGA a travessia de verdade (corre, pula, é pego pelo redemoinho, solta
+//      quando o giro aponta para a frente, plana) e cobra que o Timtim pouse com folga depois da beirada. A rota a pulo
+//      sai dita como informação, não como falha.
 //   3. Tábuas "no quase": uma tábua que só se alcança com o pulo simples não pode ficar a menos de 20 px do topo do pulo.
 //   4. Chocolate (ou mancha de tinta) antes de um buraco: lento, o Timtim ainda tem de conseguir atravessar.
 // Uso: (servidor local na porta 8765 servindo a pasta game/) ; node game/tests/metricas.js [url]
 const { chromium } = require('playwright');
 const GRAV = 2300, JV = -860, RUN = 310, SLOW = 175, DT = 1 / 240, LIMITE = 0.7, FOLGA = 20, SLOW_S = 5;
+const FOLGA_POUSO = 40; // px depois da beirada: um pouso mais justo que isso é margem de pixel, não rota
 
 function traj(move, glideOk, speed) { // trajetória (x, altura) correndo, segurando o pulo (mesma conta do game.js)
   let vy = JV, y = 0, x = 0, djT = 0, used = !move.includes('duplo'), gliding = false; const pts = [];
@@ -50,6 +57,42 @@ function rotas(L, speed) { // para cada buraco do chão: a rota com o salto mais
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
   const pg = await b.newPage({ viewport: { width: 960, height: 540 } });
   const check = (ok, msg) => { console.log((ok ? 'ok   ' : 'FALHA') + ' ' + msg); if (!ok) process.exitCode = 1; };
+  // Joga a travessia de um buraco pelo redemoinho, com as regras do jogador automático de joga_fase3.js:
+  // corre para a direita, pula na beirada segurando o pulo (plana e sobe até a altura do redemoinho),
+  // deixa o redemoinho pegar, e solta quando o giro aponta para a frente (vx > 0,55 e vy < 0,15).
+  // Devolve onde ele pousou. Tudo em tempo de jogo (passo fixo de 1/240 s): o número é o mesmo em
+  // qualquer computador, com ou sem placa de vídeo.
+  const provaRedemoinho = (g0, g1) => pg.evaluate(([g0, g1]) => new Promise(ok => {
+    const S = TT.S, C = TT.C, p = S.player, I = TT.input, u = TT.update;
+    TT.demo.noHurt = true; S.cine = null;
+    if (S.tut) { S.tut.learned = true; S.tut.slowed = true; }  /* a aula do vão não devolve o Timtim para a beirada no meio da medição */
+    S.enemies.forEach(e => (e.alive = false));
+    Object.assign(p, { x: g0 - 220, y: C.GROUND - p.h, vx: 0, vy: 0, onGround: true, hp: 3, inv: 999,
+      orbit: null, gliding: false, landLock: false, swirlCd: 0, launchT: 0 });
+    I.left = I.jump = I.jumpPressed = false; I.right = true;
+    let n = 0, pulou = false, entrou = false, soltou = false, xSolta = 0, swirlX = 0;
+    const fim = r => { TT.update = u; I.right = I.jump = I.jumpPressed = false; ok(r); };
+    TT.update = dt => {
+      /* os controles são decididos ANTES do passo, como no jogador automático */
+      const frente = p.x + p.w, pc = p.x + p.w / 2;
+      I.right = true; I.left = false; I.jumpPressed = false;
+      if (p.orbit) {
+        entrou = true;
+        const sw = C.SWIRLS[p.orbit.i], d0 = sw.d || 1, a = ((p.orbit.a % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
+        const vx = -Math.sin(a) * d0, vy = Math.cos(a) * d0;
+        I.jump = false;
+        if (vx > 0.55 && vy < 0.15) { I.jumpPressed = true; I.jump = true; soltou = true; xSolta = pc; swirlX = sw.x; }
+      } else if (p.onGround && !pulou && frente >= g0 - 2) { I.jumpPressed = true; I.jump = true; pulou = true; }
+      else I.jump = !p.onGround;             /* segura o pulo: sobe mais alto e depois plana */
+      u(dt); n++;
+      if (p.onGround && n > 4 && p.x > g0) return fim({ entrou, soltou, swirlX, pousou: true,
+        sobra: p.x - g1, voo: soltou ? p.x + p.w / 2 - xSolta : 0, x: Math.round(p.x) });
+      if (p.y > C.GROUND + 220 || n > 240 * 14) return fim({ entrou, soltou, swirlX, pousou: false, sobra: -1,
+        voo: soltou ? p.x + p.w / 2 - xSolta : 0, x: Math.round(p.x) });
+    };
+    setTimeout(() => fim({ entrou, soltou, swirlX, pousou: false, sobra: -1, voo: soltou ? p.x + p.w / 2 - xSolta : 0, x: Math.round(p.x) }), 30000);
+  }), [g0, g1]);
+
   const pulos = [];
   for (const f of [1, 2, 3]) {
     await pg.goto(base + '?fase=' + f + '&q=0&r=' + Date.now() + '#fase' + f + '-jogar');
@@ -72,8 +115,23 @@ function rotas(L, speed) { // para cada buraco do chão: a rota com o salto mais
     console.log(`     pulo na fase ${f}: cheio ${L.pulo.cheio.altura} px (${L.pulo.cheio.noAr} s no ar), toque ${L.pulo.toque.altura} px, duplo ${L.pulo.duplo.altura} px (${L.pulo.duplo.noAr} s)`);
     const { out, T, moves } = rotas(L, RUN);
     for (const g of out) {
-      if (!g.best) { check(g.ajudas, `fase ${f}, buraco ${g.g0}-${g.g1}: sem rota só com pulo e planar${g.ajudas ? ' (atravessa com redemoinho, fogueira ou toldo)' : ''}`); continue; }
-      const pior = g.best.path.reduce((a, p) => (p.k > a.k ? p : a));
+      // Buraco com redemoinho dentro: a rota prevista é o redemoinho, não o pulo. Joga a travessia.
+      // O redemoinho é a rota prevista só onde pular NÃO resolve. Onde o pulo já atravessa dentro
+      // dos 70% (os buracos de 4700 e 5800 têm redemoinho perto, mas se pulam), vale a conta normal.
+      const swDentro = (L.swirls || []).filter(sw => sw.x > g.g0 && sw.x < g.g1);
+      if (swDentro.length && (!g.best || g.best.worst > LIMITE)) {
+        if (g.best) { const pr = g.best.path.reduce((a, q) => (q.k > a.k ? q : a));
+          console.log(`     fase ${f}, buraco ${g.g0}-${g.g1}: a pulo daria ${(g.best.worst * 100).toFixed(0)}% (${pr.A.n} → ${pr.B.n}, ${pr.m}) — não é a rota; a rota é o redemoinho`); }
+        const r = await provaRedemoinho(g.g0, g.g1);
+        check(r.entrou, `fase ${f}, buraco ${g.g0}-${g.g1} (${g.g1 - g.g0} px): correndo e pulando na beirada, o redemoinho pega o Timtim`);
+        check(r.soltou, `fase ${f}, buraco ${g.g0}-${g.g1}: a soltura para a frente acontece (giro do redemoinho de ${r.swirlX})`);
+        check(r.pousou && r.sobra >= FOLGA_POUSO,
+          `fase ${f}, buraco ${g.g0}-${g.g1} (${g.g1 - g.g0} px): atravessa pelo redemoinho`
+          + (r.pousou ? ` e pousa ${Math.round(r.sobra)} px depois da beirada (mínimo ${FOLGA_POUSO})` : ` — CAIU no buraco, parou em x ${r.x}`)
+          + `; voo de ${Math.round(r.voo)} px desde a soltura`);
+        continue; }
+      if (!g.best) { check(g.ajudas, `fase ${f}, buraco ${g.g0}-${g.g1}: sem rota só com pulo e planar${g.ajudas ? ' (atravessa com fogueira ou toldo)' : ''}`); continue; }
+      const pior = g.best.path.reduce((a, q) => (q.k > a.k ? q : a));
       check(g.best.worst <= LIMITE, `fase ${f}, buraco ${g.g0}-${g.g1} (${g.g1 - g.g0} px): salto mais difícil a ${(g.best.worst * 100).toFixed(0)}% do alcance (${pior.A.n} → ${pior.B.n}, ${pior.m})`); }
     // tábuas no quase: altura acima do chão entre (topo do pulo simples - FOLGA) e o topo, sem outra tábua por perto para chegar por cima
     const ap = apexOf(T[moves[0]]);

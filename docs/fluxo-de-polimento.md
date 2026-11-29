@@ -45,9 +45,11 @@ português simples, sem termo técnico.
 6. **Testar:**
    - Um teste novo para cada mecânica nova em `game/tests/` (ver o teste falhar na versão antiga antes de confiar nele),
      listado no `game/README.md`.
-   - Rodar a bateria inteira: `inicio`, `correcoes`, `smoke`, `smoke-quadro`, `smoke-arraial`, `alcance-fase1`, `rasante-fase1`.
+   - **Durante o trabalho, rode só o teste que você mexeu.** A bateria inteira é `node game/tests/provar.js`,
+     **uma vez, no fim** (ela roda os 14 testes e escreve as duas folhas de contato; olhe as duas).
      Se algo falhar, rodar de novo sozinho e rodar **sem a mudança** (git stash) para saber se a falha é antiga.
-     (Falha antiga e instável conhecida: no Arraial, "planando, a queda fica lenta" / "soltando o pulo".)
+     (As duas "falhas antigas e instáveis" do Arraial não eram instáveis: eram medidas em tempo de parede.
+     Consertadas em 28/11 — ver "Medida em tempo de jogo" abaixo. Se alguma voltar, suspeite de `waitForTimeout`.)
    - Jogar a fase inteira de novo com o jogador automático.
 7. **Registrar:** `game/assets/CREDITOS.md` (cada arquivo novo: origem, ferramenta, data), commit no git com a mensagem em
    português e `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
@@ -259,7 +261,26 @@ As ondas continuam tirando. Regressão: `game/tests/furtao-pound.js` — foi vis
 **Medido depois, duas corridas:** 4 corações / 1 morte e **2 corações / 0 morte**. E a natureza do
 dano mudou: o `pound` agora machuca pela onda, não pelo corpo.
 
-**Fica aberto:** a dificuldade da luta ainda é sorteada. O ataque sai de
-`pick[Math.floor(Math.random() * pick.length)]`, então duas partidas iguais custam 2 ou 4 corações
-conforme quantos `pound` caírem. Não mexi nisso: mudar como o chefão escolhe já foi reprovado duas
-vezes (o lobo-guará em 26/11 e o Corvo-Borrão em 27/11), e é decisão do Pedro.
+## O saquinho de ataques do Furtão (28/11/2026, aprovado pelo Pedro)
+
+Depois do conserto acima sobrava uma coisa: **a dificuldade da luta era sorteada.** O ataque saía de
+`pick[Math.floor(Math.random() * pick.length)]`, então quantos saltos (`pound`) caíam numa partida
+era sorte — e o salto é o ataque caro, o que encurrala o Timtim. Duas corridas da mesma luta
+custaram 2 e 4 corações. Para uma criança isso é a diferença entre "difícil" e "injusto", e sem
+culpa dela.
+
+O que **não** foi mexido: nenhum ataque, nenhum tempo, nenhuma exigência nova. Mudar o que o chefão
+faz já foi reprovado duas vezes (lobo-guará em 26/11, Corvo-Borrão em 27/11).
+
+**O conserto é só na ordem.** Os ataques entram num saquinho embaralhado e saem um por vez até o
+saquinho esvaziar; então embaralha de novo. Em cada rodada de três, cada ataque sai exatamente uma
+vez. Quem joga continua sem saber qual vem agora (a ordem é embaralhada e nunca repete o mesmo
+ataque duas vezes seguidas, inclusive na virada de um saquinho para o outro). O que acaba é a
+partida que sai barata e a que sai caríssima.
+
+Teste novo `game/tests/furtao-saquinho.js`, visto falhar na versão antiga: lá ele acusa rodadas com
+nenhum salto e rodadas com dois (`contagens: 0,1,1,1,1,1,0,1,1,2`) — que é exatamente a causa dos
+2-ou-4 corações, dita em número.
+
+**Lição de método:** quando uma luta sai desigual, olhar primeiro se a desigualdade é *sorteada*
+antes de mexer no que o chefão faz. A ordem dos ataques é ajustável sem tocar em regra nenhuma.

@@ -22,23 +22,55 @@ de 26 a 28/11. Esse fork fica para trás de propósito.
 | 4 | **A luta do Furtão**: de 11 corações / 3 mortes para **2 corações / 0 morte**. Teste novo `furtao-pound.js`, visto falhar antes |
 | 5 | **`production/evidencia/` saiu do git** (eram 88 MB de prints regeráveis) e o `CLAUDE.md` passou a apontar `design.md` e `ritmo-das-fases.md` |
 
-## O que está aberto, e é decisão do Pedro
+## O que estava aberto — o Pedro mandou executar em 28/11/2026
 
-1. **A dificuldade da luta é sorteada.** O ataque do Furtão sai de
-   `pick[Math.floor(Math.random() * pick.length)]` (`updateBoss`, `game.js`), então a mesma partida
-   custa 2 ou 4 corações conforme quantos `pound` caírem. Mudar como o chefão escolhe já foi
-   reprovado duas vezes (lobo-guará em 26/11, Corvo-Borrão em 27/11) — por isso não foi mexido.
-2. **A tábua de 8040 (fase 1) fica a menos de 20 px do topo do pulo** — o "quase" que o
-   `ritmo-das-fases.md` proíbe. Quatro tábuas já desceram por isso em 25/11; esta passou.
-3. **O buraco de 8000–8200 exige 78% do alcance se pulado direto** (acima dos 70% bloqueantes).
-   Pela tábua de 7880 é trivial, e é a rota prevista.
-4. **O `ritmo-das-fases.md` está desatualizado sobre a fase 3**: diz "nenhum salto passa de 27%",
-   de 25/11, mas em 27/11 o vão do trigal virou 1000 px de propósito, para só se atravessar pelo
-   redemoinho. O `metricas.js` mede 80% ali porque não conhece essa rota — é o teste que precisa
-   aprender o redemoinho, não a fase que precisa encolher.
-5. **Arte que ainda não existe:** nenhuma. Conferido — o barranco (`barranco-1a/1b`), as
-   plataformas (`plataforma-1a/1b`), o parquinho, a placa e a areia da arena **já são pintados do
-   Flow**, de 26/11.
+Os quatro primeiros pontos eram decisão dele (medida e rota de fase, e o jeito do chefão escolher).
+Ele respondeu "pode executar como preferir". Feito:
+
+1. **A dificuldade da luta do Furtão era sorteada** → virou **saquinho embaralhado**. Os ataques
+   saem um por vez até o saquinho esvaziar, então em cada rodada de três o salto (o ataque caro)
+   sai exatamente uma vez — nunca nenhuma, nunca duas. Nenhum ataque foi mexido: só a ordem. Quem
+   joga continua sem prever o próximo. Teste novo `game/tests/furtao-saquinho.js`, visto falhar na
+   versão antiga. Detalhe e lição de método em `docs/fluxo-de-polimento.md`.
+2. **A tábua de 8040 (fase 1) a menos de 20 px do topo do pulo** → desceu de 152 para 130 px de
+   altura, com os biscoitos de cima (y 250 → 272), igual às quatro de 25/11. Folga de 10 para 32 px.
+3. **O buraco de 8000–8200 a "78% do alcance"** → o número estava medido com outra régua: 78% é
+   `200 ÷ 257` feito à mão, e a regra da casa (o `metricas.js`) desconta o corpo do Timtim, dando
+   56%. A marginalidade que o teste sentia era a tábua de 8040, não a largura do vão; resolvida
+   pelo ponto 2, com `alcance-fase1.js` passando três corridas seguidas sempre pela tábua do meio.
+   **O buraco ficou com 200 px**: estreitar para 170 deixaria 25 px de cada lado de uma tábua de
+   120, e a tábua viraria tampa. A conta dos 70% está agora escrita no `ritmo-das-fases.md`.
+4. **O `ritmo-das-fases.md` desatualizado sobre a fase 3** → **o teste aprendeu o redemoinho e a
+   fase não encolheu.** Onde um buraco tem redemoinho dentro e o pulo não resolve, o `metricas.js`
+   joga a travessia de verdade e cobra pouso com folga. O vão do trigal pousa com 399 px de folga
+   (voo de 842 px desde a soltura). A rota a pulo (80%) sai como informação, não como falha.
+5. **O som:** continua aberto e é do Pedro. Uma sessão de IA não ouve.
+
+**Achado novo, em aberto (28/11):** o vão da tela 3 da fase 2 (540 px) só se atravessa do chão se o
+pulo for apertado **depois** da beirada — apertando na beirada, faltam 20 px e ele cai. São 90% do
+alcance do pulo simples + planar, contra os 70% da regra. O `metricas.js` não acusa porque mede
+sempre o movimento mais fácil que resolve (ali, o pulo duplo + planar, a 54%). É a causa da falha
+intermitente de `tests/ensaio-arraial.js`, reproduzida 1 vez em 4 **sem mudança nenhuma no jogo**.
+Não foi mexido: a largura de 540 px é decisão datada de 25/11 (desceu de 630 porque "faltavam
+50 px"). As três saídas estão no fim do `docs/ritmo-das-fases.md`, para o Pedro escolher.
+
+Além disso, `metricas.js` e `furtao-saquinho.js` **entraram na prova completa** (`provar.js`, agora
+14 testes). O `metricas.js` é o instrumento das regras do `ritmo-das-fases.md`, e rodava só à mão —
+foi por isso que a tábua de 8040 passou 50 commits no "quase".
+
+## Arte
+
+Nenhuma peça faltando. Conferido em 28/11: barranco (`barranco-1a/1b`), plataformas
+(`plataforma-1a/1b`), parquinho, placa e areia da arena **já são pintados do Flow**, de 26/11.
+
+## Defeito da evidência, achado em 28/11 ao olhar as folhas
+
+Nas folhas de contato, **as 8 fotos da fase 2 e as 8 da fase 3 saem com o cartão de título por
+cima** ("O ARRAIAL / Siga as galinhas assustadas até o galinheiro.", "O QUADRO ENCANTADO / O Van
+Gogh precisa da sua ajuda."). A fase 1 sai limpa. Ou seja: em duas das três fases a arte está sendo
+conferida **através de um cartão**, e é exatamente o tipo de buraco por onde plataforma feia e
+chefe escuro passaram por 50 commits. O `capturar-fases.js` precisa dispensar o cartão da história
+antes de fotografar. Não foi mexido nesta passada para não misturar com o resto.
 
 ## Como rodar rápido (a lição cara desta sessão)
 
@@ -64,7 +96,7 @@ Para a análise de verdade, o jogador automático (passo 1 do `fluxo-de-poliment
 
 ## Duas coisas que faltam no repositório
 
-- **As skills que o `CLAUDE.md` manda abrir** (`platformer`, `game-feel`, `level-design`,
-  `audio-design`, `create-game-assets`) não estavam instaladas na sessão da nuvem. Conferir se
-  estão no PC antes de mexer no jogo.
+- ~~**As skills que o `CLAUDE.md` manda abrir**~~ — conferido em 28/11 no PC do Pedro:
+  `platformer`, `game-feel`, `level-design`, `audio-design`, `create-game-assets` e
+  `design-taste-frontend` estão todas instaladas. Pendência fechada.
 - **O som.** Uma sessão de IA não ouve. Toda a mixagem precisa do ouvido do Pedro.

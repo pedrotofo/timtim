@@ -28,7 +28,7 @@ const C = TT.C = {
     [3480, 330, 150],                                   // tela 4: treino
     [5250, 220, 160], [5520, 320, 140],                 // tela 6: a laje alta (só com o pulo duplo) e a de descer
     [6130, 320, 120],                                   // tela 7: plataforma no meio do buraco
-    [7880, 320, 120], [8040, 300, 120], [8540, 280, 100], // tela 9: degraus sobre os buracos
+    [7880, 320, 120], [8040, 322, 120], [8540, 280, 100], // tela 9: degraus sobre os buracos (8040 desceu de 152 para 130 px de altura em 28/11: ficava a 10 px do topo do pulo)
     [9120, 330, 160],                                   // tela 10
   ],
   checkpoints: [3300, 5800, 7720, 9000],
@@ -159,7 +159,7 @@ function makeItems() {
   [6950, 7000].forEach(x => cookie(x, G)); [7450, 7500, 7550].forEach(x => cookie(x, G));
   [[7335, 130], [7375, 130]].forEach(([x, y]) => cookie(x, y, 'duck'));
   // tela 9: a subida
-  [7760, 7810].forEach(x => cookie(x, G)); [7915, 7955].forEach(x => cookie(x, 270)); [8075, 8115].forEach(x => cookie(x, 250));
+  [7760, 7810].forEach(x => cookie(x, G)); [7915, 7955].forEach(x => cookie(x, 270)); [8075, 8115].forEach(x => cookie(x, 272));
   [8280, 8330, 8380].forEach(x => cookie(x, 330)); [8590].forEach(x => cookie(x, 230)); [8850, 8900].forEach(x => cookie(x, G));
   // tela 10: calma
   for (let x = 9050; x <= 9300; x += 50) cookie(x, G); [9155, 9195, 9235].forEach(x => cookie(x, 280));
@@ -473,7 +473,7 @@ function preFight(dt) {
 function scatterHens() { S.runners.forEach(r => { if (r.kind === 'arena') { r.kind = 'flee'; r.vx = -(470 + Math.random() * 80); } }); if (S.chaseOn) emit('cluck', { x: ARENA_X + 300, y: GROUND - 40 }); }
 function makeBoss() {
   return { name: 'Furtão', x: ARENA_X + 700, y: GROUND - 100, w: 150, h: 100, vx: 0, vy: 0, dir: -1, hp: 3,
-    state: 'idle', atk: '', last: '', t: 0, cd: 1.8, hurt: 0, spin: 0, landT: 0, turnT: 0, tx: 0, ballT: 4, thrower: 0 };
+    state: 'idle', atk: '', last: '', bag: [], bagPool: '', t: 0, cd: 1.8, hurt: 0, spin: 0, landT: 0, turnT: 0, tx: 0, ballT: 4, thrower: 0 };
 }
 function makePlayer(x) {
   return { x, y: GROUND - 50, w: 54, h: 50, vx: 0, vy: 0, onGround: true, face: 1, hp: 3, inv: 0, fast: 0, mega: 0, slow: 0,
@@ -916,8 +916,19 @@ function updateBoss(dt, prevBottom, playing) {
       b.cd -= dt;
       if (b.cd <= 0 && onGround) {
         const pool = ['charge'].concat(ph >= 1 ? ['bark'] : [], ph >= 2 ? ['pound'] : []);
-        const pick = pool.length > 1 ? pool.filter(a => a !== b.last) : pool;
-        b.atk = b.last = pick[Math.floor(Math.random() * pick.length)]; go('wind');
+        /* Saquinho em vez de sorteio (28/11/2026). Antes era pick[Math.random()], então quantos
+           saltos (pound) caíam numa partida era sorte, e a mesma luta custava 2 ou 4 corações.
+           Agora os ataques entram num saquinho embaralhado e saem um por vez: em cada rodada de
+           três, cada ataque sai exatamente uma vez. Quem joga continua sem saber qual vem agora
+           (a ordem é embaralhada), mas duas partidas custam o mesmo. Não muda ataque nenhum. */
+        if (!b.bag || !b.bag.length || b.bagPool !== pool.join()) {
+          b.bagPool = pool.join();
+          const saco = pool.slice();
+          for (let i = saco.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); const t = saco[i]; saco[i] = saco[j]; saco[j] = t; }
+          if (saco.length > 1 && saco[0] === b.last) saco.push(saco.shift()); /* nunca o mesmo duas vezes seguidas */
+          b.bag = saco;
+        }
+        b.atk = b.last = b.bag.shift(); go('wind');
       }
       break; }
     case 'wind': { // aviso do ataque: cava o chão, enche o peito ou se agacha — dá para ler o que vem
