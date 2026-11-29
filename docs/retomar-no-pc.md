@@ -1,4 +1,40 @@
-# Retomar no PC do Pedro — estado em 28/11/2026
+# Retomar no PC do Pedro — estado em 29/11/2026
+
+## O que foi feito em 29/11 (commit `e206275`, já no GitHub)
+
+1. **A folha de contato parou de fotografar através do cartão.** Causa achada: o cartão de
+   abertura não é desenhado pelo jogo, é HTML (`#bossCard`), e quem o tira da tela é o evento
+   `cineEnd`, que só sai quando o relógio termina os 3,6 s de `S.cine`. O `capturar-fases.js`
+   zerava `S.cine` à mão, então `cineEnd` nunca acontecia. A fase 1 saía limpa porque esse cartão
+   só existe de `FASE >= 2`. **Agora o script também reprova se o cartão estiver na tela na hora de
+   fotografar** — visto falhar na versão antiga.
+2. **O vão da tela 3 da fase 2 ficou com 540 px, por decisão escrita** (saída (b), escolhida pelo
+   Pedro em 29/11): ali o pulo simples + planar é a rota de raspão e a folgada é o pulo duplo +
+   planar. O `ensaio-arraial.js` passou a apertar o pulo **dentro da página**, 24 px depois da
+   beirada; seis corridas, seis vezes passou. Acabou a falha 1 em 4.
+3. **Ferramenta nova `game/ferramentas/fotos_intro.js`**: fotografa e mede os três cards de
+   introdução pelo caminho do mapa.
+4. **Artefato republicado** (versão 71): só mudaram `index.html` e `src/game.js` — era o trabalho de
+   28/11 (Furtão) que a sessão na nuvem nunca publicou. As 301 peças de arte já estavam lá,
+   idênticas byte a byte.
+
+Prova completa de 29/11: **14 testes, zero falha**; as duas folhas conferidas, limpas.
+
+## Próxima etapa: os cards de introdução — análise pronta, decisão do Pedro
+
+Medido com `fotos_intro.js` (fotos em `production/intro` e `production/intro-celular`):
+
+- **Narração e tempo de leitura: estão certos.** Card de 8,4 / 7,4 / 7,0 s; a voz entra em +1,2 s e
+  dura 6,61 / 5,64 / 4,52 s, sobrando folga no fim. A última palavra aparece em 4,5 / 4,0 / 3,8 s.
+  O toque pula nos três, no celular e no computador. Medido duas vezes: o card não é cortado.
+- **ACHADO: a Zara está fora da ficha nos três cards.** Ela aparece como chihuahua de **pelo curto**
+  (pelagem lisa, rabo sem pluma), e a regra datada diz "os dois chihuahuas de pelo comprido"
+  (`fluxo-de-polimento.md`, `guia-novas-fases.md`). O Elvis está certo. O comentário do `intro.js`
+  que diz "trio conferido com as fichas (25/11)" está errado quanto a ela.
+- **A frase ocupa duas linhas no pergaminho**, contra a regra do Pedro de legenda sempre em uma
+  linha só. O pergaminho também fica a 12 px da borda de baixo no 16:9 (não é corte, é aperto).
+
+## Estado anterior (28/11/2026)
 
 Escrito por uma sessão na nuvem, que roda **sem placa de vídeo**: o jogo anda a ~0,4× da
 velocidade real ali, e uma prova completa leva 18 a 20 minutos. No PC do Pedro isso cai para
