@@ -852,7 +852,9 @@ TT.update = (rdt) => {
 
   // câmera
   const cam = S.cam;
-  cam.look += (p.vx * 0.32 - cam.look) * Math.min(1, dt * 2.5);
+  // (4/12) planando ou solto do redemoinho, a câmera olha mais longe para o pouso entrar na tela antes (no toque, menos: os botões de andar ficam no canto esquerdo). Só desliza, não afasta
+  const lookK = p.gliding || p.launchT > 0 ? (TOQUE ? 0.42 : 0.52) : 0.32;
+  cam.look += (Math.max(-190, Math.min(190, p.vx * lookK)) - cam.look) * Math.min(1, dt * 2.5);
   // no celular ele fica um pouco mais para o meio da tela, longe dos botões de andar no canto
   const want = S.arena ? ARENA_X : Math.max(0, Math.min(ARENA_X, p.x - W * (TOQUE ? 0.45 : 0.4) + cam.look));
   cam.x += (want - cam.x) * Math.min(1, dt * 5);

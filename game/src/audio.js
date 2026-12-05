@@ -155,7 +155,7 @@ function loadSamples() {
   Object.keys(SAMPLES).forEach(n => fetch('assets/sfx/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
     .then(a => ctx.decodeAudioData(a)).then(b => { sbufs[n] = b; }).catch(() => {}));
 }
-function playSample(name, t) {
+function playSample(name, t, tom) {
   const b = sbufs[name]; if (!b) return false;
   const o = SAMPLES[name], cam = o.c || 'heroi', lista = ativos[cam];
   let v = o.v;
@@ -163,7 +163,7 @@ function playSample(name, t) {
   // limite de sons ao mesmo tempo na camada
   for (let i = lista.length - 1; i >= 0; i--) if (lista[i].fim <= t) lista.splice(i, 1);
   if (lista.length >= CAMADAS[cam].max) { if (cam === 'mundo') return true; const velho = lista.shift(); velho.g.gain.setTargetAtTime(0, t, 0.02); try { velho.src.stop(t + 0.12); } catch (_) {} }
-  const src = ctx.createBufferSource(), g = ctx.createGain(), rate = 1 + (Math.random() * 2 - 1) * (o.vary || 0);
+  const src = ctx.createBufferSource(), g = ctx.createGain(), rate = tom || 1 + (Math.random() * 2 - 1) * (o.vary || 0); // (4/12) com tom pedido (a fileira de biscoitos), não sorteia a variação
   src.buffer = b; src.playbackRate.value = rate; g.gain.value = v;
   src.connect(g).connect(camadaBus[cam]); src.start(t);
   lista.push({ src, g, fim: t + b.duration / rate });
@@ -207,7 +207,7 @@ TT.ambience = (on, k = 1) => { if (!init()) return; ambOn = !!on;
   if (ambBuf) return ambPlay();
   if (ambBuf === null) { ambBuf = false; fetch('assets/sfx/amb' + (TT.FASE || 1) + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(a => ctx.decodeAudioData(a)).then(b => { ambBuf = b; ambPlay(); }).catch(() => {}); } };
 TT.audioNodes = () => ({ ctx, comp, master }); // para os testes medirem a mixagem
-TT.sfx = name => { if (!init()) return; const t = ctx.currentTime; if (playSample(name, t)) return; if (sfx[name]) sfx[name](t); };
+TT.sfx = (name, tom) => { if (!init()) return; const t = ctx.currentTime; if (playSample(name, t, tom)) return; if (sfx[name]) sfx[name](t); };
 
 // ---- trilha: caixinha de música etérea para a fase e um baião tenso para a luta com o Brutão ----
 const N = n => 440 * Math.pow(2, (n - 69) / 12);

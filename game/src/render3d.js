@@ -1099,6 +1099,8 @@ const friendM = S.friends.map(f => { const m = sprite(f.kind, 5, true, 0xfff6ec)
   m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(0xffd9a0, 0.3)), 4); return m; });
 R.dbg = { brute: () => bruteM, friends: () => friendM, fox: () => foxM, vg: () => vgM, crowRed: () => crowRedM }; // (para os testes inspecionarem o desenho)
 const lootM = Array.from({ length: 9 }, () => { const m = sprite('cookie', 7, false, 0xfff4e0); m.geometry = planeGeoC; m.visible = false; return m; }); // os biscoitos que saltam do pombo pisado
+// (4/12) o biscoito pego voa até o Timtim e some nele, em vez de estourar parado: a luz que o herói recolhe, na linguagem de Ori. A regra não muda (a caixa de pegar e a conta são as mesmas); é só o desenho
+const flyM = Array.from({ length: 8 }, () => { const m = sprite('cookie', 7, false, 0xfff4e0); m.geometry = planeGeoC; m.visible = false; return m; }), flyQ = [];
 const giftM = [0, 1].map(() => { const m = sprite(C.GIFT_ITEM, 7, false); m.geometry = planeGeoC; m.visible = false;
   m.userData.glow = add(new THREE.Mesh(planeGeoC, glowMat(0xffd27a, 0.8)), 6); m.userData.glow.visible = false; return m; });
 // no Arraial, galinhas, lobo-guará, Zara, Elvis e o ovo ganham o contorno de luz fria
@@ -1135,7 +1137,7 @@ TT.on('shrug', e => burst(e.x, e.y + 10, [0xffffff, 0xc4cfe6], 8, 200));
 TT.on('throw', e => burst(e.x, e.y, [0xff5a6e, 0xffffff], 6, 120, 200));
 TT.on('jump', e => { dustPuff(e.x, e.y, 5, 120); sqV += 3.4; });
 TT.on('jump2', e => { sqV += 3; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.28; spawn({ x: e.x + Math.cos(a) * 20, y: e.y + Math.sin(a) * 14, vx: Math.cos(a) * 190, vy: Math.sin(a) * 120, g: 0, life: 0.4, r: 4, grow: -4, color: MOTE[i % 3], hard: true }); } });
-TT.on('cookie', e => burst(e.x, e.y, [0xffd98a, 0xffb65a, 0xfff2c8], 8, 170));
+TT.on('cookie', e => { if (flyQ.length < flyM.length) { burst(e.x, e.y, [0xffd98a, 0xffb65a, 0xfff2c8], 3, 120); flyQ.push({ x: e.x, y: e.y, t: 0 }); } else burst(e.x, e.y, [0xffd98a, 0xffb65a, 0xfff2c8], 8, 170); });
 TT.on('choco', e => { burst(e.x, e.y, [0x9a5a30, 0xff3355, 0x4a2414], 16, 220); sqV -= 4; });
 TT.on('power', e => burst(e.x, e.y, [0xffe14d, 0xff8a2a, 0xffffff], 24, 320));
 TT.on('hurt', e => burst(e.x, e.y + 20, [0xff5a7e, 0xffc0d0], 12, 240));
@@ -1152,7 +1154,7 @@ TT.on('reveal', e => { R.flash = 0.25; const t = C.trails.find(q => q.id === e.i
 TT.on('toy', e => { burst(e.x, e.y, [0x9dff7a, 0xffd23f, 0xffffff, 0x8fe9ff], 36, 360, 200); R.flash = 0.3; });
 // o Furtão ri com o macaco na boca: o Timtim leva um susto (estica para cima e volta), parado, encarando o ladrão
 TT.on('laugh', () => { sqV += 5.5; });
-TT.on('start', e => { camSettle = 0; parts.length = 0; if (!e.retry) trailM.flat().forEach(q => { q.up = 0; }); ghosts.length = 0; R.flash = 0; R.zoom = 1; sq = 1; sqV = 0; if (!e.retry) flags.forEach(f => { f.on = false; f.up = 0; }); });
+TT.on('start', e => { camSettle = 0; parts.length = 0; flyQ.length = 0; if (!e.retry) trailM.flat().forEach(q => { q.up = 0; }); ghosts.length = 0; R.flash = 0; R.zoom = 1; sq = 1; sqV = 0; if (!e.retry) flags.forEach(f => { f.on = false; f.up = 0; }); });
 let confettiT = 0;
 TT.on('win', () => { confettiT = 4; });
 TT.on('splash', e => { burst(e.x, e.y - 40, [0x7fe0ff, 0xd9fff2, 0xffffff], 26, 320, 700); R.flash = 0.15; });
@@ -1358,6 +1360,9 @@ R.frame = (rdt) => {
     const g = m.userData.glow; g.position.set(f.x, 30 + hop, -38); const s = 120 + Math.sin(f.t * 2.2) * 8; g.scale.set(s, s, 1); g.material.opacity = f.given ? 0.2 : 0.34;
   });
   lootM.forEach((m, i) => { const c = S.loot && S.loot[i]; m.visible = !!c && c.t >= 0; if (!m.visible) return; m.scale.set(27 * AR.cookie, 27, 1); m.position.set(c.x, Y(c.y), 6); m.rotation.z = c.t * 14; });
+  { const p = S.player, tx = p ? p.x + p.w / 2 : 0, ty = p ? p.y + p.h * 0.45 : 0; // o voo dura 0,2 s e acelera no fim; ao chegar, uma faísca pequena no corpo dele
+    for (let i = flyQ.length - 1; i >= 0; i--) { const c = flyQ[i]; c.t += rdt / 0.2; if (c.t >= 1 || !p) { if (p) burst(tx, ty, [0xffd98a, 0xfff2c8], 4, 130); flyQ.splice(i, 1); } }
+    flyM.forEach((m, i) => { const c = flyQ[i]; m.visible = !!c; if (!c) return; const k = c.t * c.t, s = 27 * (1 - 0.55 * k); m.scale.set(s * AR.cookie, s, 1); m.position.set(c.x + (tx - c.x) * k, Y(c.y + (ty - c.y) * k), 6); m.rotation.z = c.t * 9; }); }
   giftM.forEach((m, i) => { const g = S.gifts[i], gl = m.userData.glow; m.visible = gl.visible = !!g; if (!g) return;
     const gs = C.GIFT_ITEM === 'ovo' ? 44 : C.GIFT_ITEM === 'tubo' ? 46 : 30; m.scale.set(gs * AR[C.GIFT_ITEM], gs, 1); m.position.set(g.x, Y(g.y), 5); m.rotation.z = g.t * (C.GIFT_ITEM === 'ovo' ? 5 : 9); gl.position.set(g.x, Y(g.y), 4); gl.scale.set(ARR ? 92 : 86, ARR ? 92 : 86, 1); if (ARR) gl.material.color.set(0xffe2a0); // o ovo: maior e com um brilho claro, para não sumir no laranja
     if (Math.random() < 0.6) spawn({ x: g.x, y: g.y, vx: (Math.random() - 0.5) * 40, vy: (Math.random() - 0.5) * 40, g: 60, life: 0.45, r: 3, color: 0xffd98a }); });
